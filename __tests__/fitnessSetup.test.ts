@@ -30,6 +30,10 @@ describe('RP Move setup stage', () => {
     expect(entryRouteFor(stage, null)).toEqual({ name: 'StepWelcome' });
   });
 
+  it('still welcomes a new account when this phone already has health access', () => {
+    expect(entryRouteFor(stageOf(null, true), null)).toEqual({ name: 'StepWelcome' });
+  });
+
   it('asks a returning user on a new phone only to reconnect health', () => {
     const p = plan();
     const stage = stageOf(p, false);

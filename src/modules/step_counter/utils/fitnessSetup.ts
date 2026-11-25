@@ -78,7 +78,7 @@ export function useFitnessSetup() {
 
 /** Where RP Move opens: brand-new users see the welcome screen first. */
 export const entryRouteFor = (stage: SetupStage, plan: ProfilePlanResponse | null): Route =>
-  stage === "health" && !plan ? { name: "StepWelcome" } : routeForStage(stage);
+  !plan ? { name: "StepWelcome" } : routeForStage(stage);
 
 /**
  * Moves to the first incomplete setup stage, re-reading the plan from the
@@ -91,7 +91,7 @@ export function useContinueSetup() {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
 
-  const continueSetup = useCallback(async (options?: { healthReady?: boolean }) => {
+  const continueSetup = useCallback(async (options?: { healthReady?: boolean; fromWelcome?: boolean }) => {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
@@ -101,7 +101,11 @@ export function useContinueSetup() {
       if (stage === "ready") {
         navigation.reset({ index: 0, routes: [{ name: "Dashboard" }] });
       } else {
-        const next = routeForStage(stage);
+        // Welcome always enters the device connection checkpoint first. The
+        // checkpoint skips permission prompts if access already works.
+        const next: Route = options?.fromWelcome
+          ? { name: "StepsTrackerScreen" }
+          : routeForStage(stage);
         navigation.navigate(next.name, next.params);
       }
     } catch (e: any) {

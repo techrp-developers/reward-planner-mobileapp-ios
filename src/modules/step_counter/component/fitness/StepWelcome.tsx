@@ -169,7 +169,7 @@ const StepWelcome = () => {
   // Continue at the first incomplete stage (health → details → plan), or the
   // Dashboard when everything is ready, instead of always restarting setup.
   const { continueSetup, busy: checking } = useContinueSetup();
-  const handleNext = useCallback(() => { void continueSetup(); }, [continueSetup]);
+  const handleNext = useCallback(() => { void continueSetup({ fromWelcome: true }); }, [continueSetup]);
 
   return (
     <SafeAreaView style={styles.safe} edges={["bottom"]}>
