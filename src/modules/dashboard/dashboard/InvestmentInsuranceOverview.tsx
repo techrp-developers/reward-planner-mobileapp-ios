@@ -11,9 +11,9 @@ import { useTranslation } from "react-i18next";
 // placeholder figures until a real investments/insurance summary API is
 // wired up. Replace PORTFOLIO_VALUE/PORTFOLIO_GROWTH_PERCENT/ACTIVE_POLICIES
 // with live data once that API exists.
-const PORTFOLIO_VALUE = "₹8,64,350";
-const PORTFOLIO_GROWTH_PERCENT = "12.4%";
-const ACTIVE_POLICIES = 6;
+const PORTFOLIO_VALUE = "₹0";
+const PORTFOLIO_GROWTH_PERCENT = "0%";
+const ACTIVE_POLICIES = 0;
 
 const GREEN = "#16A34A";
 const GREEN_BG = "#DCFCE7";

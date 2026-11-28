@@ -3,6 +3,7 @@ import {
     Animated,
     FlatList,
     Image,
+    Platform,
     StyleSheet,
     Text,
     View,
@@ -19,9 +20,9 @@ import ProductCard from '../constants/product_cart/ProductCard';
 import SkeletonBox from '../../services/component/constant/SkeletonBox';
 import { getCampaignProducts } from '../api/CampaignAPI';
 import { cmsApi } from '../../../config/cmsApiClient';
-import { api } from '../../common/auth/api/axios';
 import { normalizeLocalCmsImageUrl } from '../../../config/apiConfig';
 import { normalizeProduct } from '../utils/normalizeProduct';
+import { collectionProductsQueryKey, getCollectionProducts } from '../api/CollectionProductsApi';
 import type { HomeStackParamList } from '../navigation/types';
 import { useAppTheme } from '../../../theme/ThemeContext';
 import { useTranslation } from "react-i18next";
@@ -50,26 +51,26 @@ const getCmsContentProducts = async (contentId: number) => {
     }));
 };
 
-const collectionProductsQueryKey = (ids: string[]) =>
-    ['ecommerce', 'collection-products', ids.join(',')] as const;
-
 const MAX_COLLECTION_PRODUCTS = 50;
 
-// "12,34,56" -> ['12','34','56']: positive ids only, deduplicated, CRM order kept.
+// Normalize numeric identifiers in the same way as banner destinations.
 export const parseProductIds = (value: unknown): string[] => {
     if (typeof value !== 'string') return [];
-    const ids = value.split(',').map(part => part.trim()).filter(part => /^[1-9]\d{0,9}$/.test(part));
-    return [...new Set(ids)].slice(0, MAX_COLLECTION_PRODUCTS);
+    if (Platform.OS !== 'ios') {
+        const original = value.split(',').map(part => part.trim()).filter(part => /^[1-9]\d{0,9}$/.test(part));
+        return [...new Set(original)].slice(0, MAX_COLLECTION_PRODUCTS);
+    }
+    const ids = value.split(',').flatMap(part => {
+        const text = part.trim();
+        const id = Number(text);
+        return /^\d+$/.test(text) && Number.isSafeInteger(id) && id > 0 ? [String(id)] : [];
+    });
+    return [...new Set(ids)];
 };
 
 // Only the backend's own asset host may supply the promotional banner.
 export const bannerImageUri = (value: unknown): string | null =>
     typeof value === 'string' && /^https:\/\/cdn\.rewardplanners\.com\/[^\s]+$/i.test(value) ? value : null;
-
-const getCollectionProducts = async (ids: string[]) => {
-    const { data } = await api.get('/v1/product/by-ids', { params: { ids: ids.join(',') } });
-    return normalizeCampaignProducts(data);
-};
 
 const normalizeCampaignProducts = (response: any) => {
     const products = Array.isArray(response?.data) ? response.data : [];

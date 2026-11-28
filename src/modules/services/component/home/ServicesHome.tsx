@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import {
   Animated,
+  ActivityIndicator,
   View,
   Text,
   StyleSheet,
@@ -22,6 +23,8 @@ import { prefetchService } from '../../utils/serviceCache';
 import { getServiceImageUrl } from '../../utils/serviceImage';
 import SkeletonBox from '../constant/SkeletonBox';
 import { useServicesTheme } from '../../utils/useServicesTheme';
+import CategoryArtwork from '../../external/CategoryArtwork';
+import { getExternalServiceProvider, getExternalServicesError, getProviders } from '../../external/api';
 
 type CardType = 'small' | 'wide' | 'narrow';
 const SERVICE_CATEGORIES_QUERY_KEY = ['services', 'categories'] as const;
@@ -120,6 +123,7 @@ const Card = ({
 
 export default function ServicesHome() {
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
+  const [checkingExternalAvailability, setCheckingExternalAvailability] = React.useState(false);
   const { data: categories = [], isLoading: loading } = useQuery({
     queryKey: SERVICE_CATEGORIES_QUERY_KEY,
     queryFn: async () => {
@@ -131,6 +135,28 @@ export default function ServicesHome() {
     refetchOnMount: false,
     refetchOnWindowFocus: false,
   });
+
+  const openExternal = async () => {
+    if (checkingExternalAvailability) return;
+    setCheckingExternalAvailability(true);
+    try {
+      const providers = await getProviders();
+      const provider = getExternalServiceProvider(providers);
+      if (!provider || provider.isAcceptingEnquiries === false) {
+        navigation.navigate('ExternalComingSoon', { providerName: provider?.name || 'United Shine', availability: 'unavailable' });
+        return;
+      }
+      navigation.navigate('ExternalCategories', { providerId: String(provider.id), providerName: provider.name || 'United Shine' });
+    } catch (error) {
+      const serviceError = getExternalServicesError(error);
+      navigation.navigate('ExternalComingSoon', {
+        providerName: 'United Shine',
+        availability: serviceError.status === 503 && serviceError.code === 'EXTERNAL_SERVICES_NOT_CONFIGURED' ? 'unavailable' : 'could-not-check',
+      });
+    } finally {
+      setCheckingExternalAvailability(false);
+    }
+  };
 
   const handleCategoryPress = async (category: any) => {
     const categoryId = Number(category?.id);
@@ -218,6 +244,13 @@ export default function ServicesHome() {
               />
             );
           })}
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cleaning and Restoration, provided by United Shine" accessibilityState={{ busy: checkingExternalAvailability, disabled: checkingExternalAvailability }} activeOpacity={0.85} disabled={checkingExternalAvailability} onPress={openExternal} style={[styles.card, styles.smallCard]}>
+            <LinearGradient colors={['#FFF5D8', '#FFF9EA']} style={StyleSheet.absoluteFill} />
+            <Text style={styles.title}>{checkingExternalAvailability ? 'Checking availability…' : 'Cleaning &amp; Restoration'}</Text>
+            {checkingExternalAvailability
+              ? <ActivityIndicator style={styles.externalArtwork} color="#A27612" />
+              : <View style={styles.externalArtwork}><CategoryArtwork item={{ code: 'SPORTS_SHOE' }} size={58} /></View>}
+          </TouchableOpacity>
         </View>
       )}
     </View>
@@ -266,6 +299,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
 
+  externalArtwork: { position: 'absolute', right: 1, bottom: 0 },
   imageWrap: {
     position: 'absolute',
     right: 4,
@@ -296,4 +330,3 @@ const styles = StyleSheet.create({
     bottom: 12,
   },
 });
-

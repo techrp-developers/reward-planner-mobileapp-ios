@@ -5,6 +5,12 @@ import type { BundleEnquiryField } from '../api/BundleAPI';
 export type HomeStackParamList = {
   Home: undefined;
   ServiceSearch: undefined;
+  ExternalCategories: { providerId?: string; providerName: string };
+  ExternalComingSoon: { providerName: string; availability: 'unavailable' | 'could-not-check' } | undefined;
+  ExternalEnquiry: { providerId: string; providerName: string; serviceType: import('../external/api').CatalogueItem; category: import('../external/api').CatalogueItem };
+  ExternalConfirmation: { enquiryNo: string; serviceType: import('../external/api').CatalogueItem; category: import('../external/api').CatalogueItem };
+  MyEnquiries: undefined;
+  ExternalEnquiryDetail: { enquiryId: string };
   MutualFundCalculators: undefined;
   CommonQuestions: undefined;
   FAQListing: { categoryId: string; categoryTitle: string };

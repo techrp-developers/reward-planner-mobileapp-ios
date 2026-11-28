@@ -5,7 +5,7 @@ import CmsImage from '../../../common/cms/CmsImage';
 import React from 'react';
 import { Image, View, Text, ScrollView, TouchableOpacity, StyleSheet, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
-import type { CmsOffersBannerEntry } from '../../../common/cms/cmsContentApi';
+import type { CmsOfferImage, CmsOffersBannerEntry } from '../../../common/cms/cmsContentApi';
 import { normalizeLocalCmsImageUrl } from '../../../../config/apiConfig';
 import { parseCmsColor, cmsSolidColor } from '../../../common/cms/cmsColor';
 
@@ -39,7 +39,8 @@ type Props = {
   fallbackRatio: number;
   inset?: number;
   visibleItems?: number;
-  onPress?: () => void;
+  onPress?: (image?: CmsOfferImage) => void;
+  canPress?: (image?: CmsOfferImage) => boolean;
   // Ignore the CMS display_mode: several images become an auto-sliding
   // carousel and a single image is shown on its own.
   slider?: boolean;
@@ -50,7 +51,7 @@ type Props = {
 };
 
 export default function CmsBannerGallery({
-  banner, fallbackRatio, inset = 0, visibleItems = 1, onPress, slider = false, autoplayMs = AUTOPLAY_MS, style,
+  banner, fallbackRatio, inset = 0, visibleItems = 1, onPress, canPress, slider = false, autoplayMs = AUTOPLAY_MS, style,
 }: Props) {
   const { isDark } = useAppTheme();
   const { width: screenWidth } = useWindowDimensions();
@@ -64,7 +65,7 @@ export default function CmsBannerGallery({
   const images = React.useMemo(() => {
     const activeImages = banner?.images?.filter(image => Number(image.is_active) === 1 && image.image_url) ?? [];
     const gallery = activeImages.length ? activeImages
-      : banner?.image_url ? [{ image_id: 0, image_url: banner.image_url, sort_order: 0, is_active: 1 }] : [];
+      : banner?.image_url ? [{ image_id: 0, image_url: banner.image_url, sort_order: 0, is_active: 1 as const }] : [];
     return gallery.slice().sort((a, b) => a.sort_order - b.sort_order)
       .map(image => ({ ...image, image_url: normalizeLocalCmsImageUrl(image.image_url) || '' }))
       .filter(image => image.image_url);
@@ -87,15 +88,12 @@ export default function CmsBannerGallery({
   const position = React.useRef(home);
   const dragging = React.useRef(false);
   const [cycle, nextCycle] = React.useReducer(value => value + 1, 0);
-  const visibleRange = (offset: number): [number, number] => [
-    Math.max(0, Math.min(slides.length - 1, Math.floor(offset / slideInterval))),
-    Math.max(0, Math.min(slides.length - 1, Math.ceil((offset + width) / slideInterval) - 1)),
-  ];
-  const showRange = (offset: number) => {
-    const [first, last] = visibleRange(offset);
+  const showRange = React.useCallback((offset: number) => {
+    const first = Math.max(0, Math.min(slides.length - 1, Math.floor(offset / slideInterval)));
+    const last = Math.max(0, Math.min(slides.length - 1, Math.ceil((offset + width) / slideInterval) - 1));
     setVisiblePages(previous => previous[0] === first && previous[1] === last ? previous : [first, last]);
-  };
-  const settleAt = (index: number) => {
+  }, [slideInterval, slides.length, width]);
+  const settleAt = React.useCallback((index: number) => {
     let next = Math.max(0, Math.min(slides.length - 1, index));
     if (loop && (next < count || next >= count * 2)) {
       next = count + (next % count);
@@ -105,7 +103,7 @@ export default function CmsBannerGallery({
     setPage(next % Math.max(count, 1));
     showRange(next * slideInterval);
     nextCycle();
-  };
+  }, [count, loop, showRange, slideInterval, slides.length]);
   const identity = `${banner?.content_id}-${mode}-${visibleItems}-${images.map(image => image.image_url).join('|')}`;
   React.useEffect(() => {
     let active = true;
@@ -114,12 +112,12 @@ export default function CmsBannerGallery({
     });
     return () => { active = false; };
   }, [images]);
-  React.useEffect(() => { setPage(0); setFailed({}); position.current = home; }, [identity]);
+  React.useEffect(() => { setPage(0); setFailed({}); position.current = home; }, [home, identity]);
   // Keep the resting slide aligned whenever the layout or banner changes.
   React.useEffect(() => {
     scroller.current?.scrollTo({ x: position.current * slideInterval, animated: false });
     showRange(position.current * slideInterval);
-  }, [width, slideInterval, identity]);
+  }, [identity, showRange, slideInterval]);
   // Each settle bumps `cycle`, restarting the countdown, so autoplay waits a
   // full interval after the user lets go before moving again.
   React.useEffect(() => {
@@ -132,13 +130,13 @@ export default function CmsBannerGallery({
       landing = setTimeout(() => settleAt(next), SLIDE_ANIMATION_MS);
     }, autoplayMs);
     return () => { clearTimeout(timer); clearTimeout(landing); };
-  }, [cycle, loop, slideInterval, identity, autoplayMs]);
+  }, [cycle, loop, slideInterval, identity, autoplayMs, settleAt]);
   // Metadata causes one update after it arrives; loading image bytes does
   // not subsequently change layout. Cold, unknown dimensions use the zone ratio.
   if (!banner) return null;
   const ratioFor = (uri: string) => ratios.get(uri) || fallbackRatio;
   const tile = (image: typeof images[number], tileWidth: number, copy = 0) => (
-    <TouchableOpacity key={`${copy}-${image.image_id}-${image.image_url}`} disabled={!onPress} onPress={onPress}
+    <TouchableOpacity key={`${copy}-${image.image_id}-${image.image_url}`} disabled={!onPress || (canPress ? !canPress(image) : false)} onPress={() => onPress?.(image)}
       accessibilityLabel={banner.title} style={{ width: tileWidth, aspectRatio: ratioFor(image.image_url) }}>
       {!failed[image.image_url] && <CmsImage source={{ uri: image.image_url }} resizeMode="contain" style={StyleSheet.absoluteFill}
         onError={() => setFailed(previous => ({ ...previous, [image.image_url]: true }))} />}
@@ -153,7 +151,7 @@ export default function CmsBannerGallery({
     const label = <><Text style={{ color: textColor, fontWeight: '700' }}>{banner.title}</Text>
       {!!banner.cta_text && <Text style={{ color: textColor }}>{banner.cta_text}</Text>}</>;
     const box = { width, aspectRatio: fallbackRatio, padding: 20, justifyContent: 'center' as const };
-    body = <TouchableOpacity disabled={!onPress} onPress={onPress}>{gradient
+    body = <TouchableOpacity disabled={!onPress || (canPress ? !canPress() : false)} onPress={() => onPress?.()}>{gradient
       ? <LinearGradient colors={gradient.colors} start={gradient.start} end={gradient.end} style={box}>{label}</LinearGradient>
       : <View style={[box, { backgroundColor: fill?.colors[0] || '#852BAF' }]}>{label}</View>}</TouchableOpacity>;
   } else {

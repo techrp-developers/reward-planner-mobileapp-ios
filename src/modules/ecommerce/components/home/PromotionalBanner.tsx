@@ -1,5 +1,5 @@
 import React from 'react';
-import { Linking, type StyleProp, type ViewStyle } from 'react-native';
+import { Linking, Platform, type StyleProp, type ViewStyle } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { HomeStackParamList } from '../../navigation/types';
@@ -8,6 +8,7 @@ import type { CmsModuleKey, CmsOffersBannerEntry } from '../../../common/cms/cms
 import { useModuleContent, moduleContentQueryKey } from '../../../common/cms/useModuleContent';
 import { queryClient } from '../../../../query/queryClient';
 import CmsBannerGallery from './CmsBannerGallery';
+import useCmsBannerNavigation from './useCmsBannerNavigation';
 
 // Full-width banner attached under the navbar; slides every few seconds when
 // the CMS entry has several images.
@@ -17,8 +18,9 @@ type Props = { module?: CmsModuleKey; inset?: number; style?: StyleProp<ViewStyl
 
 function PromotionalBanner({ module = 'product', inset, style }: Props) {
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
-  const { moduleContent } = useModuleContent(module);
+  const { moduleContent, dataUpdatedAt } = useModuleContent(module);
   const banner = moduleContent?.promotional_banner as CmsOffersBannerEntry | null | undefined;
+  const productNavigation = useCmsBannerNavigation(banner, module, dataUpdatedAt);
   const contentId = module === 'product' ? Number(banner?.content_id) : 0;
   const press = React.useCallback(() => {
     if (contentId > 0) navigation.navigate('CampaignProducts', { contentId, title: banner?.title || 'Offers' });
@@ -26,7 +28,8 @@ function PromotionalBanner({ module = 'product', inset, style }: Props) {
   }, [contentId, banner?.title, banner?.redirect_link, navigation]);
   return <CmsBannerGallery banner={banner} fallbackRatio={2048 / 1008} inset={inset} style={style}
     slider autoplayMs={PROMOTIONAL_SLIDE_MS}
-    onPress={contentId > 0 || banner?.redirect_link ? press : undefined} />;
+    onPress={Platform.OS === 'ios' && module === 'product' ? productNavigation.onPress : contentId > 0 || banner?.redirect_link ? press : undefined}
+    canPress={Platform.OS === 'ios' && module === 'product' ? productNavigation.canPress : undefined} />;
 }
 export default React.memo(PromotionalBanner);
 export const prefetchPromotionalBanner = (module: CmsModuleKey = 'product') => queryClient.prefetchQuery({

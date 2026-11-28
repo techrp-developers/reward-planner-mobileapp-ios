@@ -16,6 +16,12 @@ export default function ServiceHomeStack() {
             }}
         >
             <Stack.Screen name="Home" getComponent={() => require("../component/screens/HomeScreen").default} />
+            <Stack.Screen name="ExternalComingSoon" getComponent={() => require("../external/ExternalComingSoonScreen").default} />
+            <Stack.Screen name="ExternalCategories" getComponent={() => require("../external/ExternalCategoriesScreen").default} />
+            <Stack.Screen name="ExternalEnquiry" getComponent={() => require("../external/ExternalEnquiryScreen").default} />
+            <Stack.Screen name="ExternalConfirmation" getComponent={() => require("../external/ExternalConfirmationScreen").default} />
+            <Stack.Screen name="MyEnquiries" getComponent={() => require("../external/MyEnquiriesScreen").default} />
+            <Stack.Screen name="ExternalEnquiryDetail" getComponent={() => require("../external/ExternalEnquiryDetailScreen").default} />
             <Stack.Screen name="ServiceSearch" getComponent={() => require("../component/screens/ServiceSearchScreen").default} />
             <Stack.Screen name="Health" getComponent={() => require("../component/insurance/Health").default} />
             <Stack.Screen name="SuperTopUp" getComponent={() => require("../component/insurance/SuperTop").default} />

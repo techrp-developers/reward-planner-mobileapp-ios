@@ -21,7 +21,14 @@ export interface CmsModule {
   is_active: 0 | 1;
 }
 
-export interface CmsZoneEntry {
+export interface CmsDestination {
+  target_type?: string | null;
+  target_id?: number | string | null;
+  target_ids?: unknown;
+  redirect_link?: string | null;
+}
+
+export interface CmsZoneEntry extends CmsDestination {
   content_id: number;
   display_mode?: "single" | "carousel" | "grid_2" | "grid_3";
   content_type: 'color' | 'image';
@@ -35,7 +42,7 @@ export interface CmsZoneEntry {
   status: 'default' | 'draft' | 'scheduled' | 'active' | 'expired';
 }
 
-export interface CmsOfferImage {
+export interface CmsOfferImage extends CmsDestination {
   image_id: number;
   image_url: string;
   sort_order: number;

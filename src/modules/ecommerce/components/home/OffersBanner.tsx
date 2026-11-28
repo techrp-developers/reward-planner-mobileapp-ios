@@ -7,6 +7,7 @@ import {
   Linking,
   NativeScrollEvent,
   NativeSyntheticEvent,
+  Platform,
   StyleSheet,
   StyleProp,
   TouchableOpacity,
@@ -19,6 +20,8 @@ import { fetchResolvedZones } from '../../../common/cms/cmsContentApi';
 import type { CmsModuleKey, CmsResolvedZones } from '../../../common/cms/cmsContentApi';
 import { useModuleContent, moduleContentQueryKey } from '../../../common/cms/useModuleContent';
 import { cmsSolidColor } from '../../../common/cms/cmsColor';
+import useCmsBannerNavigation from './useCmsBannerNavigation';
+import type { CmsOfferImage } from '../../../common/cms/cmsContentApi';
 
 const AUTOPLAY_MS = 3500;
 const OFFER_ASPECT_RATIO = 4 / 5;
@@ -26,6 +29,7 @@ const OFFER_ASPECT_RATIO = 4 / 5;
 type OfferSlide = {
   id: string;
   imageUrl: string;
+  image: CmsOfferImage;
 };
 
 type Props = {
@@ -46,9 +50,11 @@ function OffersBanner({
   wrapperStyle,
 }: Props) {
   const { width } = useWindowDimensions();
-  const { moduleContent: fetchedModuleContent } = useModuleContent(module);
+  const { moduleContent: fetchedModuleContent, dataUpdatedAt } = useModuleContent(module);
   const moduleContent = controlledModuleContent ?? fetchedModuleContent;
   const banner = moduleContent?.offers_banner ?? null;
+  const productNavigation = useCmsBannerNavigation(banner, module, controlledModuleContent ? 0 : dataUpdatedAt);
+  const useProductNavigation = Platform.OS === 'ios' && module === 'product';
   const listRef = React.useRef<FlatList<OfferSlide>>(null);
   const pauseCyclesRef = React.useRef(0);
   const [activeIndex, setActiveIndex] = React.useState(0);
@@ -69,6 +75,7 @@ function OffersBanner({
       .map((image) => ({
         id: String(image.image_id),
         imageUrl: image.image_url,
+        image,
       }))
       .filter((slide) => slide.imageUrl && !failedImages[slide.id]);
   }, [banner, failedImages]);
@@ -130,8 +137,8 @@ function OffersBanner({
       <View style={[styles.wrapper, wrapperStyle]}>
         <TouchableOpacity
           activeOpacity={banner.redirect_link ? 0.9 : 1}
-          disabled={!banner.redirect_link}
-          onPress={handlePress}
+          disabled={useProductNavigation ? !productNavigation.canPress() : !banner.redirect_link}
+          onPress={useProductNavigation ? () => productNavigation.onPress() : handlePress}
           style={[
             styles.colorFallback,
             {
@@ -166,8 +173,8 @@ function OffersBanner({
         renderItem={({ item }) => (
           <TouchableOpacity
             activeOpacity={banner.redirect_link ? 0.9 : 1}
-            disabled={!banner.redirect_link}
-            onPress={handlePress}
+            disabled={useProductNavigation ? !productNavigation.canPress(item.image) : !banner.redirect_link}
+            onPress={useProductNavigation ? () => productNavigation.onPress(item.image) : handlePress}
             style={[styles.slide, fullWidth && styles.fullWidthSlide, { width: itemWidth, aspectRatio }]}
           >
             <CmsImage

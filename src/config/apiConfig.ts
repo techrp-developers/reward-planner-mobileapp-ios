@@ -3,7 +3,7 @@ import { Platform, TurboModuleRegistry } from 'react-native';
 export type ApiEnvironment = 'local' | 'live';
 
 // Change only this value to switch every app API call.
-export const API_ENVIRONMENT: ApiEnvironment = 'live';
+export const API_ENVIRONMENT: ApiEnvironment = 'local';
 
 const isLocalEnvironment = (environment: ApiEnvironment) => environment === 'local';
 const IS_LOCAL_ENVIRONMENT = isLocalEnvironment(API_ENVIRONMENT) &&
@@ -19,7 +19,7 @@ function metroHost(): string | null {
   try {
     const scriptURL = TurboModuleRegistry.get<any>('SourceCode')?.getConstants?.()?.scriptURL;
     const host = typeof scriptURL === 'string' ? scriptURL.match(/^https?:\/\/([^/:]+)/i)?.[1] : null;
-    return host && host !== 'localhost' && host !== '127.0.0.1' ? host : null;
+    return host || null;
   } catch {
     return null;
   }

@@ -30,6 +30,7 @@ export type HomeStackParamList = {
   ProductScreen: { source: ProductCollectionSource } | undefined;
   // productIds: a notification collection (comma-separated, CRM order). bannerUrl:
   // the promotion's CDN image, shown above the products.
+  FeaturedCampaignProducts: { campaignId: number; title: string };
   CampaignProducts: { campaignId?: number | string; contentId?: number; productIds?: string; bannerUrl?: string; title?: string };
   ReviewScreen: {
     product_id: number;

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  Platform,
   ScrollView,
   View,
   StyleSheet,
@@ -16,6 +17,7 @@ import {
 } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import CmsBannerGallery from "./CmsBannerGallery";
+import useCmsBannerNavigation from "./useCmsBannerNavigation";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import LinearGradient from "react-native-linear-gradient";
@@ -468,8 +470,9 @@ type Props = {
 export default function OfferHome({ module = "product" }: Props) {
   const navigation = useNavigation<Nav>();
   const { theme } = useAppTheme();
-  const { moduleContent } = useModuleContent(module);
+  const { moduleContent, dataUpdatedAt } = useModuleContent(module);
   const cmsOffersBanner = moduleContent?.offers_banner ?? null;
+  const cmsBannerNavigation = useCmsBannerNavigation(cmsOffersBanner, module, dataUpdatedAt);
 
   console.log('[CMS] Offers banner module:', module);
   console.log('[CMS] Offers banner:', JSON.stringify(cmsOffersBanner));
@@ -574,9 +577,9 @@ export default function OfferHome({ module = "product" }: Props) {
         </View>
       ) : shouldShowCmsOffersBanner ? (
         <CmsBannerGallery banner={cmsOffersBanner} fallbackRatio={720 / 900} inset={12} visibleItems={2.5}
-          onPress={cmsOffersBanner?.redirect_link ? () => {
+          onPress={Platform.OS === "ios" && module === "product" ? cmsBannerNavigation.onPress : cmsOffersBanner?.redirect_link ? () => {
             Linking.openURL(cmsOffersBanner.redirect_link!).catch(() => undefined);
-          } : undefined} />
+          } : undefined} canPress={Platform.OS === "ios" && module === "product" ? cmsBannerNavigation.canPress : undefined} />
       ) : banner.length > 0 ? (
         <ScrollView
           horizontal

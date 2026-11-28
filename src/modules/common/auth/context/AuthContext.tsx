@@ -207,8 +207,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const verifyLoginOtp = useCallback(
     async (identifier: string, otp: string) => {
       setLoading(true);
+      let stage = "device_id";
+      let httpStatus: number | undefined;
       try {
         const deviceId = await getOrCreateDeviceId();
+        stage = "otp_request";
         const deviceName = getDeviceName();
         const response = await api.post("/v1/auth/verify-otp", {
           login: identifier,
@@ -217,6 +220,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           device_name: deviceName,
         }, { timeout: OTP_VERIFY_TIMEOUT_MS });
 
+        httpStatus = response.status;
+        stage = "token_persistence";
         const nextAccessToken = response.data?.accessToken || null;
         const nextRefreshToken = response.data?.refreshToken || null;
 
@@ -228,7 +233,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         await persistAuthToken(nextAccessToken);
 
         await secureSetItem(REFRESH_TOKEN_KEY, nextRefreshToken);
+        stage = "profile";
         await fetchProfile();
+        stage = "terms";
 
         // Check terms AFTER profile is loaded so the gate screen
         // already has the user's context available.
@@ -243,6 +250,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         }
 
         return response.data;
+      } catch (error: any) {
+        if (__DEV__ && Platform.OS === "ios") {
+          const status = Number(error?.response?.status ?? httpStatus);
+          const code = error?.code;
+          console.warn("[Auth] OTP verification failed", {
+            stage,
+            httpStatus: Number.isFinite(status) ? status : undefined,
+            nativeCode: typeof code === "string" && /^-?\d+$/.test(code) ? code : undefined,
+          });
+        }
+        throw error;
       } finally {
         setLoading(false);
       }

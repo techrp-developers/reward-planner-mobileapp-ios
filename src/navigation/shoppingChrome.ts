@@ -10,6 +10,8 @@ const FULL_SCREEN_SHOPPING_ROUTES = new Set([
 const FULL_SCREEN_SERVICES_ROUTES = new Set([
   'CartScreen', 'ServiceCheckoutScreen',
   'Health', 'SuperTopUp', 'PersonalAccident',
+  'ExternalCategories', 'ExternalComingSoon', 'ExternalEnquiry',
+  'ExternalConfirmation', 'MyEnquiries', 'ExternalEnquiryDetail',
 ]);
 
 export function shouldShowBottomTabs(activeMode: string, routeChain: string[]): boolean {
