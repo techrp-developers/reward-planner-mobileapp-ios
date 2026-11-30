@@ -38,8 +38,12 @@ jest.mock('@notifee/react-native', () => ({
     getBadgeCount: jest.fn(async () => 0),
     setBadgeCount: jest.fn(async () => undefined),
     cancelDisplayedNotifications: jest.fn(async () => undefined),
+    createChannels: jest.fn(async () => undefined),
+    displayNotification: jest.fn(async () => 'id'),
   },
   EventType: { PRESS: 1, DELIVERED: 3 },
+  AndroidImportance: { DEFAULT: 3, HIGH: 4, LOW: 2 },
+  AndroidStyle: { BIGPICTURE: 0, BIGTEXT: 1 },
   IOSNotificationSetting: { NOT_SUPPORTED: -1, DISABLED: 0, ENABLED: 1 },
 }));
 jest.mock('@react-native-firebase/app', () => ({

@@ -15,7 +15,8 @@ import type { RemoteMessage } from '@react-native-firebase/messaging';
 import { requestNotifications, checkNotifications, openSettings, RESULTS } from 'react-native-permissions';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
-import notifee, { EventType } from '@notifee/react-native';
+import notifee, { AndroidImportance, AndroidStyle, EventType } from '@notifee/react-native';
+import i18n from '../../i18n';
 import { registerFCMToken } from '../dashboard/notification/NotificationAPI';
 import { queryClient } from '../../query/queryClient';
 import { notificationEvents } from './notificationEvents';
@@ -23,6 +24,7 @@ import { setAppIconBadge, syncNotificationBadge } from './notificationBadge';
 import {
   clearPendingNotification,
   openFromNotification,
+  pushLog,
 } from './notificationRouting';
 
 // Only used to send this device's token on logout when Firebase cannot return
@@ -72,11 +74,17 @@ function recordError(stage: string, error: unknown): void {
   if (__DEV__) console.warn(`[FCM] ${stage} failed`);
 }
 
+// Android 13+ (API 33) needs the runtime POST_NOTIFICATIONS permission for an
+// app targeting it; older Android grants notifications at install.
+const asksPermission = (): boolean =>
+  Platform.OS === 'ios' || (Platform.OS === 'android' && Number(Platform.Version) >= 33);
+
 // Returns 'granted' | 'denied' | 'blocked' | 'unavailable' | 'limited'.
-// On iOS 'denied' means not asked yet; 'blocked' means the user refused, and a
-// provisional grant reads as 'granted'. Never shows the system dialog.
+// 'denied' means not asked yet (or, on Android, declined once and askable);
+// 'blocked' means the user refused for good, and an iOS provisional grant
+// reads as 'granted'. Never shows the system dialog.
 export async function getNotificationPermissionStatus(): Promise<string> {
-  if (Platform.OS !== 'ios') return RESULTS.GRANTED;
+  if (!asksPermission()) return RESULTS.GRANTED;
   const { status } = await checkNotifications();
   diagnostics.permission = status;
   return status;
@@ -87,7 +95,7 @@ export function isPermissionGranted(status: string): boolean {
 }
 
 export async function shouldOfferPushPermission(): Promise<boolean> {
-  if (Platform.OS !== 'ios') return false;
+  if (!asksPermission()) return false;
   if (await getNotificationPermissionStatus() !== RESULTS.DENIED) return false;
   return await AsyncStorage.getItem(PERMISSION_PROMPTED_KEY) === null;
 }
@@ -235,7 +243,17 @@ export async function getLogoutFCMToken(): Promise<string> {
   return NO_DEVICE_TOKEN;
 }
 
+// RNFB keeps the last background tap as its "initial notification", so the
+// getInitialNotification of a later session (logout, then login) would replay
+// it. Kept across sessions on purpose.
+const handledMessageIds = new Set<string>();
+
 function handleMessageTap(message: RemoteMessage, appState: 'background' | 'terminated'): void {
+  if (message.messageId) {
+    if (handledMessageIds.has(message.messageId)) return;
+    handledMessageIds.add(message.messageId);
+  }
+  pushLog('pressed', { source: 'fcm', appState });
   openFromNotification(message.data, appState, message.messageId);
 }
 
@@ -244,7 +262,57 @@ function handleNotifeePress(
   notification: { id?: string; data?: Record<string, unknown> } | undefined,
   appState: 'foreground' | 'background',
 ): void {
-  if (type === EventType.PRESS) openFromNotification(notification?.data, appState, notification?.id);
+  if (type !== EventType.PRESS) return;
+  pushLog('pressed', { source: 'notifee', appState });
+  openFromNotification(notification?.data, appState, notification?.id);
+}
+
+// The channels the backend names in android.notification.channelId and
+// data.android_channel_id (server notificationPayload.js DELIVERY_PROFILES).
+// Creating an existing channel never changes the importance the user chose.
+const GENERAL_CHANNEL_ID = 'reward_planners_general';
+const ANDROID_CHANNELS = [
+  { id: GENERAL_CHANNEL_ID, nameKey: 'operational', importance: AndroidImportance.HIGH },
+  { id: 'reward_planners_updates', nameKey: 'engagement', importance: AndroidImportance.DEFAULT },
+  { id: 'reward_planners_offers', nameKey: 'offers', importance: AndroidImportance.LOW },
+];
+let channelsCreated: Promise<void> | null = null;
+
+function ensureAndroidChannels(): Promise<void> {
+  if (Platform.OS !== 'android') return Promise.resolve();
+  channelsCreated ??= notifee.createChannels(ANDROID_CHANNELS.map(({ id, nameKey, importance }) => ({
+    id,
+    name: i18n.t(`dashboard:notificationSettings.${nameKey}`),
+    importance,
+  }))).catch((error) => {
+    channelsCreated = null;
+    recordError('notification channels', error);
+  });
+  return channelsCreated;
+}
+
+// Android never shows a push while the app is in the foreground, so the app
+// draws it itself. Its press comes back through Notifee with the same data.
+async function displayForegroundNotification(message: RemoteMessage): Promise<void> {
+  if (Platform.OS !== 'android' || !message.notification) return;
+  await ensureAndroidChannels();
+  const data = message.data ?? {};
+  const channelId = ANDROID_CHANNELS.some(({ id }) => id === data.android_channel_id)
+    ? String(data.android_channel_id)
+    : GENERAL_CHANNEL_ID;
+  const picture = message.notification.android?.imageUrl ??
+    (typeof data.image_url === 'string' ? data.image_url : undefined);
+  await notifee.displayNotification({
+    id: String(data.notification_id || message.messageId || '') || undefined,
+    title: message.notification.title,
+    body: message.notification.body,
+    data,
+    android: {
+      channelId,
+      pressAction: { id: 'default', launchActivity: 'default' },
+      ...(picture ? { largeIcon: picture, style: { type: AndroidStyle.BIGPICTURE, picture } } : {}),
+    },
+  });
 }
 
 let stopListeners: (() => void) | null = null;
@@ -266,10 +334,19 @@ export function setupFCM(): () => void {
 
     // iOS draws the banner itself (firebase.json foreground presentation
     // options), so showing it through Notifee as well would duplicate it.
-    onMessage(getMessaging(), async () => {
+    // Android does not, so displayForegroundNotification shows it there.
+    onMessage(getMessaging(), async (message: RemoteMessage) => {
       diagnostics.lastReceivedAt = Date.now();
+      pushLog('received in foreground', {
+        keys: Object.keys(message.data ?? {}),
+        destinationType: message.data?.destination_type,
+        hasNotification: Boolean(message.notification),
+      });
       notificationEvents.emitNotificationReceived();
       notificationEvents.emitBadgeRefresh();
+      await displayForegroundNotification(message).catch((error) => {
+        recordError('foreground display', error);
+      });
     }),
 
     // Which of these fires for a tap depends on native delegate order;
@@ -297,6 +374,7 @@ export function setupFCM(): () => void {
   subscriptions.push(() => appStateSubscription.remove());
 
   ensureTokenRegistered().catch(() => {});
+  ensureAndroidChannels().catch(() => {});
   notificationEvents.emitBadgeRefresh();
 
   // Both are consumed once natively, so a later login cannot replay a tap.
@@ -305,6 +383,7 @@ export function setupFCM(): () => void {
   }).catch(() => {});
   notifee.getInitialNotification().then((initial) => {
     if (initial) {
+      pushLog('pressed', { source: 'notifee', appState: 'terminated' });
       openFromNotification(initial.notification?.data, 'terminated', initial.notification?.id);
     }
   }).catch(() => {});

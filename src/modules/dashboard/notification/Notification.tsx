@@ -9,10 +9,13 @@ import {
   RefreshControl,
   Alert,
   Image,
+  Modal,
+  Pressable,
+  ScrollView,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
-import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import LinearGradient from "react-native-linear-gradient";
 import { useAppTheme } from "../../../theme/ThemeContext";
@@ -22,6 +25,7 @@ import {
   deleteNotification,
   getNotificationBadge,
   getMyNotifications,
+  getNotificationById,
   markAllNotificationsAsRead,
   markNotificationAsRead,
   NOTIFICATION_PAGE_SIZE,
@@ -29,8 +33,10 @@ import {
 } from "./NotificationAPI";
 import { notificationEvents } from "../../notifications/notificationEvents";
 import {
-  openNotificationRoute,
+  isInboxRoute,
+  navigateTo,
   reportNotificationOpened,
+  resolveNotificationDestination,
 } from "../../notifications/notificationRouting";
 import { useTranslation } from "react-i18next";
 import i18n from "../../../i18n";
@@ -96,6 +102,8 @@ function isUnread(item: NotificationItem) {
 
 function Notification() {
   const navigation = useNavigation<Nav>();
+  // Set by a push tap that lands here (announcements, safe fallbacks).
+  const requestedId = (useRoute().params as { notificationId?: number } | undefined)?.notificationId;
   const { isDark, theme } = useAppTheme();
   const { t } = useTranslation();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -105,6 +113,8 @@ function Notification() {
   const [failedImages, setFailedImages] = useState<Set<number>>(new Set());
   const [badgeCount, setBadgeCount] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
+  // The notification shown in full, and whether its chosen destination is gone.
+  const [detail, setDetail] = useState<{ item: NotificationItem; unavailable: boolean } | null>(null);
   const hasMoreRef = useRef(false);
   const loadingMoreRef = useRef(false);
   const loadInFlightRef = useRef(false);
@@ -184,6 +194,24 @@ function Notification() {
     [loadNotifications],
   );
 
+  // An older notification may not be on the loaded pages: fetch it by id.
+  useEffect(() => {
+    if (!requestedId || loading) return;
+    let active = true;
+    const loaded = notifications.find(row => row.notification_id === requestedId);
+    (loaded ? Promise.resolve(loaded) : getNotificationById(requestedId))
+      .then(item => {
+        if (active && item) setDetail({ item, unavailable: item.destination?.source === "unavailable" });
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) navigation.setParams({ notificationId: undefined });
+      });
+    return () => {
+      active = false;
+    };
+  }, [loading, navigation, notifications, requestedId]);
+
   const loadMore = async () => {
     const lastId = notifications[notifications.length - 1]?.notification_id;
     if (!lastId || !hasMoreRef.current || loadingMoreRef.current) return;
@@ -228,17 +256,42 @@ function Notification() {
         .catch(() => loadNotifications(true));
     }
 
-    const openedTarget = openNotificationRoute(item.metadata?.target_route);
-    reportNotificationOpened(
+    // The outcome is reported only once the tap has actually been resolved:
+    // opened_target means the chosen screen (or this message) is showing.
+    const report = (outcome: "opened_target" | "fallback") => reportNotificationOpened(
       item.notification_id,
       "inbox",
-      openedTarget || actionUrl ? "opened_target" : "fallback",
+      outcome,
+      item.metadata?.destination_type,
     );
-    if (openedTarget) return;
+    const destination = resolveNotificationDestination(item.metadata, item.destination);
+    if (destination && !isInboxRoute(destination)) {
+      navigateTo(destination).then(opened => {
+        // A screen that could not open says so instead of doing nothing.
+        if (!opened) setDetail({ item, unavailable: true });
+        report(opened ? "opened_target" : "fallback");
+      });
+      return;
+    }
+    if (!destination && openLegacyAction(item, actionUrl, referenceId)) {
+      report("opened_target");
+      return;
+    }
+    // Announcements (and rows with nothing to open) show their full message;
+    // a destination that no longer resolves is flagged.
+    const chosen = item.metadata?.destination_type;
+    const unavailable = item.destination
+      ? item.destination.source === "unavailable"
+      : !destination && Boolean(chosen) && chosen !== "notifications";
+    setDetail({ item, unavailable });
+    report(destination ? "opened_target" : "fallback");
+  };
 
+  // Rows created before notifications carried a destination.
+  const openLegacyAction = (item: NotificationItem, actionUrl: string, referenceId: string): boolean => {
     if (actionUrl === "/wallet") {
       navigation.navigate("WalletHistory");
-      return;
+      return true;
     }
 
     const ecommerceOrderMatch = actionUrl.match(/\/orders\/order-details\/(\d+)/);
@@ -246,7 +299,7 @@ function Notification() {
       navigation.navigate("OrderConfirmedScreen", {
         order_id: Number(ecommerceOrderMatch[1]),
       });
-      return;
+      return true;
     }
 
     const serviceOrderMatch = actionUrl.match(/\/service-orders\/([^/]+)/);
@@ -260,12 +313,14 @@ function Notification() {
         screen: "ServiceOrderDetail",
         params: { parent_order_id: parentOrderId || referenceId },
       });
-      return;
+      return true;
     }
 
-    if (actionUrl === "/fitness") {
+    if (actionUrl === "/fitness" || actionUrl.startsWith("/fitness/")) {
       navigation.navigate("RewardStack");
+      return true;
     }
+    return false;
   };
 
   const handleMarkAllRead = async () => {
@@ -553,6 +608,39 @@ function Notification() {
           }
         />
       )}
+
+      <Modal visible={detail !== null} transparent animationType="fade" onRequestClose={() => setDetail(null)}>
+        <Pressable style={styles.detailBackdrop} onPress={() => setDetail(null)} accessibilityLabel={t("common:actions.close")}>
+          {detail ? (
+            <Pressable testID="notification-detail" style={[styles.detailCard, themed.card]} accessibilityViewIsModal>
+              {notificationImageUri(detail.item.metadata?.image_url) && !failedImages.has(detail.item.notification_id) ? (
+                <View style={[styles.featureImageWrap, themed.imagePlaceholder]}>
+                  <Image
+                    source={{ uri: notificationImageUri(detail.item.metadata?.image_url)! }}
+                    style={styles.featureImage}
+                    resizeMode="cover"
+                    accessibilityIgnoresInvertColors
+                    onError={() => handleImageError(detail.item.notification_id)}
+                  />
+                </View>
+              ) : null}
+              <ScrollView style={styles.detailScroll} contentContainerStyle={styles.detailBody}>
+                <Text style={[styles.featureTitle, themed.text]}>{detail.item.title}</Text>
+                <Text style={[styles.featureTime, themed.mutedText]}>{formatNotificationTime(detail.item.created_at)}</Text>
+                {detail.unavailable ? (
+                  <Text testID="notification-detail-unavailable" style={styles.detailUnavailable}>
+                    {t("dashboard:notifications.unavailableTitle")}
+                  </Text>
+                ) : null}
+                <Text style={[styles.detailMessage, themed.text]}>{detail.item.message}</Text>
+              </ScrollView>
+              <TouchableOpacity style={styles.retryButton} onPress={() => setDetail(null)}>
+                <Text style={styles.retryText}>{t("common:actions.close")}</Text>
+              </TouchableOpacity>
+            </Pressable>
+          ) : null}
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -575,6 +663,37 @@ const styles = StyleSheet.create({
     borderColor: "#ECE8F4",
     marginBottom: 16,
     overflow: "hidden",
+  },
+  detailBackdrop: {
+    flex: 1,
+    justifyContent: "center",
+    padding: 16,
+    backgroundColor: "rgba(0,0,0,0.5)",
+  },
+  detailCard: {
+    maxHeight: "85%",
+    borderRadius: 18,
+    borderWidth: 1,
+    overflow: "hidden",
+    paddingBottom: 16,
+    alignItems: "center",
+  },
+  detailScroll: {
+    alignSelf: "stretch",
+  },
+  detailBody: {
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    gap: 8,
+  },
+  detailMessage: {
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  detailUnavailable: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#B45309",
   },
   featureImageWrap: {
     width: "100%",

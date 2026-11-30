@@ -18,6 +18,14 @@ export type NotificationItem = {
   reference_id: string | null;
   action_url: string | null;
   metadata: Record<string, any> | null;
+  // Server-normalized tap target (newer servers): the same shape for new and
+  // legacy rows; source "unavailable" means the chosen destination is gone.
+  destination?: {
+    type: string | null;
+    id: string | null;
+    route: { path: string[]; params: Record<string, unknown> } | null;
+    source: "metadata" | "legacy" | "none" | "unavailable" | string;
+  } | null;
   priority: "low" | "normal" | "high" | string;
   is_read: number | boolean;
   created_at: string;
@@ -59,6 +67,27 @@ export const getMyNotifications = async (beforeId?: number): Promise<Notificatio
 
     // Status and message only: the full response carries the Authorization header.
     console.error("Get Notifications Error:", error?.response?.status, error?.response?.data?.message || error?.message);
+    throw error?.response?.data || error;
+  }
+};
+
+// One of the signed-in employee's notifications, for the detail view when it
+// is not on the loaded inbox pages. null when it is not theirs (404).
+export const getNotificationById = async (notificationId: number): Promise<NotificationItem | null> => {
+  try {
+    const headers = await getAuthHeaders();
+
+    const res = await axios.get(`${BASE_API_URL}/notification/item/${notificationId}`, { headers });
+
+    return res.data?.success && res.data?.data ? res.data.data : null;
+  } catch (error: any) {
+    const status = Number(error?.response?.status);
+    if (status === 404) return null;
+    if (status === 401) {
+      await clearAuthToken();
+    }
+
+    console.error("Get Notification Error:", status, error?.response?.data?.message || error?.message);
     throw error?.response?.data || error;
   }
 };
