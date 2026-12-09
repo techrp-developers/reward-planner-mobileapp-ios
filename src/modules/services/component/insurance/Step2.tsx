@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useState } from "react";
 import {
   View,
@@ -18,8 +19,6 @@ import Husband from "../../assete/insurance/Gender (1).png";
 import Wife from "../../assete/insurance/Gender (2).png";
 import Son from "../../assete/insurance/Gender (3).png";
 import Daughter from "../../assete/insurance/Gender (4).png";
-import { useTranslation } from "react-i18next";
-import i18n from "../../../../i18n";
 
 const AGE_RANGE = Array.from({ length: 100 }, (_, i) => i + 1);
 
@@ -94,7 +93,7 @@ const AgeInputDropdown: React.FC<{
 
           <View style={styles.textContainer}>
             <Text style={[styles.memberLabel, { color: servicesTheme.colors.textStrong }]}>{memberLabel}</Text>
-            <Text style={[styles.memberSubLabel, { color: servicesTheme.colors.muted }]}>{i18n.t("services:step2.familyMember")}</Text>
+            <Text style={[styles.memberSubLabel, { color: servicesTheme.colors.muted }]}>Family Member</Text>
           </View>
         </View>
 
@@ -107,7 +106,7 @@ const AgeInputDropdown: React.FC<{
             ]}
             numberOfLines={1}
           >
-            {selectedAge ? i18n.t("services:insurance.ageYears", { count: Number(selectedAge) }) : i18n.t("services:insurance.selectAge")}
+            {selectedAge ? `${selectedAge} years` : "Select Age"}
           </Text>
           <MaterialIcons
             name={isOpen ? "expand-less" : "expand-more"}
@@ -161,7 +160,7 @@ const AgeInputDropdown: React.FC<{
 };
 
 export default function Step2({ data, setData, onNext, onBack }: Props) {
-  const { t: tx } = useTranslation();
+  const { t: translateUi } = useTranslation('common');
   const servicesTheme = useServicesTheme();
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
@@ -172,14 +171,14 @@ export default function Step2({ data, setData, onNext, onBack }: Props) {
     if (count === 1) {
       expandedMembers.push({
         id: memberType,
-        label: tx(`services:insurance.member.${memberType}`, { defaultValue: memberType.charAt(0).toUpperCase() + memberType.slice(1) }),
+        label: memberType.charAt(0).toUpperCase() + memberType.slice(1),
         type: memberType,
       });
     } else {
       for (let i = 1; i <= count; i++) {
         expandedMembers.push({
           id: `${memberType}_${i}`,
-          label: tx("services:insurance.memberN", { member: tx(`services:insurance.member.${memberType}`, { defaultValue: memberType.charAt(0).toUpperCase() + memberType.slice(1) }), n: i }),
+          label: `${memberType.charAt(0).toUpperCase() + memberType.slice(1)} ${i}`,
           type: memberType,
         });
       }
@@ -210,9 +209,9 @@ export default function Step2({ data, setData, onNext, onBack }: Props) {
         contentContainerStyle={styles.scrollContent}
       >
         <View style={styles.header}>
-          <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]}>{tx("services:step2.howOldAreThey")}</Text>
+          <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]}>How old are they?</Text>
           <Text style={[styles.headerSubtitle, { color: servicesTheme.colors.muted }]}>
-            {tx("services:step2.ageHelpsUsFindThe")}
+            Age helps us find the most accurate plans for your family.
           </Text>
         </View>
 
@@ -241,7 +240,7 @@ export default function Step2({ data, setData, onNext, onBack }: Props) {
           </TouchableOpacity>
           <View style={styles.buttonWrapper}>
             <GradientButton
-              title={tx("services:step2.next")}
+              title={translateUi('common:next')}
               onPress={onNext}
               disabled={isNextDisabled}
               style={styles.nextButton}

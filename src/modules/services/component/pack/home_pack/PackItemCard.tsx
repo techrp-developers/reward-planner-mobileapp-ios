@@ -107,12 +107,12 @@ const styles = StyleSheet.create({
     /* OUTER WHITE CARD */
     outerCard: {
         marginHorizontal: 16,
-        marginTop: 12,
+        marginTop: 8,
         backgroundColor: '#FFFFFF',
-        borderRadius: 16,
+        borderRadius: 12,
         borderWidth: 1,
         borderColor: '#E6E6E6',
-        padding: 12,
+        padding: 9,
     },
 
     row: {
@@ -140,13 +140,13 @@ const styles = StyleSheet.create({
 
     /* IMAGE BLOCK */
     imageBlock: {
-        marginRight: 12,
+        marginRight: 8,
     },
 
     imageWrap: {
-        width: 68,
-        height: 68,
-        borderRadius: 14,
+        width: 54,
+        height: 54,
+        borderRadius: 10,
         justifyContent: 'center',
         alignItems: 'center',
     },
@@ -218,8 +218,8 @@ const styles = StyleSheet.create({
     },
 
     cardImage: {
-        width: 50,
-        height: 50,
+        width: 40,
+        height: 40,
     },
     primaryButton: {
         height: 54, borderRadius: 12, justifyContent: 'center', alignItems: 'center', marginBottom: 12,

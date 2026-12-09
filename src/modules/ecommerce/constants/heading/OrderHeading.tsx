@@ -20,6 +20,10 @@ type Props = {
   onHelpPress?: () => void;
   showHelp?: boolean;
   isDark?: boolean;
+  showHomeButton?: boolean;
+  interceptSystemBack?: boolean;
+  fallbackRouteNames?: string[];
+  blockedPreviousRouteNames?: string[];
 };
 
 type Nav = NativeStackNavigationProp<HomeStackParamList>;

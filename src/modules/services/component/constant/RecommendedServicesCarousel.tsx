@@ -4,11 +4,11 @@ import { useNavigation } from '@react-navigation/native';
 import type { NavigationProp } from '@react-navigation/native';
 
 import Card from './Card';
+import { listingPriceFromCustomerPricing } from '../../utils/servicePriceDisplay';
+import { formatInr } from '../../utils/formatInr';
 import { HomeStackParamList, type ServiceItem } from '../../navigation/type';
 import { useServiceHome } from '../../hooks/useServiceHome';
 import { useServicesTheme } from '../../utils/useServicesTheme';
-import { useTranslation } from "react-i18next";
-import i18n from "../../../../i18n";
 
 const fallbackImg = require('../../assete/gov_documet/aadhar card.png');
 
@@ -18,14 +18,11 @@ type RecommendedServicesCarouselProps = {
 };
 
 const RecommendedServicesCarousel = ({
-  title,
-  subtitle,
+  title = 'Recommended for you',
+  subtitle = "Picked based on what's popular",
 }: RecommendedServicesCarouselProps) => {
   const navigation = useNavigation<NavigationProp<HomeStackParamList>>();
   const servicesTheme = useServicesTheme();
-  const { t: tx } = useTranslation();
-  title ??= tx('services:recommended.title');
-  subtitle ??= tx('services:recommended.subtitle');
   const { data, isLoading, error } = useServiceHome();
 
   const services = useMemo((): ServiceItem[] => {
@@ -63,27 +60,23 @@ const RecommendedServicesCarousel = ({
         {services.map(item => {
           const imageUri = item.variant_image || item.service_image || item.image;
           const imageSource = imageUri ? { uri: imageUri } : fallbackImg;
-          const discount =
-            item.discount_percent && item.discount_percent > 0
-              ? `${item.discount_percent}%`
-              : undefined;
-          const coinsText = item.coins ? String(item.coins) : '';
+          // customer_pricing decides strike-through, discount and RP Price; older rows
+          // keep their plain listing price with no unconfirmed claims.
+          const listing = listingPriceFromCustomerPricing(item.customer_pricing);
 
           return (
             <Card
               key={`${item.service_id}-${item.variant_id}`}
               title={item.name}
               image={imageSource}
-              price={item.price > 0 ? `₹${item.price}` : i18n.t("services:r2.getQuote")}
-              oldPrice={
-                item.mrp && item.mrp > item.price
-                  ? `₹${item.mrp}`
-                  : undefined
-              }
+              price={listing ? (listing.kind === 'price' ? listing.price : 'Enquire Now') : item.price > 0 ? (formatInr(String(item.price)) ?? `₹${item.price}`) : 'Enquire Now'}
+              oldPrice={listing?.kind === 'price' ? listing.oldPrice ?? undefined : undefined}
+              rpPrice={listing?.kind === 'price' ? listing.rpPrice : null}
+              rpCoins={listing?.kind === 'price' ? listing.rpCoins : undefined}
+              earnCoins={listing?.kind === 'price' ? listing.earnCoins ?? undefined : undefined}
               rating={item.rating}
               users={String(item.review_count ?? 0)}
-              coins={coinsText}
-              discount={discount}
+              discount={listing?.kind === 'price' ? listing.discount ?? undefined : undefined}
               onPress={() =>
                 navigation.navigate('ServiceDescription', {
                   serviceId: item.service_id,

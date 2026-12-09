@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useState } from "react";
 import {
   View,
@@ -20,8 +21,6 @@ import QuotesResult from "./QuotesResult";
 import { useServicesTheme } from "../../utils/useServicesTheme";
 
 import { startInsurance, saveStep, mapMembersAges, mapMembersConfig } from "../../api/InsuranceApi";
-import { useTranslation } from "react-i18next";
-import i18n from "../../../../i18n";
 
 export type FormData = {
   gender: string;
@@ -51,7 +50,7 @@ export type QuoteData = {
 const steps = ["Select Member", "Select Age of Members", "Basic Details"];
 
 export default function Health() {
-  const { t: tx } = useTranslation();
+  const { t: translateUi } = useTranslation('common');
   const navigation = useNavigation<any>();
   const { success, info } = useAlert();
   const servicesTheme = useServicesTheme();
@@ -117,7 +116,7 @@ export default function Health() {
       if (step === 1) {
         const enquiryId = formData.details?.enquiryId;
         if (!enquiryId) {
-          Alert.alert(i18n.t("services:health.error"), i18n.t("services:health.sessionExpiredPleaseGoBack"));
+          Alert.alert(translateUi('common:error'), translateUi('common:sessionStepOne'));
           return;
         }
         await saveStep(enquiryId, 2, "members", mapMembersAges(formData));
@@ -126,8 +125,8 @@ export default function Health() {
       }
     } catch (e: any) {
       Alert.alert(
-        "Error",
-        e?.response?.data?.message || e?.message || tx("services:insurance.proceedFailed")
+        translateUi('common:error'),
+        e?.response?.data?.message || e?.message || "Failed to proceed. Please try again."
       );
     } finally {
       setStepLoading(false);
@@ -154,7 +153,7 @@ export default function Health() {
       ? results.filter((q: any) => q.success).length
       : results.plans?.filter((q: any) => q.success).length || 0;
 
-    success(tx("services:insurance.quotesFetched"), tx("services:insurance.foundPlans", { count: successCount }));
+    success("Quotes Fetched!", `Found ${successCount} customized plans for you`);
   };
 
   const handleBackToForm = () => {
@@ -185,9 +184,9 @@ export default function Health() {
           <MaterialIcons name="arrow-back" size={24} color={servicesTheme.colors.text} />
         </TouchableOpacity>
         <View style={styles.headerText}>
-          <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]}>{tx("services:health.healthInsurance")}</Text>
+          <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]}>{translateUi('common:healthInsurance')}</Text>
           <Text style={[styles.headerSubtitle, { color: servicesTheme.colors.muted }]}>
-            {tx("services:health.simpleHealthCoverForYou")}
+            Simple health cover for you and your family
           </Text>
         </View>
       </View>

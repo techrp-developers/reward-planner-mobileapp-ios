@@ -1,7 +1,6 @@
 import axios from 'axios';
 import { BASE_API_URL } from './api';
 import { getAuthHeaders } from '../../common/auth/api/AuthAPI';
-import i18n from "../../../i18n";
 
 
 // ===================== Types =====================
@@ -171,7 +170,7 @@ export const sendBundleEnquiry = async (
     );
 
     if (!res.data?.success) {
-      throw new Error(res.data?.message || i18n.t("services:r2.failedToSubmitEnquiry"));
+      throw new Error(res.data?.message || 'Failed to submit enquiry');
     }
 
     return res.data;
@@ -202,7 +201,7 @@ export const addBundleToCart = async (
     );
 
     if (!res.data?.success) {
-      throw new Error(res.data?.message || i18n.t("services:r2.failedToAddBundle"));
+      throw new Error(res.data?.message || 'Failed to add bundle');
     }
 
     return res.data;
@@ -232,7 +231,7 @@ export const addServiceToCart = async ({
     );
 
     if (!res.data?.success) {
-      throw new Error(res.data?.message || i18n.t("services:r2.failedToAddToCart"));
+      throw new Error(res.data?.message || 'Failed to add to cart');
     }
 
     return res.data;
@@ -258,7 +257,7 @@ export const getServiceCartItems = async () => {
     >(`${BASE_API_URL}/service-cart/cart-items`, { headers });
 
     if (!res.data?.success) {
-      throw new Error(res.data?.message || i18n.t("services:r2.failedToFetchCart"));
+      throw new Error(res.data?.message || 'Failed to fetch cart');
     }
 
     return res.data.data;
@@ -277,7 +276,7 @@ export const removeServiceCartItem = async (item_id: number) => {
     );
 
     if (!res.data?.success) {
-      throw new Error(res.data?.message || i18n.t("services:r2.failedToRemoveCartItem"));
+      throw new Error(res.data?.message || 'Failed to remove cart item');
     }
 
     return res.data;
@@ -293,7 +292,7 @@ export const clearServiceCart = async () => {
     const res = await axios.delete<ApiResponse>(`${BASE_API_URL}/service-cart/clear`, { headers });
 
     if (!res.data?.success) {
-      throw new Error(res.data?.message || i18n.t("services:r2.failedToClearCart"));
+      throw new Error(res.data?.message || 'Failed to clear cart');
     }
 
     return res.data;
@@ -323,7 +322,7 @@ export const getBuyNowPreview = async ({
     );
 
     if (!res.data?.success) {
-      throw new Error(res.data?.message || i18n.t("services:r2.failedToLoadBuyNowPreview"));
+      throw new Error(res.data?.message || 'Failed to load buy now preview');
     }
 
     return res.data.data;
@@ -342,7 +341,7 @@ export const getCheckoutPreview = async () => {
     );
 
     if (!res.data?.success) {
-      throw new Error(res.data?.message || i18n.t("services:r2.failedToLoadCheckoutPreview"));
+      throw new Error(res.data?.message || 'Failed to load checkout preview');
     }
 
     return res.data.data;
@@ -372,7 +371,7 @@ export const createCheckoutOrder = async ({
     );
 
     if (!res.data?.success) {
-      throw new Error(res.data?.message || i18n.t("services:r2.failedToCreateOrder"));
+      throw new Error(res.data?.message || 'Failed to create order');
     }
 
     return res.data.data;
@@ -405,7 +404,7 @@ export const getBuyNowPreviewAPI = async ({
     );
 
     if (!res.data?.success) {
-      throw new Error(res.data?.message || i18n.t("services:r2.failedToFetchBuyNowPreview"));
+      throw new Error(res.data?.message || 'Failed to fetch buy now preview');
     }
 
     return res.data.data;
@@ -426,7 +425,7 @@ export const getCheckoutPreviewAPI = async () => {
     );
 
     if (!res.data?.success) {
-      throw new Error(res.data?.message || i18n.t("services:r2.failedToFetchCheckoutPreview"));
+      throw new Error(res.data?.message || 'Failed to fetch checkout preview');
     }
 
     return res.data.data;
@@ -459,7 +458,7 @@ export const createOrderAPI = async ({
     );
 
     if (!res.data?.success) {
-      throw new Error(res.data?.message || i18n.t("services:r2.orderCreationFailed"));
+      throw new Error(res.data?.message || 'Order creation failed');
     }
 
     return res.data.data;
@@ -473,6 +472,8 @@ export const getBuyNowBundlePreview = async (payload: {
   bundle_id: number;
   selected_items: number[];
   redeem_coins?: number;
+  /** One Booking Details draft per selected bundle item. */
+  booking_refs?: string[];
 }) => {
   try {
     const headers = await getAuthHeaders();
@@ -485,6 +486,7 @@ export const getBuyNowBundlePreview = async (payload: {
           bundle_id: payload.bundle_id,
           selected_items: payload.selected_items.join(','), // ✅ FIX
           redeem_coins: payload.redeem_coins ?? 0,
+          ...(payload.booking_refs?.length ? { booking_refs: payload.booking_refs.join(',') } : {}),
         },
       }
     );
@@ -501,6 +503,9 @@ export const buyNowBundle = async (payload: {
   selected_items: number[];
   address_id: number;
   redeem_coins?: number;
+  booking_refs?: string[];
+  /** final_payable_amount the customer accepted on Review & Pay (now enforced for bundles). */
+  expected_payable?: number;
 }) => {
   try {
     const authHeaders = await getAuthHeaders();

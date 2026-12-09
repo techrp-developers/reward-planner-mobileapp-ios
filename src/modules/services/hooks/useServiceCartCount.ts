@@ -37,7 +37,7 @@ async function fetchServiceCartCounts(): Promise<ServiceCartCounts> {
  * never reflects products added in the ecommerce module (and vice versa).
  */
 export function useServiceCartCount(enabled = true): number {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
 
   const { data } = useQuery({
     // A dedicated sub-key (not the bare SERVICE_CART_QUERY_KEY) so this
@@ -46,7 +46,7 @@ export function useServiceCartCount(enabled = true): number {
     // exact same key. invalidateQueries({ queryKey: SERVICE_CART_QUERY_KEY })
     // still matches this key by prefix, so add/remove actions elsewhere
     // continue to trigger a refetch here too.
-    queryKey: [...SERVICE_CART_QUERY_KEY, 'count'],
+    queryKey: [...SERVICE_CART_QUERY_KEY, 'count', Number(user?.user_id ?? 0)],
     queryFn: fetchServiceCartCounts,
     enabled: isAuthenticated && enabled,
     staleTime: THIRTY_SECONDS,

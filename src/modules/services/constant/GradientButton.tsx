@@ -56,6 +56,7 @@ export default GradientButton;
 
 const styles = StyleSheet.create({
   button: {
+    padding: 14,
     borderRadius: 10,
     alignItems: "center",
     marginTop: 20,
@@ -67,7 +68,5 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontWeight: "600",
     fontSize: 16,
-    padding: 14,
-
   },
 });

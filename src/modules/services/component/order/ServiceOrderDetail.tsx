@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
@@ -12,17 +13,20 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { useQuery } from '@tanstack/react-query';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import LinearGradient from 'react-native-linear-gradient';
 import Share from 'react-native-share';
 import RazorpayCheckout from 'react-native-razorpay';
+import { useBottomTabsInset } from '../../../../bottombar/BottomTabsInsetContext';
 
 // ── Reused ecommerce common components ──────────────────────────────────────
 import DeliveryDetailsCard from '../../../../modules/common/order/DeliveryDetailsCard';
 import PriceDetailsCard from '../../../../modules/common/order/PriceDetailsCard';
 import OrderItemCard from '../../../../modules/common/order/OrderItemCard';
+import OrderHeading from '../../../../modules/ecommerce/constants/heading/OrderHeading';
+import { ORDER_PAYMENT_FLOW_ROUTES } from '../../../../modules/common/order/returnToModuleHome';
 
 // ── Service-specific components ──────────────────────────────────────────────
 import ServiceOrderItemCard from './ServiceOrderItemCard';
@@ -44,10 +48,16 @@ import {
   createServicePaymentOrder,
   getServicePaymentError,
   isServicePaymentVerified,
+  settleZeroPayableOrder,
   verifyServicePayment,
 } from '../../api/ServicepaymentAPI';
-import { useTranslation } from "react-i18next";
-import i18n from "../../../../i18n";
+import { fetchParentOrderDocuments } from '../../api/DocumentAPI';
+import {
+  groupDocumentsByApplicant,
+  isMandatoryDocument,
+  isSlotMode,
+  outstandingIds,
+} from '../../utils/documentSlots';
 
 type Nav = NativeStackNavigationProp<HomeStackParamList>;
 type RouteT = RouteProp<HomeStackParamList, 'ServiceOrderDetail'>;
@@ -62,28 +72,27 @@ function getOrderStatusSummary(items: ServiceItem[]): { label: string; color: st
   const total = items.length;
 
   if (total === 0) {
-    return { label: i18n.t('services:orders.summary.placed'), color: '#6B7280' };
+    return { label: 'Order Placed', color: '#6B7280' };
   }
 
   const cancelled = items.filter(item => item.status === 'cancelled').length;
   if (cancelled === total) {
-    return { label: i18n.t('services:orders.summary.cancelled'), color: '#DC2626' };
+    return { label: 'Order Cancelled', color: '#DC2626' };
   }
 
   const completed = items.filter(item => item.status === 'completed').length;
   if (completed === total) {
-    return { label: i18n.t('services:orders.summary.completed'), color: '#16A34A' };
+    return { label: 'Order Completed', color: '#16A34A' };
   }
 
   const confirmed = items.filter(item => item.status !== 'pending_payment').length;
   if (confirmed < total) {
-    return { label: i18n.t('services:orders.summary.servicesConfirmed', { done: confirmed, total }), color: '#D97706' };
+    return { label: `${confirmed} of ${total} Services Confirmed`, color: '#D97706' };
   }
 
-  return { label: i18n.t('services:orders.summary.servicesCompleted', { done: completed, total }), color: '#2563EB' };
+  return { label: `${completed} of ${total} Services Completed`, color: '#2563EB' };
 }
 
-// ── Data transforms ──────────────────────────────────────────────────────────
 function buildAddressLine(order: ServiceOrderDetails): string {
   const a = order.address;
   if (!a) return '';
@@ -104,9 +113,10 @@ function formatDate(dateStr: string): string {
 
 // ─────────────────────────────────────────────────────────────────────────────
 export default function ServiceOrderDetail() {
-  const { t: tx } = useTranslation();
+  const { t: translateUi } = useTranslation('common');
   const navigation = useNavigation<Nav>();
   const servicesTheme = useServicesTheme();
+  const bottomTabsInset = useBottomTabsInset();
   const route = useRoute<RouteT>();
   const { parent_order_id } = route.params;
 
@@ -115,6 +125,8 @@ export default function ServiceOrderDetail() {
   const [refreshing, setRefreshing] = useState(false);
   const [invoiceDownloading, setInvoiceDownloading] = useState(false);
   const [paymentLoading, setPaymentLoading] = useState(false);
+  // The server refused payment for this order (closed, expired, under review, unavailable).
+  const [payBlockedMessage, setPayBlockedMessage] = useState<string | null>(null);
   const [error, setError] = useState('');
 
   // ── API call ───────────────────────────────────────────────────────────────
@@ -126,10 +138,10 @@ export default function ServiceOrderDetail() {
       if (res?.success && res?.data) {
         setOrder(res.data as ServiceOrderDetails);
       } else {
-        setError(res?.message || i18n.t("services:r2.orderNotFound"));
+        setError(res?.message || 'Order not found.');
       }
     } catch (err: any) {
-      setError(err?.message || i18n.t("services:r2.failedToLoadOrderDetails"));
+      setError(err?.message || 'Failed to load order details.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -138,9 +150,26 @@ export default function ServiceOrderDetail() {
 
   useEffect(() => { fetchOrder(); }, [fetchOrder]);
 
+  // Paid orders: the parent-documents endpoint is the source of truth for what is still
+  // needed (multi-applicant orders track one upload slot per applicant and document).
+  const orderPaid = Boolean(order) && [...(order?.items ?? []), ...(order?.bundles ?? []).flatMap(b => b.items)]
+    .every(item => String(item.payment_status || '').toLowerCase() === 'paid');
+  const parentDocsQuery = useQuery({
+    queryKey: ['service-order-documents', parent_order_id],
+    queryFn: () => fetchParentOrderDocuments(parent_order_id),
+    enabled: orderPaid,
+    staleTime: 0,
+  });
+  const refetchParentDocs = parentDocsQuery.refetch;
+  // Back from Upload Documents: refresh what is outstanding.
+  useFocusEffect(useCallback(() => {
+    if (orderPaid) refetchParentDocs();
+  }, [orderPaid, refetchParentDocs]));
+
   const onRefresh = () => {
     setRefreshing(true);
     fetchOrder(true);
+    if (orderPaid) parentDocsQuery.refetch();
   };
 
   // ── Item action handlers (parent owns all side-effects) ───────────────────
@@ -180,12 +209,12 @@ export default function ServiceOrderDetail() {
       const res = await getServiceInvoiceDetails(parent_order_id);
 
       if (res.success === false) {
-        Alert.alert(i18n.t("services:serviceOrderDetail.invoiceUnavailable"), res.message || i18n.t('services:orders.invoiceNotFound'));
+        Alert.alert('Invoice unavailable', res.message || 'Unable to find invoice for this order.');
         return;
       }
 
       await Share.open({
-        title: i18n.t('services:serviceOrderDetail.downloadInvoice'),
+        title: 'Download Invoice',
         url: `data:application/pdf;base64,${res.base64}`,
         type: 'application/pdf',
         filename: res.fileName.replace(/\.pdf$/i, ''),
@@ -196,7 +225,7 @@ export default function ServiceOrderDetail() {
     } catch (err: any) {
       Alert.alert(
         'Download failed',
-        err?.message || i18n.t("services:r2.unableToDownloadInvoicePleaseTry")
+        err?.message || 'Unable to download invoice. Please try again.'
       );
     } finally {
       setInvoiceDownloading(false);
@@ -212,7 +241,21 @@ export default function ServiceOrderDetail() {
       const currentStatus = await checkServicePaymentStatus(parent_order_id);
       if (isServicePaymentVerified(currentStatus)) {
         await fetchOrder(true);
-        Alert.alert(i18n.t("services:serviceOrderDetail.paymentConfirmed"), i18n.t("services:serviceOrderDetail.yourPaymentIsAlreadyComplete"));
+        Alert.alert('Payment confirmed', 'Your payment is already complete. Document upload is now available.');
+        return;
+      }
+      if (String(currentStatus?.payment_status ?? '').toLowerCase() === 'missing') {
+        await fetchOrder(true);
+        Alert.alert('Order unavailable', 'This order can no longer be paid. Pull down to refresh it.');
+        return;
+      }
+
+      // ₹0 payable: the server settles it; Razorpay is never opened for ₹0.
+      if (Number(order?.total_amount) === 0) {
+        const settled = await settleZeroPayableOrder(parent_order_id);
+        await fetchOrder(true);
+        if (settled?.success === false) throw new Error('Unable to confirm this booking');
+        Alert.alert('Booking confirmed', 'You can now upload the required documents.');
         return;
       }
 
@@ -228,7 +271,7 @@ export default function ServiceOrderDetail() {
         currency: payment.currency || 'INR',
         order_id: payment.orderId,
         name: 'Reward Planners',
-        description: i18n.t('services:orders.serviceOrderN', { id: parent_order_id }),
+        description: `Service order ${parent_order_id}`,
         theme: { color: PURPLE },
       });
 
@@ -246,32 +289,50 @@ export default function ServiceOrderDetail() {
       }
 
       if (!verified) {
-        Alert.alert(i18n.t("services:serviceOrderDetail.paymentProcessing"), i18n.t("services:serviceOrderDetail.yourPaymentIsStillBeing"));
+        Alert.alert('Payment processing', 'Your payment is still being confirmed. Please refresh this order shortly.');
         return;
       }
 
       await fetchOrder(true);
-      Alert.alert(i18n.t("services:serviceOrderDetail.paymentSuccessful"), i18n.t("services:serviceOrderDetail.youCanNowUploadThe"));
+      Alert.alert('Payment successful', 'You can now upload the required documents.');
     } catch (error: any) {
       const message = getServicePaymentError(error, 'Unable to complete payment');
+      const code = String(error?.response?.data?.code ?? '');
+      if ([
+        'SERVICE_PAYMENT_CLOSED',
+        'SERVICE_ORDER_EXPIRED',
+        'SERVICE_LATE_PAYMENT_REVIEW',
+        'RAZORPAY_LIVE_BLOCKED',
+        'SERVICE_ZERO_PAYABLE_DISABLED',
+      ].includes(code)) {
+        setPayBlockedMessage(message);
+        Alert.alert('Payment not available', message);
+        fetchOrder(true);
+        return;
+      }
       const cancelled = /cancel|dismiss/i.test(message) || Number(error?.code) === 0;
-      if (!cancelled) Alert.alert(i18n.t("services:serviceOrderDetail.paymentUnsuccessful"), message);
+      if (!cancelled) Alert.alert('Payment unsuccessful', message);
     } finally {
       setPaymentLoading(false);
     }
-  }, [fetchOrder, parent_order_id, paymentLoading]);
+  }, [fetchOrder, order?.total_amount, parent_order_id, paymentLoading]);
 
   // ── Loading / error states ────────────────────────────────────────────────
   if (loading) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
-        <Header
-          onBack={() => navigation.goBack()}
-          onHelp={() => navigation.navigate('HelpForm')}
+      <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
+        <OrderHeading
+          title={translateUi('common:orderDetails')}
+          showHomeButton
+          interceptSystemBack
+          isDark={servicesTheme.isDark}
+          fallbackRouteNames={['MyOrder', 'Home']}
+          blockedPreviousRouteNames={ORDER_PAYMENT_FLOW_ROUTES}
+          onHelpPress={() => navigation.navigate('HelpForm', { context: 'services' })}
         />
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={servicesTheme.colors.primary} />
-          <Text style={[styles.loadingText, { color: servicesTheme.colors.muted }]}>{tx("services:serviceOrderDetail.loadingOrderDetails")}</Text>
+          <Text style={[styles.loadingText, { color: servicesTheme.colors.muted }]}>Loading order details…</Text>
         </View>
       </SafeAreaView>
     );
@@ -279,16 +340,21 @@ export default function ServiceOrderDetail() {
 
   if (error || !order) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
-        <Header
-          onBack={() => navigation.goBack()}
-          onHelp={() => navigation.navigate('HelpForm')}
+      <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
+        <OrderHeading
+          title={translateUi('common:orderDetails')}
+          showHomeButton
+          interceptSystemBack
+          isDark={servicesTheme.isDark}
+          fallbackRouteNames={['MyOrder', 'Home']}
+          blockedPreviousRouteNames={ORDER_PAYMENT_FLOW_ROUTES}
+          onHelpPress={() => navigation.navigate('HelpForm', { context: 'services' })}
         />
         <View style={styles.centered}>
           <MaterialCommunityIcons name="alert-circle-outline" size={52} color="#DC2626" />
-          <Text style={styles.errorText}>{error || i18n.t("services:r2.orderNotFound")}</Text>
+          <Text style={styles.errorText}>{error || 'Order not found.'}</Text>
           <TouchableOpacity style={styles.retryBtn} onPress={() => fetchOrder()}>
-            <Text style={styles.retryText}>{tx("services:serviceOrderDetail.tryAgain")}</Text>
+            <Text style={styles.retryText}>{translateUi('common:tryAgain')}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -296,69 +362,99 @@ export default function ServiceOrderDetail() {
   }
 
   // ── Derived data (transforms live in parent, not in components) ───────────
-  const addressLine = buildAddressLine(order);
+  const addressLine  = buildAddressLine(order);
   const hasStandaloneItems = order.items.length > 0;
-  const hasBundles = order.bundles.length > 0;
+  const hasBundles         = order.bundles.length > 0;
   const allServiceItems = [
     ...order.items,
     ...order.bundles.flatMap(bundle => bundle.items),
   ];
   const { label: statusLabel, color: statusColor } = getOrderStatusSummary(allServiceItems);
   const allDocuments = allServiceItems.flatMap(item => item.documents);
-  const pendingDocumentCount = allDocuments.filter(document => !document.uploaded).length;
-  const uploadedDocumentCount = allDocuments.length - pendingDocumentCount;
+  const parentDocs = parentDocsQuery.data?.data;
+  // Prefer the parent-level requirements (one per applicant slot); fall back to the
+  // per-item list for unpaid orders or while it loads.
+  const documentTotals = parentDocs
+    ? {
+        total: parentDocs.documents.filter(isMandatoryDocument).length || parentDocs.documents.length,
+        pending: outstandingIds(parentDocs).length,
+      }
+    : { total: allDocuments.length, pending: allDocuments.filter(document => !document.uploaded).length };
+  const pendingDocumentCount = documentTotals.pending;
+  const uploadedDocumentCount = Math.max(0, documentTotals.total - pendingDocumentCount);
+  const applicantDocumentGroups = parentDocs && isSlotMode(parentDocs)
+    ? groupDocumentsByApplicant(parentDocs.documents, true)
+    : [];
+  const hasDocuments = parentDocs ? parentDocs.documents.length > 0 : allDocuments.length > 0;
   const documentsUnlocked =
     allServiceItems.length > 0 &&
     allServiceItems.every(item => String(item.payment_status || '').toLowerCase() === 'paid');
+  const allCancelled = allServiceItems.length > 0 && allServiceItems.every(item => item.status === 'cancelled');
+  // Pay Now follows payment state only (not documents): an unpaid item still awaiting payment.
+  // Paid, cancelled and expired orders, and orders the server refused, never get it.
+  const awaitingPayment = !allCancelled && allServiceItems.some(item =>
+    item.status === 'pending_payment' && String(item.payment_status || '').toLowerCase() !== 'paid');
+  const canPayNow = awaitingPayment && !payBlockedMessage;
   const documentOrderId =
     allServiceItems.find(item => item.documents.some(document => !document.uploaded))?.id ||
     allServiceItems[0]?.id ||
     0;
   const primaryService = allServiceItems[0];
-  const primaryTitle = primaryService?.service_name || i18n.t("services:r2.serviceOrder");
+  const primaryTitle = primaryService?.service_name || 'Service Order';
   const primarySubtitle =
     primaryService?.variant_name ||
     `${allServiceItems.length} service${allServiceItems.length === 1 ? '' : 's'}`;
   const primaryImage = primaryService?.image_url;
-  const itemSubtotal = Number(
-    order.subtotal ??
-    order.summary?.subtotal ??
-    allServiceItems.reduce((sum, item) => sum + Number(item.price || 0), 0),
-  );
+  // Server amounts only; nothing is totalled in the app.
+  const serverSubtotal = order.subtotal ?? order.summary?.subtotal;
+  const serverTotal = order.total_amount ?? order.summary?.total;
+  const amountsAvailable = Number.isFinite(Number(serverSubtotal)) && Number.isFinite(Number(serverTotal))
+    && serverSubtotal !== null && serverTotal !== null;
+  const itemSubtotal = Number(serverSubtotal ?? 0);
+  // Coins (count) and reward_discount (rupees) are separate server fields; neither is
+  // ever derived from the other.
   const rewardCoinsUsed = Number(
     order.reward_coins_used ??
     order.rewards?.used ??
-    order.reward_discount ??
     order.summary?.reward_coins_used ??
     0,
-  );
+  ) || 0;
   const rewardDiscount = Number(
     order.reward_discount ??
     order.summary?.reward_discount ??
-    rewardCoinsUsed,
-  );
-  const rewardCoinsEarned = Number(
-    order.reward_coins_earned ??
-    order.rewards?.earned ??
-    order.summary?.reward_coins_earned ??
     0,
-  );
-  const orderTotal = Number(
-    order.total_amount ??
-    order.summary?.total ??
-    Math.max(0, itemSubtotal - rewardDiscount),
-  );
+  ) || 0;
+  const orderTotal = Number(serverTotal ?? 0);
+  // Historical GST/fees: the order-time snapshot, only when the server sends it for a single
+  // line (never summed here). The customer endpoint does not send it today.
+  const breakdown = (order as { pricing_breakdown?: Array<Record<string, unknown>> }).pricing_breakdown;
+  const snapshot = Array.isArray(breakdown) && breakdown.length === 1 ? breakdown[0] : null;
+  const includedRows = snapshot
+    ? ([
+        ['Taxable value', snapshot.taxable_amount],
+        [Number(snapshot.gst_rate) > 0 ? `GST (${Number(snapshot.gst_rate)}%)` : 'GST', snapshot.gst_amount],
+        ['Government fees', snapshot.govt_fee_amount],
+        ['Follow-up fees', snapshot.follow_up_fee_amount],
+      ] as Array<[string, unknown]>)
+        .filter(([, v]) => Number(v) > 0)
+        .map(([label, v]) => ({ label, value: `₹${Number(v)}` }))
+    : [];
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
-      <Header
-        onBack={() => navigation.goBack()}
-        onHelp={() => navigation.navigate('HelpForm')}
+    <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
+      <OrderHeading
+        title={translateUi('common:orderDetails')}
+        showHomeButton
+        interceptSystemBack
+        isDark={servicesTheme.isDark}
+        fallbackRouteNames={['MyOrder', 'Home']}
+        blockedPreviousRouteNames={ORDER_PAYMENT_FLOW_ROUTES}
+        onHelpPress={() => navigation.navigate('HelpForm', { context: 'services' })}
       />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, { paddingBottom: bottomTabsInset + 16 }]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -389,62 +485,41 @@ export default function ServiceOrderDetail() {
             <Text style={[styles.statusSummaryDate, { color: servicesTheme.colors.muted }]}>{formatDate(order.created_at)}</Text>
           </View>
           <Text style={[styles.statusSummaryText, { color: servicesTheme.colors.muted }]}>
-            {tx("services:serviceOrderDetail.trackEachServiceBelowFor")}
+            Track each service below for its individual document and completion timeline.
           </Text>
         </View>
-        {/* ── Order summary card ─────────────────────────────────────── */}
-        {false && (
-          <LinearGradient
-            colors={['#30205F', '#6344BD', '#7C3AED']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.summaryCard}
-          >
-            <View style={styles.summaryRow}>
-              <View>
-                <Text style={styles.orderEyebrow}>{tx("services:serviceOrderDetail.serviceOrder")}</Text>
-                <Text style={styles.orderId}>
-                  #{parent_order_id.slice(0, 8).toUpperCase()}
-                </Text>
-                <Text style={styles.orderDate}>{formatDate(order.created_at)}</Text>
-              </View>
-              <View style={styles.summaryIcon}>
-                <MaterialCommunityIcons name="clipboard-text-outline" size={25} color="#FFF" />
-              </View>
-            </View>
 
-            <View style={styles.statusChip}>
-              <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
-              <Text style={styles.statusLabel}>{statusLabel}</Text>
+        {awaitingPayment ? (
+          <View style={[styles.payCard, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border }]}>
+            <View style={styles.documentsCopy}>
+              <Text style={[styles.documentsTitle, { color: servicesTheme.colors.textStrong }]}>Payment pending</Text>
+              <Text style={[styles.documentsText, { color: payBlockedMessage ? '#B45309' : servicesTheme.colors.muted }]}>
+                {payBlockedMessage ?? 'Complete the payment to confirm this booking.'}
+              </Text>
             </View>
-
-            {/* ── Quick stats ───────────────────────────────────────────── */}
-            <View style={styles.statsRow}>
-              <View style={styles.statBox}>
-                <Text style={styles.statValue}>
-                  {order.items.length + order.bundles.reduce((s, b) => s + b.items.length, 0)}
-                </Text>
-                <Text style={styles.statLabel}>{tx("services:serviceOrderDetail.services")}</Text>
-              </View>
-              <View style={styles.statDivider} />
-              <View style={styles.statBox}>
-                <Text style={styles.statValue}>
-                  ₹{order.total_amount.toLocaleString('en-IN')}
-                </Text>
-                <Text style={styles.statLabel}>{documentsUnlocked ? 'Total Paid' : 'Order Total'}</Text>
-              </View>
-              <View style={styles.statDivider} />
-              <View style={styles.statBox}>
-                <Text style={styles.statValue}>{order.bundles.length || '—'}</Text>
-                <Text style={styles.statLabel}>{tx("services:serviceOrderDetail.bundles")}</Text>
-              </View>
-            </View>
-          </LinearGradient>
-        )}
+            {canPayNow ? (
+              <TouchableOpacity
+                style={[styles.payNowButton, paymentLoading && styles.payNowButtonDisabled]}
+                activeOpacity={0.82}
+                disabled={paymentLoading}
+                onPress={handlePayNow}
+              >
+                {paymentLoading ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <>
+                    <MaterialCommunityIcons name="credit-card-outline" size={15} color="#FFFFFF" />
+                    <Text style={styles.payNowText}>Pay now</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ) : null}
 
         {/* ── Standalone service items ───────────────────────────────── */}
         {hasStandaloneItems && (
-          <SectionCard title={tx('services:orders.servicesCount', { count: order.items.length })}>
+          <SectionCard title={`Services (${order.items.length})`}>
             {order.items.map((item, idx) => (
               <View
                 key={item.id}
@@ -463,7 +538,7 @@ export default function ServiceOrderDetail() {
 
         {/* ── Bundle service items ───────────────────────────────────── */}
         {hasBundles && (
-          <SectionCard title={tx('services:orders.bundlesCount', { count: order.bundles.length })}>
+          <SectionCard title={`Bundles (${order.bundles.length})`}>
             {order.bundles.map((bundle, i) => (
               <ServiceBundleCard
                 key={bundle.bundle_id}
@@ -478,14 +553,17 @@ export default function ServiceOrderDetail() {
         )}
 
         {/* ── Order-level journey (reused ecommerce component) ──────── */}
-        {allDocuments.length > 0 && (
+        {hasDocuments && (
           <OrderDocumentsCard
-            total={allDocuments.length}
+            applicants={applicantDocumentGroups.length > 1 ? applicantDocumentGroups.map(g => ({
+              key: g.key,
+              label: g.subtitle ? `${g.title} (${g.subtitle})` : String(g.title),
+              outstanding: g.outstanding,
+            })) : []}
+            total={documentTotals.total}
             uploaded={uploadedDocumentCount}
             pending={pendingDocumentCount}
             canUpload={documentsUnlocked}
-            paymentLoading={paymentLoading}
-            onPay={handlePayNow}
             onUpload={() =>
               navigation.navigate('DocumentUpload', {
                 order_id: documentOrderId,
@@ -509,17 +587,27 @@ export default function ServiceOrderDetail() {
         ) : null}
 
         {/* ── Price summary (reused ecommerce component) ────────────── */}
-        <SectionCard title={tx("services:serviceOrderDetail.paymentSummary")}>
-          <PriceDetailsCard
-            itemTotal={itemSubtotal}
-            deliveryFee={0}
-            bagDiscount={0}
-            rewardDiscount={rewardDiscount}
-            orderTotal={orderTotal}
-            rewardEarned={rewardCoinsEarned}
-            rewardRedeemed={rewardCoinsUsed}
-            paymentMethod="Online"
-          />
+        <SectionCard title="Payment Summary">
+          {amountsAvailable ? (
+            <PriceDetailsCard
+              offerSavings={allServiceItems.reduce((sum, item) => sum + Number(item.offer?.savings || 0), 0)}
+              itemTotal={itemSubtotal}
+              deliveryFee={0}
+              rewardDiscount={rewardDiscount}
+              orderTotal={orderTotal}
+              // No order-level credit status exists, and orders store the configured earn amount
+              // even while earning is off: earned coins are never claimed here.
+              rewardEarned={0}
+              rewardRedeemed={rewardCoinsUsed}
+              paymentMethod="Online"
+              variant="service"
+              includedRows={includedRows}
+            />
+          ) : (
+            <Text style={[styles.documentsText, { color: servicesTheme.colors.muted }]}>
+              Payment details are not available right now. Pull down to refresh.
+            </Text>
+          )}
           <InvoiceDownloadRow
             downloading={invoiceDownloading}
             onDownload={handleDownloadInvoice}
@@ -528,41 +616,13 @@ export default function ServiceOrderDetail() {
 
         <YouMayNeedServicesCarousel />
         <RecommendedServicesCarousel
-          title={tx("services:serviceOrderDetail.topPicksForYou")}
-          subtitle={tx("services:serviceOrderDetail.popularServicesCustomersChooseNext")}
+          title="Top Picks for You"
+          subtitle="Popular services customers choose next"
         />
 
         <View style={styles.bottomPad} />
       </ScrollView>
     </SafeAreaView>
-  );
-}
-
-// ── Local layout helpers (not exported — presentational only) ─────────────────
-function Header({ onBack, onHelp }: { onBack: () => void; onHelp: () => void }) {
-  const { t: tx } = useTranslation();
-  const servicesTheme = useServicesTheme();
-
-  return (
-    <View style={[styles.header, { backgroundColor: servicesTheme.colors.surface, borderBottomColor: servicesTheme.colors.divider }]}>
-      <TouchableOpacity
-        style={styles.backButton}
-        onPress={onBack}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-      >
-        <MaterialCommunityIcons name="chevron-left" size={28} color={servicesTheme.colors.text} />
-      </TouchableOpacity>
-      <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]}>{tx("services:serviceOrderDetail.orderDetails")}</Text>
-      <TouchableOpacity activeOpacity={0.85} onPress={onHelp} style={[styles.helpBtn, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border }]}>
-        <MaterialCommunityIcons
-          name="chat-outline"
-          size={16}
-          color="#EC4899"
-          style={styles.helpIcon}
-        />
-        <Text style={styles.helpText}>{tx("services:serviceOrderDetail.help")}</Text>
-      </TouchableOpacity>
-    </View>
   );
 }
 
@@ -584,23 +644,22 @@ function SectionCard({
 }
 
 function OrderDocumentsCard({
+  applicants,
   total,
   uploaded,
   pending,
   canUpload,
-  paymentLoading,
-  onPay,
   onUpload,
 }: {
+  /** Per-applicant status on multi-applicant orders (empty otherwise). */
+  applicants: Array<{ key: string; label: string; outstanding: number }>;
   total: number;
   uploaded: number;
   pending: number;
   canUpload: boolean;
-  paymentLoading: boolean;
-  onPay: () => void;
   onUpload: () => void;
 }) {
-  const { t: tx } = useTranslation();
+  const { t: translateUi } = useTranslation('common');
   const servicesTheme = useServicesTheme();
   const complete = pending === 0;
 
@@ -614,42 +673,45 @@ function OrderDocumentsCard({
         />
       </View>
       <View style={styles.documentsCopy}>
-        <Text style={[styles.documentsTitle, { color: servicesTheme.colors.textStrong }]}>{tx("services:serviceOrderDetail.documents")}</Text>
+        <Text style={[styles.documentsTitle, { color: servicesTheme.colors.textStrong }]}>{translateUi('common:documents')}</Text>
         <Text style={[styles.documentsText, { color: servicesTheme.colors.muted }]}>
           {complete
             ? `${uploaded} of ${total} documents uploaded`
             : !canUpload
-              ? i18n.t("services:r2.documentUploadUnlocksAfterPayment")
-              : `${pending} document${pending > 1 ? 's' : ''} still needed`}
+            ? 'Document upload unlocks after payment'
+            : `${pending} document${pending > 1 ? 's' : ''} still needed`}
         </Text>
+        {canUpload && applicants.length ? (
+          <View style={styles.applicantList}>
+            {applicants.map(applicant => (
+              <View key={applicant.key} style={styles.applicantRow}>
+                <MaterialCommunityIcons
+                  name={applicant.outstanding ? 'account-clock-outline' : 'account-check-outline'}
+                  size={14}
+                  color={applicant.outstanding ? '#B45309' : '#16A34A'}
+                />
+                <Text style={[styles.applicantText, { color: servicesTheme.colors.text }]} numberOfLines={1}>
+                  {applicant.label}
+                  <Text style={{ color: applicant.outstanding ? '#B45309' : '#16A34A' }}>
+                    {applicant.outstanding ? ` · ${applicant.outstanding} needed` : ' · Done'}
+                  </Text>
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
       </View>
       {complete ? (
         <View style={styles.documentsDone}>
           <MaterialCommunityIcons name="check" size={14} color="#16A34A" />
-          <Text style={styles.documentsDoneText}>{tx("services:serviceOrderDetail.complete")}</Text>
+          <Text style={styles.documentsDoneText}>Complete</Text>
         </View>
       ) : canUpload ? (
         <TouchableOpacity style={styles.uploadDocumentsButton} onPress={onUpload}>
-          <Text style={styles.uploadDocumentsText}>{tx("services:serviceOrderDetail.upload")}</Text>
+          <Text style={styles.uploadDocumentsText}>{translateUi('common:upload')}</Text>
           <MaterialCommunityIcons name="arrow-right" size={15} color="#FFF" />
         </TouchableOpacity>
-      ) : (
-        <TouchableOpacity
-          style={[styles.payNowButton, paymentLoading && styles.payNowButtonDisabled]}
-          activeOpacity={0.82}
-          disabled={paymentLoading}
-          onPress={onPay}
-        >
-          {paymentLoading ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
-          ) : (
-            <>
-              <MaterialCommunityIcons name="credit-card-outline" size={15} color="#FFFFFF" />
-              <Text style={styles.payNowText}>{tx("services:serviceOrderDetail.payNow")}</Text>
-            </>
-          )}
-        </TouchableOpacity>
-      )}
+      ) : null}
     </View>
   );
 }
@@ -664,12 +726,12 @@ function InvoiceDownloadRow({
   downloading: boolean;
   onDownload: () => void;
 }) {
-  const { t: tx } = useTranslation();
+  const { t: translateUi } = useTranslation('common');
   const servicesTheme = useServicesTheme();
 
   return (
     <View style={[styles.invoiceRow, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border }]}>
-      <Text style={[styles.invoiceText, { color: servicesTheme.colors.text }]}>{tx("services:serviceOrderDetail.saveACopyOfYour")}</Text>
+      <Text style={[styles.invoiceText, { color: servicesTheme.colors.text }]}>{translateUi('common:saveOrderCopy')}</Text>
 
       <TouchableOpacity
         style={[styles.invoiceButton, downloading && styles.invoiceButtonDisabled]}
@@ -680,7 +742,7 @@ function InvoiceDownloadRow({
         {downloading ? (
           <ActivityIndicator size="small" color={servicesTheme.colors.primary} />
         ) : (
-          <Text style={[styles.invoiceButtonText, { color: servicesTheme.colors.primary }]}>{tx("services:serviceOrderDetail.downloadInvoice")}</Text>
+          <Text style={[styles.invoiceButtonText, { color: servicesTheme.colors.primary }]}>{translateUi('common:downloadInvoice')}</Text>
         )}
       </TouchableOpacity>
     </View>
@@ -689,32 +751,6 @@ function InvoiceDownloadRow({
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#FFFFFF' },
-
-  header: {
-    height: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
-    backgroundColor: '#FFFFFF',
-  },
-  backButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headerCopy: { flex: 1, marginLeft: 12 },
-  headerEyebrow: { color: 'rgba(255,255,255,0.64)', fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
-  headerTitle: { flex: 1, marginLeft: 8, fontSize: 16, fontWeight: '600', color: '#374151' },
-  helpBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    backgroundColor: '#FFFFFF',
-  },
-  helpIcon: { marginRight: 4 },
-  helpText: { fontSize: 14, fontWeight: '600', color: '#EC4899' },
 
   scroll: { padding: 16, paddingBottom: 8 },
   productImage: {
@@ -751,54 +787,8 @@ const styles = StyleSheet.create({
     color: '#6B7280',
   },
 
-  summaryCardWrap: {
-    borderRadius: 22,
-    backgroundColor: '#7C3AED',
-    elevation: 5,
-    shadowColor: '#33205E',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.18,
-    shadowRadius: 16,
-  },
-  summaryCard: {
-    borderRadius: 22,
-    padding: 18,
-  },
-  summaryRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 12,
-  },
-  orderEyebrow: { color: 'rgba(255,255,255,0.62)', fontSize: 10, fontWeight: '800', letterSpacing: 1.1, marginBottom: 4 },
-  orderId: { fontSize: 18, fontWeight: '800', color: '#FFF', letterSpacing: 0.2 },
-  orderDate: { fontSize: 12, color: 'rgba(255,255,255,0.72)', marginTop: 3, fontWeight: '600' },
-  summaryIcon: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)' },
 
-  statusChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    alignSelf: 'flex-start',
-    borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    marginBottom: 16,
-  },
-  statusDot: { width: 6, height: 6, borderRadius: 3 },
-  statusLabel: { fontSize: 12, fontWeight: '800', color: '#FFF' },
 
-  statsRow: {
-    flexDirection: 'row',
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.18)',
-    paddingTop: 14,
-  },
-  statBox: { flex: 1, alignItems: 'center' },
-  statValue: { fontSize: 16, fontWeight: '800', color: '#FFF' },
-  statLabel: { fontSize: 11, color: 'rgba(255,255,255,0.68)', marginTop: 3, fontWeight: '600' },
-  statDivider: { width: 1, backgroundColor: 'rgba(255,255,255,0.18)', marginHorizontal: 8 },
 
   section: {
     backgroundColor: '#FFF',
@@ -828,12 +818,16 @@ const styles = StyleSheet.create({
   documentsCopy: { flex: 1, marginLeft: 12, marginRight: 8 },
   documentsTitle: { fontSize: 14, fontWeight: '700', color: '#111827' },
   documentsText: { fontSize: 12, color: '#6B7280', fontWeight: '500', marginTop: 3 },
+  applicantList: { marginTop: 6, gap: 3 },
+  applicantRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  applicantText: { flex: 1, fontSize: 12, fontWeight: '600' },
   documentsDone: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#ECFDF3', paddingHorizontal: 8, paddingVertical: 6, borderRadius: 9 },
   documentsDoneText: { fontSize: 10, color: '#16A34A', fontWeight: '800' },
   uploadDocumentsButton: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: PURPLE, paddingHorizontal: 11, paddingVertical: 9, borderRadius: 10 },
   uploadDocumentsText: { fontSize: 11, color: '#FFF', fontWeight: '800' },
   documentsLocked: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#F1F5F9', paddingHorizontal: 9, paddingVertical: 7, borderRadius: 9 },
   documentsLockedText: { fontSize: 10, color: '#64748B', fontWeight: '800' },
+  payCard: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12, padding: 14, borderRadius: 14, borderWidth: 1 },
   payNowButton: { minWidth: 82, minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: '#D97706', paddingHorizontal: 11, paddingVertical: 8, borderRadius: 10 },
   payNowButtonDisabled: { opacity: 0.65 },
   payNowText: { fontSize: 11, color: '#FFFFFF', fontWeight: '800' },

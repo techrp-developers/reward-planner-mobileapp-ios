@@ -1,3 +1,4 @@
+import type { ServicePricing } from './ServiceHomeTypes';
 // ─────────────────────────────────────────────────────────────
 //  Raw API shapes  (what the server actually sends)
 // ─────────────────────────────────────────────────────────────
@@ -46,10 +47,14 @@ export interface ServiceVariantRaw {
   title?: string;
   short_description?: string;
   price: string;
+  original_price?: string;
   mrp?: string;
+  /** Live offer price; null when no offer applies. */
+  offer_price?: string | number | null;
+  regular_price?: string | number | null;
   features?: string[];
   details?: string[];
-  trust_stats?: string[];
+  trust_stats?: Array<string | { label?: string; value?: string }>;
   paragraphs?: Paragraph[];
   when_required?: WhenRequiredItem[];
   journey?: JourneyItem[];
@@ -116,9 +121,14 @@ export interface NormalizedVariant {
   short_description: string;
   price: string;
   mrp: string;
-  /** features + details merged and de-duplicated; never empty */
+  /** Set only while a live offer applies; then price is the offer and regularPrice the comparison. */
+  offerPrice: string | null;
+  regularPrice: string | null;
+  /** features + details merged and de-duplicated; empty when nothing is published */
   mergedFeatures: string[];
   trust_stats: string[];
+  /** customer_pricing of this variant; null on older servers (then price/offerPrice apply). */
+  pricing: ServicePricing | null;
   paragraphs: Paragraph[];
   when_required: WhenRequiredItem[];
   journey: JourneyItem[];
@@ -160,7 +170,7 @@ export interface CartVariantItem {
   /** Descriptive plan title shown under the short variant label (omitted when variant_name is "Default"). */
   planTitle?: string;
   price: string;
-  oldPrice: string;
+  oldPrice?: string;
   subtitle: string;
   rawVariant: NormalizedVariant;
 }

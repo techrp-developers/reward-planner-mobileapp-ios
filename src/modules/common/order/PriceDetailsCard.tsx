@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 type Props = {
   itemTotal: number;
   deliveryFee: number;
-  bagDiscount: number;
+  bagDiscount?: number;
   rewardDiscount: number;
   orderTotal: number;
   rewardEarned: number;
@@ -15,12 +15,15 @@ type Props = {
   isRewardCredited?: boolean;
   rewardRedeemed: number;
   paymentMethod: string;
+  offerSavings?: number;
+  variant?: 'product' | 'service';
+  includedRows?: Array<{ label: string; value: string }>;
 };
 
 export default function PriceDetailsCard({
   itemTotal,
   deliveryFee,
-  bagDiscount,
+  bagDiscount = 0,
   rewardDiscount,
   orderTotal,
   rewardEarned,

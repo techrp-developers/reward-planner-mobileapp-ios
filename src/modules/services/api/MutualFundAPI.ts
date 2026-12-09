@@ -1,6 +1,5 @@
 import axios from 'axios';
-
-export {API_V1_URL_WITH_SLASH as BASE_API_URL} from '../../../config/apiConfig';
+export { API_V1_URL_WITH_SLASH as BASE_API_URL } from '../../../config/apiConfig';
 import { API_V1_URL_WITH_SLASH as BASE_API_URL } from '../../../config/apiConfig';
 
 const api = axios.create({

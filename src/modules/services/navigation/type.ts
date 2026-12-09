@@ -4,13 +4,17 @@ import type { BundleEnquiryField } from '../api/BundleAPI';
 
 export type HomeStackParamList = {
   Home: undefined;
+  ServiceCampaign: (
+    { campaignId: number; contentId?: never; imageId?: never } |
+    { campaignId?: never; contentId: number; imageId?: number }
+  ) & { title?: string };
   ServiceSearch: undefined;
-  ExternalCategories: { providerId?: string; providerName: string };
-  ExternalComingSoon: { providerName: string; availability: 'unavailable' | 'could-not-check' } | undefined;
-  ExternalEnquiry: { providerId: string; providerName: string; serviceType: import('../external/api').CatalogueItem; category: import('../external/api').CatalogueItem };
-  ExternalConfirmation: { enquiryNo: string; serviceType: import('../external/api').CatalogueItem; category: import('../external/api').CatalogueItem };
-  MyEnquiries: undefined;
-  ExternalEnquiryDetail: { enquiryId: string };
+  /** See All for a dynamic home section, or a manager-picked list of services. */
+  ServiceHomeSection:
+    | { sectionKey: string; serviceIds?: never; legacySectionKey?: never; title?: string }
+    | { sectionKey?: never; serviceIds: number[]; legacySectionKey?: never; title?: string }
+    /** No published layout: every item of a section from the legacy `/service/home` payload. */
+    | { sectionKey?: never; serviceIds?: never; legacySectionKey: string; title?: string };
   MutualFundCalculators: undefined;
   CommonQuestions: undefined;
   FAQListing: { categoryId: string; categoryTitle: string };
@@ -24,6 +28,7 @@ export type HomeStackParamList = {
   StepUpSIPCalculator: undefined;
   SWPCalculator: undefined;
   ServiceDescription: {
+    variantId?: number;
     serviceId: number;
     categoryId?: number;
     title?: string;
@@ -34,6 +39,8 @@ export type HomeStackParamList = {
   PersonalAccident: undefined;
   Government_Document_Screen: {
     categoryId: number;
+    /** Category name for the header. */
+    title?: string;
   };
   DocumentUpload: {
     order_id: number;
@@ -64,6 +71,8 @@ export type HomeStackParamList = {
     title?: string;
     description?: string;
     enquiryId?: string;
+    /** Label for enquiryId, e.g. "Booking ID" (default "Enquiry ID"). */
+    referenceLabel?: string;
     /** When true, auto-navigates to the Services home screen after redirectDelayMs. */
     redirectToHome?: boolean;
     redirectDelayMs?: number;
@@ -98,7 +107,7 @@ export type HomeStackParamList = {
   AddAddressMap: { fromCart?: boolean; manageOnly?: boolean } | undefined;
   PrivacyPolicy: undefined;
   TermsAndConditions: undefined;
-  HelpForm: { context?: 'dashboard' | 'ecommerce' | 'services' | 'bbps' | 'step_counter' } | undefined;
+  HelpForm: { context?: 'dashboard' | 'ecommerce' | 'services' | 'bbps' | 'step_counter'; subject?: import('../../ecommerce/api/SupportApi').SupportSubject } | undefined;
   MyTickets: undefined;
   OrderConfirmedScreen: { order_id?: number } | undefined;
   CommonQuestionsScreen: undefined;
@@ -131,10 +140,29 @@ export type HomeStackParamList = {
     mode?: 'buy_now' | 'cart';
     service_id?: number;
     variant_id?: number;
-    bundle_id?: number; 
+    bundle_id?: number;
     selected_items?: number[];
-    previewData?: any; 
+    previewData?: any;
     redeem_coins?: number;
+    /** Buy-now booking draft (opaque reference only; never applicant data). */
+    booking_ref?: string;
+    /** Bundle booking drafts, one per selected bundle item. */
+    booking_refs?: string[];
+  };
+  /** Booking Details: who the service is for + the published booking form, per line. */
+  BookingDetails:
+    | { mode: 'buy_now'; serviceId: number; variantId: number; title?: string; editLineId?: string }
+    | { mode: 'cart'; editLineId?: string }
+    | { mode: 'bundle'; bundleId: number; selectedItems: number[]; editLineId?: string };
+  /** Shown only after the server has verified payment. */
+  BookingSuccess: {
+    parent_order_id: string;
+    order_id?: number;
+    booking_references?: string[];
+    next_action?: import('../types/ServiceBookingTypes').PaymentNextAction;
+    documents_required?: number;
+    documents_optional?: number;
+    service_names?: string[];
   };
 };
 
@@ -162,6 +190,8 @@ export type MainTabParamList = {
 };
 
 export type ServiceItem = {
+  /** customer_pricing.v1 (raw); parsed by listingPriceFromCustomerPricing. */
+  customer_pricing?: unknown;
   service_id: number;
   variant_id: number;
   name: string;
@@ -200,8 +230,4 @@ export type ServiceSection = {
   items: SectionItem[];
 };
 
-export type ServiceHomeResponse = {
-  success: boolean;
-  data?: ServiceSection[];
-  message?: string;
-};
+export type { ServiceHomeResponse } from '../types/ServiceHomeTypes';

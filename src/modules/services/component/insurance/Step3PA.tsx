@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Alert,
@@ -35,9 +36,6 @@ import {
   isAuthenticated,
 } from "../../../common/auth/api/AuthAPI";
 import { useServicesTheme } from "../../utils/useServicesTheme";
-import { useTranslation } from "react-i18next";
-import i18n from "../../../../i18n";
-import { insuranceOptionLabel } from "../../constant/insuranceLabels";
 
 type FormData = {
   gender: string;
@@ -84,7 +82,7 @@ const getCategoryFromWork = (selectedWork?: string): number | null => {
 };
 
 export default function Step3PA({ data, setData, onBack, onShowResults }: Props) {
-  const { t: tx } = useTranslation();
+  const { t: translateUi } = useTranslation('common');
   const servicesTheme = useServicesTheme();
   const [dropdownVisibleFor, setDropdownVisibleFor] = useState<string | null>(
     null
@@ -97,9 +95,9 @@ export default function Step3PA({ data, setData, onBack, onShowResults }: Props)
       try {
         if (!isAuthenticated()) {
           Alert.alert(
-            "Login Required",
-            "Please log in to get insurance quotes",
-            [{ text: i18n.t("services:step3PA.ok"), onPress: () => onBack() }]
+            translateUi('common:loginRequired'),
+            translateUi('common:loginForQuotes'),
+            [{ text: translateUi('common:ok'), onPress: () => onBack() }]
           );
           setChecking(false);
           return;
@@ -162,7 +160,7 @@ export default function Step3PA({ data, setData, onBack, onShowResults }: Props)
       activeOpacity={0.85}
     >
       <View style={styles.modalTextContainer}>
-        <Text style={[styles.modalItemText, { color: servicesTheme.colors.text }]}>{insuranceOptionLabel(item.label)}</Text>
+        <Text style={[styles.modalItemText, { color: servicesTheme.colors.text }]}>{item.label}</Text>
         {typeof item.category === "number" && (
           <Text style={[styles.modalItemMeta, { color: servicesTheme.colors.muted }]}>{`Category ${item.category}`}</Text>
         )}
@@ -182,24 +180,24 @@ export default function Step3PA({ data, setData, onBack, onShowResults }: Props)
 
   const handleSubmit = async () => {
     if (!isFormValid) {
-      Alert.alert(i18n.t("services:step3PA.validation"), i18n.t("services:step3PA.pleaseFillAllRequiredFields"));
+      Alert.alert(translateUi('common:validation'), translateUi('common:requiredFields'));
       return;
     }
 
     const category = getCategoryFromWork(data.details.natureOfWork);
     if (!category) {
-      Alert.alert(i18n.t("services:step3PA.validation"), i18n.t("services:step3PA.pleaseSelectAValidNature"));
+      Alert.alert(translateUi('common:validation'), "Please select a valid nature of work");
       return;
     }
 
     if (!isAuthenticated()) {
-      Alert.alert(i18n.t("services:step3PA.authenticationRequired"), i18n.t("services:step3PA.pleaseLogInToContinue"));
+      Alert.alert(translateUi('common:authRequired'), translateUi('common:loginToContinue'));
       return;
     }
 
     const enquiryId = data.details.enquiryId;
     if (!enquiryId) {
-      Alert.alert(i18n.t("services:step3PA.error"), i18n.t("services:step3PA.sessionExpiredPleaseGoBack"));
+      Alert.alert(translateUi('common:error'), translateUi('common:sessionRestart'));
       return;
     }
 
@@ -257,10 +255,10 @@ export default function Step3PA({ data, setData, onBack, onShowResults }: Props)
           enquiryId,
         });
       } else {
-        Alert.alert(i18n.t("services:step3PA.error"), i18n.t("services:step3PA.noQuotesCouldBeFetched"));
+        Alert.alert(translateUi('common:error'), translateUi('common:noQuotes'));
       }
     } catch (error: any) {
-      Alert.alert(i18n.t("services:step3PA.error"), error?.response?.data?.message || error?.message || i18n.t("common:errors.generic"));
+      Alert.alert(translateUi('common:error'), error?.response?.data?.message || error?.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -277,7 +275,7 @@ export default function Step3PA({ data, setData, onBack, onShowResults }: Props)
         >
         <View style={styles.centerContainer}>
           <MaterialIcons name="lock-outline" size={50} color={servicesTheme.colors.primary} />
-          <Text style={[styles.loadingText, { color: servicesTheme.colors.primary }]}>{tx("services:step3PA.verifyingAuthentication")}</Text>
+          <Text style={[styles.loadingText, { color: servicesTheme.colors.primary }]}>{translateUi('common:verifyingAuth')}</Text>
         </View>
         </LinearGradient>
       </SafeAreaView>
@@ -301,16 +299,16 @@ export default function Step3PA({ data, setData, onBack, onShowResults }: Props)
           contentContainerStyle={styles.scrollContent}
         >
           <View style={styles.header}>
-            <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]}>{tx("services:step3PA.additionalDetails")}</Text>
+            <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]}>Additional Details</Text>
             <Text style={[styles.headerSubtitle, { color: servicesTheme.colors.muted }]}>
-              {tx("services:step3PA.helpUsClassifyRiskAnd")}
+              Help us classify risk and fetch Personal Accident quotes.
             </Text>
           </View>
 
           <View style={styles.formContainer}>
             {/* Occupation */}
             <View style={styles.fieldWrapper}>
-              <Text style={[styles.label, { color: servicesTheme.colors.text }]}>{tx("services:step3PA.occupationOfInsured")}</Text>
+              <Text style={[styles.label, { color: servicesTheme.colors.text }]}>Occupation of Insured *</Text>
               <TouchableOpacity
                 style={[styles.dropdownField, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border, shadowColor: servicesTheme.colors.shadow }]}
                 onPress={() => setDropdownVisibleFor("occupation")}
@@ -327,7 +325,7 @@ export default function Step3PA({ data, setData, onBack, onShowResults }: Props)
                     ]}
                     numberOfLines={1}
                   >
-                    {insuranceOptionLabel(data.details.occupation) || tx("services:insurance.selectOccupation")}
+                    {data.details.occupation || "Select Occupation"}
                   </Text>
                 </View>
                 <MaterialIcons name="expand-more" size={22} color={servicesTheme.colors.muted} />
@@ -336,7 +334,7 @@ export default function Step3PA({ data, setData, onBack, onShowResults }: Props)
 
             {/* Annual Income */}
             <View style={styles.fieldWrapper}>
-              <Text style={[styles.label, { color: servicesTheme.colors.text }]}>{tx("services:step3PA.annualIncomeRange")}</Text>
+              <Text style={[styles.label, { color: servicesTheme.colors.text }]}>Annual Income Range *</Text>
               <TouchableOpacity
                 style={[styles.dropdownField, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border, shadowColor: servicesTheme.colors.shadow }]}
                 onPress={() => setDropdownVisibleFor("income")}
@@ -353,7 +351,7 @@ export default function Step3PA({ data, setData, onBack, onShowResults }: Props)
                     ]}
                     numberOfLines={1}
                   >
-                    {insuranceOptionLabel(data.details.annualIncomeRange) || tx("services:insurance.selectIncome")}
+                    {data.details.annualIncomeRange || "Select Income Range"}
                   </Text>
                 </View>
                 <MaterialIcons name="expand-more" size={22} color={servicesTheme.colors.muted} />
@@ -362,7 +360,7 @@ export default function Step3PA({ data, setData, onBack, onShowResults }: Props)
 
             {/* Nature of Work */}
             <View style={styles.fieldWrapper}>
-              <Text style={[styles.label, { color: servicesTheme.colors.text }]}>{tx("services:step3PA.natureOfWorkDesignation")}</Text>
+              <Text style={[styles.label, { color: servicesTheme.colors.text }]}>Nature of Work / Designation *</Text>
               <TouchableOpacity
                 style={[styles.dropdownField, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border, shadowColor: servicesTheme.colors.shadow }]}
                 onPress={() => setDropdownVisibleFor("natureOfWork")}
@@ -379,7 +377,7 @@ export default function Step3PA({ data, setData, onBack, onShowResults }: Props)
                     ]}
                     numberOfLines={1}
                   >
-                    {insuranceOptionLabel(data.details.natureOfWork) || tx("services:insurance.selectWork")}
+                    {data.details.natureOfWork || "Select Nature of Work / Designation"}
                   </Text>
                 </View>
                 <MaterialIcons name="expand-more" size={22} color={servicesTheme.colors.muted} />
@@ -389,7 +387,7 @@ export default function Step3PA({ data, setData, onBack, onShowResults }: Props)
                 <View style={[styles.categoryPill, { backgroundColor: servicesTheme.isDark ? "#18112A" : "#F8F7FF", borderColor: servicesTheme.colors.border }]}>
                   <MaterialIcons name="verified" size={16} color={servicesTheme.colors.primary} />
                   <Text style={[styles.categoryPillText, { color: servicesTheme.colors.primary }]}>
-                    {tx("services:insurance.mappedCategory", { category: selectedCategory })}
+                    {`Mapped to Category ${selectedCategory}`}
                   </Text>
                 </View>
               )}
@@ -397,7 +395,7 @@ export default function Step3PA({ data, setData, onBack, onShowResults }: Props)
 
             {/* Cover Amount */}
             <View style={styles.fieldWrapper}>
-              <Text style={[styles.label, { color: servicesTheme.colors.text }]}>{tx("services:step3PA.coverAmount")}</Text>
+              <Text style={[styles.label, { color: servicesTheme.colors.text }]}>Cover Amount *</Text>
               <TouchableOpacity
                 style={[styles.dropdownField, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border, shadowColor: servicesTheme.colors.shadow }]}
                 onPress={() => setDropdownVisibleFor("coverAmount")}
@@ -414,7 +412,7 @@ export default function Step3PA({ data, setData, onBack, onShowResults }: Props)
                     ]}
                     numberOfLines={1}
                   >
-                    {insuranceOptionLabel(data.details.coverAmount) || tx("services:insurance.selectCover")}
+                    {data.details.coverAmount || "Select Cover Amount"}
                   </Text>
                 </View>
                 <MaterialIcons name="expand-more" size={22} color={servicesTheme.colors.muted} />
@@ -441,8 +439,8 @@ export default function Step3PA({ data, setData, onBack, onShowResults }: Props)
                 )}
               </View>
               <Text style={[styles.termsLabel, { color: servicesTheme.colors.muted }]}>
-                I agree to the <Text style={styles.boldLink}>{tx("services:step3PA.termsConditions")}</Text>{" "}
-                and <Text style={styles.boldLink}>{tx("services:step3PA.privacyPolicy")}</Text>
+                I agree to the <Text style={styles.boldLink}>{translateUi('common:terms')}</Text>{" "}
+                and <Text style={styles.boldLink}>{translateUi('common:privacyPolicy')}</Text>
               </Text>
             </TouchableOpacity>
           </View>
@@ -463,7 +461,7 @@ export default function Step3PA({ data, setData, onBack, onShowResults }: Props)
           </TouchableOpacity>
           <View style={styles.footerButtonWrapper}>
             <GradientButton
-              title={loading ? tx("services:insurance.searching") : tx("services:insurance.getQuotes")}
+              title={loading ? "Searching..." : "Get Free Quotes"}
               onPress={handleSubmit}
               disabled={!isFormValid || loading}
               style={styles.submitButton}
@@ -529,7 +527,7 @@ export default function Step3PA({ data, setData, onBack, onShowResults }: Props)
                     }}
                     activeOpacity={0.85}
                   >
-                    <Text style={[styles.modalItemText, { color: servicesTheme.colors.text }]}>{insuranceOptionLabel(item.label)}</Text>
+                    <Text style={[styles.modalItemText, { color: servicesTheme.colors.text }]}>{item.label}</Text>
                     {data.details.coverAmount === item.label && (
                       <MaterialIcons name="check-circle" size={20} color={servicesTheme.colors.primary} />
                     )}

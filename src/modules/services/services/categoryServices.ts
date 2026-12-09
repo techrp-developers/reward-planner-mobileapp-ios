@@ -1,4 +1,6 @@
 import { getServiceByCategory } from '../api/ServiceAPI';
+import { parseCustomerPricing } from '../utils/customerPricing';
+import type { ServicePricing } from '../types/ServiceHomeTypes';
 
 const CATEGORY_CACHE_TTL_MS = 5 * 60 * 1000;
 
@@ -9,8 +11,43 @@ export type CategoryServiceItem = {
   price: string;
   estimated_days: number;
   service_image: string;
-  rating?: number;
-  review_count?: number;
+  rating: number;
+  review_count: number;
+  /** customer_pricing of the starting (representative) variant; null on older servers. */
+  pricing: ServicePricing | null;
+  /** Variants differ in price: show "From" (backend is_starting_price). */
+  isStartingPrice: boolean;
+  /** The variant the shown price belongs to, so details opens on the same price. */
+  startingVariantId: number | null;
+  /** purchasable_variant_count === 0: nothing can be booked, show Enquire Now. */
+  enquiryOnly: boolean;
+};
+
+const variantIdOf = (value: unknown) => {
+  const n = Number(value);
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+};
+
+/** Category fields the by-category response already carries (for the header and theme). */
+export type CategoryMeta = {
+  name: string | null;
+  icon: string | null;
+  description: string | null;
+  slug: string | null;
+  /** Backend theme colour, when the category has one. */
+  color: string | null;
+};
+
+const categoryMetaOf = (raw: any): CategoryMeta | null => {
+  if (!raw || typeof raw !== 'object') return null;
+  const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  return {
+    name: text(raw.name),
+    icon: text(raw.icon),
+    description: text(raw.description),
+    slug: text(raw.slug),
+    color: text(raw.theme_color) ?? text(raw.primary_color) ?? text(raw.color),
+  };
 };
 
 export type CategoryServicesResult =
@@ -19,11 +56,13 @@ export type CategoryServicesResult =
       serviceId: number;
       title?: string;
       categoryId: number;
+      category?: CategoryMeta | null;
     }
   | {
       kind: 'list';
       services: CategoryServiceItem[];
       categoryId: number;
+      category?: CategoryMeta | null;
     };
 
 type CachedCategoryResponse = {
@@ -46,12 +85,19 @@ function normalizeListPayload(response: any, categoryId: number): CategoryServic
       service_image: s?.service_image || response?.category?.icon || '',
       rating: Number(s?.rating || 0),
       review_count: Number(s?.review_count || 0),
+      pricing: parseCustomerPricing(s?.customer_pricing),
+      isStartingPrice: s?.is_starting_price === true,
+      startingVariantId: variantIdOf(
+        s?.starting_variant_id ?? s?.representative_variant?.variant_id ?? s?.customer_pricing?.variant_id,
+      ),
+      enquiryOnly: s?.purchasable_variant_count === 0,
     }));
 
     return {
       kind: 'list',
       services,
       categoryId,
+      category: categoryMetaOf(response?.category),
     };
   }
 
@@ -65,12 +111,17 @@ function normalizeListPayload(response: any, categoryId: number): CategoryServic
     service_image: response?.service?.service_image || response?.category?.icon || '',
     rating: Number(response?.service?.rating || 0),
     review_count: Number(response?.service?.review_count || 0),
+    pricing: parseCustomerPricing(v?.customer_pricing),
+    isStartingPrice: false,
+    startingVariantId: variantIdOf(v?.id),
+    enquiryOnly: false,
   }));
 
   return {
     kind: 'list',
     services,
     categoryId,
+    category: categoryMetaOf(response?.category),
   };
 }
 
@@ -109,6 +160,7 @@ export async function getCategoryServices(categoryId: number): Promise<CategoryS
       serviceId,
       title: response?.category?.name,
       categoryId,
+      category: categoryMetaOf(response?.category),
     };
   } else {
     result = normalizeListPayload(response, categoryId);

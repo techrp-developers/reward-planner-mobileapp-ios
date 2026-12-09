@@ -5,7 +5,6 @@ import MaskedView from '@react-native-masked-view/masked-view';
 const FolderSafe = require('../../assete/service/FolderService.png');
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { useServicesTheme } from '../../utils/useServicesTheme';
-import { translateSourceText } from "../../../../i18n/sourceText";
 
 interface FeatureItem {
   title: string;
@@ -35,7 +34,7 @@ const ServiceFeaturesBullet: React.FC<Props> = ({
   middlePoints,
   stats,
   showSafetyCard = true,
-  safetyTitle = '100% Data Safety',
+  safetyTitle = 'Your Data Privacy',
   safetyText = 'Your personal information is protected and used only for your service request.',
 }) => {
   const servicesTheme = useServicesTheme();
@@ -62,7 +61,7 @@ const ServiceFeaturesBullet: React.FC<Props> = ({
             </View>
 
 
-            <Text style={[styles.featureText, { color: servicesTheme.colors.text }]}>{translateSourceText("services", item.title)}</Text>
+            <Text style={[styles.featureText, { color: servicesTheme.colors.text }]}>{item.title}</Text>
           </View>
         ))}
       </View>
@@ -72,13 +71,13 @@ const ServiceFeaturesBullet: React.FC<Props> = ({
         <MaskedView
           maskElement={
             <Text style={[styles.header, styles.transparentBg]}>
-              {translateSourceText("services", middleTitle)}
+              {middleTitle}
             </Text>
           }
         >
           <LinearGradient colors={servicesTheme.gradients.primary}>
             <Text style={[styles.header, styles.hidden]}>
-              {translateSourceText("services", middleTitle)}
+              {middleTitle}
             </Text>
           </LinearGradient>
         </MaskedView>
@@ -98,7 +97,7 @@ const ServiceFeaturesBullet: React.FC<Props> = ({
                   {!isLast && <View style={styles.timelineLine} />}
                 </View>
                 <View style={[styles.timelineContent, !isLast && styles.timelineContentSpacing]}>
-                <Text style={[styles.timelineHeading, { color: servicesTheme.colors.textStrong }]}>{translateSourceText("services", heading)}</Text>
+                <Text style={[styles.timelineHeading, { color: servicesTheme.colors.textStrong }]}>{heading}</Text>
                   {!!detail && <Text style={[styles.timelineDetail, { color: servicesTheme.colors.muted }]}>{detail}</Text>}
                 </View>
               </View>
@@ -109,7 +108,6 @@ const ServiceFeaturesBullet: React.FC<Props> = ({
 
       {/* ====== BLOCK 2.5 : STATS BLOCK (NEW) ====== */}
       {stats && (
-        <View style={styles.statsCardWrap}>
         <LinearGradient
           colors={servicesTheme.isDark ? ['#18112A', '#111113'] : ['#F1EFFF', '#ECEBFF']}
           style={styles.statsCard}
@@ -118,26 +116,24 @@ const ServiceFeaturesBullet: React.FC<Props> = ({
             <React.Fragment key={index}>
               {index > 0 && <View style={styles.statDivider} />}
               <View style={styles.statItem}>
-                <Text style={[styles.statValue, { color: servicesTheme.colors.primary }]}>{translateSourceText("services", item.value)}</Text>
-                <Text style={[styles.statLabel, { color: servicesTheme.colors.muted }]}>{translateSourceText("services", item.label)}</Text>
+                <Text style={[styles.statValue, { color: servicesTheme.colors.primary }]}>{item.value}</Text>
+                <Text style={[styles.statLabel, { color: servicesTheme.colors.muted }]}>{item.label}</Text>
               </View>
             </React.Fragment>
           ))}
         </LinearGradient>
-        </View>
       )}
 
       {/* ====== BLOCK 3 : DATA SAFETY (OPTIONAL) ====== */}
       {showSafetyCard && (
-        <View style={styles.safetyCardWrap}>
         <LinearGradient
           colors={servicesTheme.isDark ? ['#111113', '#132016'] : ['#F3F3F3', '#E9FFE3']}
           style={styles.safetyCard}
         >
           <View style={styles.flexOne}>
-            <Text style={styles.safetyTitle}>{translateSourceText("services", safetyTitle)}</Text>
+            <Text style={styles.safetyTitle}>{safetyTitle}</Text>
             <Text style={[styles.safetyText, { color: servicesTheme.colors.muted }]}>
-              {translateSourceText("services", safetyText)}
+              {safetyText}
             </Text>
           </View>
 
@@ -149,7 +145,6 @@ const ServiceFeaturesBullet: React.FC<Props> = ({
             />
           </View>
         </LinearGradient>
-        </View>
       )}
 
       
@@ -273,22 +268,18 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 
-  safetyCardWrap: {
+  safetyCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
     marginHorizontal: 16,
     marginBottom: 14,
     borderRadius: 18,
-    backgroundColor: '#E9FFE3',
     shadowColor: '#1F2937',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.06,
     shadowRadius: 14,
     elevation: 3,
-  },
-  safetyCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 16,
-    borderRadius: 18,
   },
 
   safetyTitle: {
@@ -315,23 +306,19 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
   },
-  statsCardWrap: {
-    marginHorizontal: 16,
-    marginBottom: 14,
-    borderRadius: 18,
-    backgroundColor: '#ECEBFF',
-    shadowColor: '#5B47A3',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.1,
-    shadowRadius: 14,
-    elevation: 3,
-  },
   statsCard: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 18,
     paddingHorizontal: 10,
+    marginHorizontal: 16,
+    marginBottom: 14,
     borderRadius: 18,
+    shadowColor: '#5B47A3',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 14,
+    elevation: 3,
   },
 
   statItem: {

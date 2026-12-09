@@ -40,8 +40,6 @@ import Lumpsum_Calculator from '../../assete/mutualfund/Lumpsum_Calculator.png';
 import Retirement_Calculator from '../../assete/mutualfund/Retirement_Calculator.png';
 import Up_Calculator from '../../assete/mutualfund/Step-Up_Calculator.png';
 import SWP_Calculator from '../../assete/mutualfund/(SWP)_Calculator.png';
-import { useTranslation } from "react-i18next";
-import i18n from "../../../../i18n";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CONSTANTS
@@ -139,57 +137,56 @@ interface FooterProps extends Props {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const ListHeader = memo<Props>(({ navigation }) => {
-  useTranslation();
   const servicesTheme = useServicesTheme();
 
   return (
-    <>
-      <LinearGradient
-        colors={['#080B26', '#171F59', '#3545A3']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.heroSection}
-      >
-        <View style={styles.heroGlowOne} />
-        <View style={styles.heroGlowTwo} />
-        <View style={styles.heroBadge}>
-          <MaterialCommunityIcons name="chart-timeline-variant-shimmer" size={14} color="#FFFFFF" />
-          <Text style={styles.heroBadgeText}>{i18n.t("services:mFScreen.smartWealthTools")}</Text>
+  <>
+    <LinearGradient
+      colors={['#080B26', '#171F59', '#3545A3']}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={styles.heroSection}
+    >
+      <View style={styles.heroGlowOne} />
+      <View style={styles.heroGlowTwo} />
+      <View style={styles.heroBadge}>
+        <MaterialCommunityIcons name="chart-timeline-variant-shimmer" size={14} color="#FFFFFF" />
+        <Text style={styles.heroBadgeText}>SMART WEALTH TOOLS</Text>
+      </View>
+      <Text style={styles.heroTitle}>Smart Investment{'\n'}Planner</Text>
+      <Text style={styles.heroSubtitle}>
+        Calculate returns, learn the basics, and track your financial future.
+      </Text>
+      <View style={styles.heroStatsRow}>
+        <View style={styles.heroStat}>
+          <Text style={styles.heroStatValue}>{CALCULATORS.length}</Text>
+          <Text style={styles.heroStatLabel}>Calculators</Text>
         </View>
-        <Text style={styles.heroTitle}>Smart Investment{'\n'}Planner</Text>
-        <Text style={styles.heroSubtitle}>
-          {i18n.t("services:mFScreen.calculateReturnsLearnTheBasics")}
-        </Text>
-        <View style={styles.heroStatsRow}>
-          <View style={styles.heroStat}>
-            <Text style={styles.heroStatValue}>{CALCULATORS.length}</Text>
-            <Text style={styles.heroStatLabel}>{i18n.t("services:mFScreen.calculators")}</Text>
-          </View>
-          <View style={styles.heroStatDivider} />
-          <View style={styles.heroStat}>
-            <Text style={styles.heroStatValue}>{i18n.t("services:mFScreen.faq")}</Text>
-            <Text style={styles.heroStatLabel}>{i18n.t("services:mFScreen.guides")}</Text>
-          </View>
-          <View style={styles.heroStatDivider} />
-          <View style={styles.heroStat}>
-            <Text style={styles.heroStatValue}>{i18n.t("services:mFScreen.mf")}</Text>
-            <Text style={styles.heroStatLabel}>{i18n.t("services:mFScreen.learning")}</Text>
-          </View>
+        <View style={styles.heroStatDivider} />
+        <View style={styles.heroStat}>
+          <Text style={styles.heroStatValue}>FAQ</Text>
+          <Text style={styles.heroStatLabel}>Guides</Text>
         </View>
-      </LinearGradient>
-
-      <FAQSection navigation={navigation} />
-
-      <View style={styles.sectionHeadingRow}>
-        <View style={styles.sectionHeadingLeft}>
-          <MaterialCommunityIcons name="calculator-variant-outline" size={18} color={servicesTheme.colors.primary} />
-          <Text style={[styles.sectionHeading, { color: servicesTheme.colors.textStrong }]}>{i18n.t("services:mFScreen.mfCalculators")}</Text>
-        </View>
-        <View style={[styles.sectionBadge, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border }]}>
-          <Text style={[styles.sectionBadgeText, { color: servicesTheme.colors.primary }]}>{i18n.t("services:r2.toolsCount", { count: CALCULATORS.length })}</Text>
+        <View style={styles.heroStatDivider} />
+        <View style={styles.heroStat}>
+          <Text style={styles.heroStatValue}>MF</Text>
+          <Text style={styles.heroStatLabel}>Learning</Text>
         </View>
       </View>
-    </>
+    </LinearGradient>
+
+    <FAQSection navigation={navigation} />
+
+    <View style={styles.sectionHeadingRow}>
+      <View style={styles.sectionHeadingLeft}>
+        <MaterialCommunityIcons name="calculator-variant-outline" size={18} color="#3545A3" />
+        <Text style={[styles.sectionHeading, { color: servicesTheme.colors.textStrong }]}>MF Calculators</Text>
+      </View>
+      <View style={[styles.sectionBadge, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border }]}>
+        <Text style={[styles.sectionBadgeText, { color: servicesTheme.colors.primary }]}>{CALCULATORS.length} tools</Text>
+      </View>
+    </View>
+  </>
   );
 });
 
@@ -198,9 +195,7 @@ const ListHeader = memo<Props>(({ navigation }) => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const ListFooter = memo<FooterProps>(
-  ({ navigation, expanded, hiddenCount, chevronRotate, onToggle }) => {
-    const { t: tx } = useTranslation();
-    return (
+  ({ navigation, expanded, hiddenCount, chevronRotate, onToggle }) => (
     <View>
       {/* View More / Less button */}
       <TouchableOpacity
@@ -223,13 +218,13 @@ const ListFooter = memo<FooterProps>(
           </View>
           <View style={styles.viewMoreTextBlock}>
             <Text style={styles.viewMoreTitle}>
-              {expanded ? tx('services:r2.showLess') : tx('services:r2.viewAllCalculators', { count: CALCULATORS.length })}
+              {expanded ? 'Show less' : `View all ${CALCULATORS.length} calculators`}
             </Text>
             {!expanded && (
-              <Text style={styles.viewMoreSub}>{tx('services:r2.moreToolsAvailable', { count: hiddenCount })}</Text>
+              <Text style={styles.viewMoreSub}>{hiddenCount} more tools available</Text>
             )}
           </View>
-          <Animated.View style={{ transform: [{ rotate: chevronRotate }], marginRight: 16 }}>
+          <Animated.View style={{ transform: [{ rotate: chevronRotate }] }}>
             <MaterialCommunityIcons name="chevron-down" size={18} color="rgba(255,255,255,0.85)" />
           </Animated.View>
         </LinearGradient>
@@ -239,11 +234,10 @@ const ListFooter = memo<FooterProps>(
       <View style={styles.learnSection}>
         <MFBeginners navigation={navigation} />
         <MFInformedInvestors navigation={navigation} />
-      </View>
+      </View>     
       <View style={styles.bottomPad} />
     </View>
-    );
-  },
+  ),
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -251,7 +245,6 @@ const ListFooter = memo<FooterProps>(
 // ─────────────────────────────────────────────────────────────────────────────
 
 const MFScreen: React.FC<Props> = ({ navigation }) => {
-  const { t: tx } = useTranslation();
   const servicesTheme = useServicesTheme();
   const [expanded, setExpanded] = useState(false);
   const chevronAnim = useRef(new Animated.Value(0)).current;
@@ -332,13 +325,13 @@ const MFScreen: React.FC<Props> = ({ navigation }) => {
         </TouchableOpacity>
 
         <View style={styles.headerTextBlock}>
-          <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]}>{tx("services:mFScreen.mutualFunds")}</Text>
-          <Text style={[styles.headerSubtitle, { color: servicesTheme.colors.muted }]}>{tx("services:mFScreen.calculatorsLearnGrow")}</Text>
+          <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]}>Mutual Funds</Text>
+          <Text style={[styles.headerSubtitle, { color: servicesTheme.colors.muted }]}>Calculators · Learn · Grow</Text>
         </View>
 
         <View style={[styles.badge, { backgroundColor: servicesTheme.colors.surfaceAlt, borderColor: servicesTheme.colors.border }]}>
-          <Text style={[styles.badgeCount, { color: servicesTheme.colors.primary }]}>{CALCULATORS.length}</Text>
-          <Text style={[styles.badgeLabel, { color: servicesTheme.colors.primaryDark }]}>{tx("services:mFScreen.tools")}</Text>
+          <Text style={styles.badgeCount}>{CALCULATORS.length}</Text>
+          <Text style={[styles.badgeLabel, { color: servicesTheme.colors.primaryDark }]}>Tools</Text>
         </View>
       </LinearGradient>
 
@@ -375,7 +368,9 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-
+    paddingHorizontal: SCREEN_PADDING,
+    paddingTop: 12,
+    paddingBottom: 14,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(124,58,237,0.08)',
     ...Platform.select({
@@ -411,8 +406,6 @@ const styles = StyleSheet.create({
     color: '#7A718A',
     marginTop: 1,
     fontWeight: '500',
-    marginBottom: 10,
-
   },
 
   // ── Badge ────────────────────────────────────────────────────
@@ -443,9 +436,9 @@ const styles = StyleSheet.create({
   // ── Hero ─────────────────────────────────────────────────────
   heroSection: {
     borderRadius: 28,
-    // paddingHorizontal: 22,
-    // paddingTop: 20,
-    // paddingBottom: 22,
+    paddingHorizontal: 22,
+    paddingTop: 20,
+    paddingBottom: 22,
     marginBottom: 18,
     overflow: 'hidden',
     ...Platform.select({
@@ -488,16 +481,12 @@ const styles = StyleSheet.create({
     gap: 6,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.16)',
-    marginTop: 12,
-    marginLeft: 12,
-
   },
   heroBadgeText: {
     fontSize: 10,
     fontWeight: '800',
     color: '#FFFFFF',
     letterSpacing: 0.4,
-
   },
   heroTitle: {
     fontSize: 30,
@@ -506,40 +495,33 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
     lineHeight: 35,
     marginBottom: 10,
-    marginLeft: 12,
-
   },
   heroSubtitle: {
     fontSize: 13,
     lineHeight: 20,
     color: 'rgba(255,255,255,0.82)',
     fontWeight: '400',
-    paddingLeft: 16,
+    paddingRight: 16,
   },
   heroStatsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.12)',
     borderRadius: 18,
-    marginTop: 16,
-    marginBottom: 18,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    marginTop: 18,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.14)',
-    marginLeft: 12,
-    marginRight: 12,
-
   },
   heroStat: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 12,
   },
   heroStatValue: {
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '900',
-
   },
   heroStatLabel: {
     color: 'rgba(255,255,255,0.68)',
@@ -619,6 +601,8 @@ const styles = StyleSheet.create({
   viewMoreGradient: {
     flexDirection: 'row',
     alignItems: 'center',
+    paddingVertical: 15,
+    paddingHorizontal: 16,
     gap: 10,
   },
   viewMoreIconCircle: {
@@ -628,8 +612,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 12,
-
   },
   viewMoreTextBlock: { flex: 1 },
   viewMoreTitle: {
@@ -637,13 +619,11 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#FFFFFF',
     letterSpacing: 0.1,
-    marginTop: 10,
   },
   viewMoreSub: {
     fontSize: 11,
     color: 'rgba(255,255,255,0.75)',
     marginTop: 2,
-    marginBottom: 10,
   },
 
   // ── Learn Section ─────────────────────────────────────────────

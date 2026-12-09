@@ -18,8 +18,6 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import { useNavigation } from '@react-navigation/native';
 import { useAppTheme } from '../../../../theme/ThemeContext';
 import { rs, fs as rfs } from '../../../../utils/responsive';
-import { useTranslation } from "react-i18next";
-import i18n from "../../../../i18n";
 
 interface VideoItem {
   id: string;
@@ -43,9 +41,9 @@ const GMC_VIDEOS: VideoItem[] = [
     title: 'Group Medical Insurance Presentation',
     subtitle: 'Complete Guide for Employers & Employees',
     category: 'Guide',
-    categoryLabel: 'insurance:videos.category.guide',
+    categoryLabel: 'Complete Guide',
     categoryColor: '#005b7f',
-    duration: 'insurance:videos.fullGuide',
+    duration: 'Full Guide',
     author: 'Policy Planner',
     url: 'https://www.youtube.com/watch?v=flDoG_dW1-0',
     description:
@@ -58,9 +56,9 @@ const GMC_VIDEOS: VideoItem[] = [
     title: 'GMC FAQ: Is Pre-Existing Disease Covered?',
     subtitle: 'Pre-existing Disease (PED) Rules Explained in Hindi',
     category: 'FAQ',
-    categoryLabel: 'insurance:videos.category.faq',
+    categoryLabel: 'FAQ & Coverage',
     categoryColor: '#10B981',
-    duration: '3:15',
+    duration: '3:15 min',
     author: 'Policy Planner',
     url: 'https://www.youtube.com/watch?v=Er0pvyRmo28',
     description:
@@ -73,9 +71,9 @@ const GMC_VIDEOS: VideoItem[] = [
     title: 'Group Medical Insurance Premium Explained',
     subtitle: 'Cost Calculation & Premium Slabs by Vivek Pawar',
     category: 'Premium',
-    categoryLabel: 'insurance:videos.category.premium',
+    categoryLabel: 'Premium Guide',
     categoryColor: '#7C3AED',
-    duration: '4:40',
+    duration: '4:40 min',
     author: 'Policy Planner',
     url: 'https://www.youtube.com/watch?v=wlwhGE7zgNc',
     description:
@@ -88,9 +86,9 @@ const GMC_VIDEOS: VideoItem[] = [
     title: 'Group Medical Insurance: Pros & Cons',
     subtitle: 'In-Depth Analysis & Comparison by Vivek Pawar',
     category: 'Analysis',
-    categoryLabel: 'insurance:videos.category.analysis',
+    categoryLabel: 'Pros & Cons',
     categoryColor: '#EA580C',
-    duration: '5:20',
+    duration: '5:20 min',
     author: 'Policy Planner',
     url: 'https://www.youtube.com/watch?v=qqA95ZKzS7c',
     description:
@@ -100,7 +98,6 @@ const GMC_VIDEOS: VideoItem[] = [
 ];
 
 const GmcProcessVideosScreen: React.FC = () => {
-  const { t: tx } = useTranslation();
   const navigation = useNavigation<any>();
   const { isDark } = useAppTheme();
   const [selectedFilter, setSelectedFilter] = useState<'All' | 'Guide' | 'FAQ' | 'Premium' | 'Analysis'>('All');
@@ -114,7 +111,7 @@ const GmcProcessVideosScreen: React.FC = () => {
     try {
       await Linking.openURL(url);
     } catch (err: any) {
-      Alert.alert(i18n.t("insurance:gmcProcessVideosScreen.cannotOpenVideo"), i18n.t("insurance:gmcProcessVideosScreen.couldNotOpenTheYoutube") + err.message);
+      Alert.alert('Cannot Open Video', 'Could not open the YouTube video: ' + err.message);
     }
   };
 
@@ -122,9 +119,9 @@ const GmcProcessVideosScreen: React.FC = () => {
     try {
       await Share.share({
         title: video.title,
-        message: tx('insurance:videos.shareMessage', { title: video.title, author: video.author, url: video.url }),
+        message: `Watch "${video.title}" by ${video.author} on YouTube:\n${video.url}`,
       });
-    } catch (error) {
+    } catch {
       // user cancelled
     }
   };
@@ -144,7 +141,7 @@ const GmcProcessVideosScreen: React.FC = () => {
             <MaterialCommunityIcons name="arrow-left" size={20} color={isDark ? '#FFFFFF' : '#0F172A'} />
           </TouchableOpacity>
           <Text style={[styles.headerTitle, { color: isDark ? '#FFFFFF' : '#0F172A', marginLeft: rs(10) }]}>
-            {tx("insurance:gmcProcessVideosScreen.gmcProcessVideos")}
+            GMC Process Videos
           </Text>
         </View>
       </View>
@@ -157,11 +154,11 @@ const GmcProcessVideosScreen: React.FC = () => {
           contentContainerStyle={styles.filtersContainer}
         >
           {[
-            { key: 'All', label: tx('insurance:videos.filters.all') },
-            { key: 'Guide', label: tx('insurance:videos.filters.guide') },
-            { key: 'FAQ', label: tx('insurance:videos.filters.faq') },
-            { key: 'Premium', label: tx('insurance:videos.filters.premium') },
-            { key: 'Analysis', label: tx('insurance:videos.filters.analysis') },
+            { key: 'All', label: 'All Videos' },
+            { key: 'Guide', label: 'Process Guide' },
+            { key: 'FAQ', label: 'FAQs & PED' },
+            { key: 'Premium', label: 'Premium' },
+            { key: 'Analysis', label: 'Pros & Cons' },
           ].map((item) => {
             const isSelected = selectedFilter === item.key;
             return (
@@ -234,12 +231,12 @@ const GmcProcessVideosScreen: React.FC = () => {
                   {/* Duration / Type Pill at bottom right */}
                   <View style={styles.durationPill}>
                     <MaterialCommunityIcons name="youtube" size={12} color="#FF0000" style={{ marginRight: 3 }} />
-                    <Text style={styles.durationText}>{video.duration.includes(':') && !video.duration.includes(' ') ? tx('insurance:videos.minutes', { time: video.duration }) : tx(video.duration)}</Text>
+                    <Text style={styles.durationText}>{video.duration}</Text>
                   </View>
 
                   {/* Category Pill at top left */}
                   <View style={[styles.categoryPill, { backgroundColor: video.categoryColor }]}>
-                    <Text style={styles.categoryPillText}>{tx(video.categoryLabel)}</Text>
+                    <Text style={styles.categoryPillText}>{video.categoryLabel}</Text>
                   </View>
                 </TouchableOpacity>
 
@@ -298,7 +295,7 @@ const GmcProcessVideosScreen: React.FC = () => {
                       activeOpacity={0.8}
                     >
                       <MaterialCommunityIcons name="youtube" size={16} color="#FFFFFF" style={{ marginRight: 4 }} />
-                      <Text style={styles.watchNowText}>{tx("insurance:gmcProcessVideosScreen.watchOnYoutube")}</Text>
+                      <Text style={styles.watchNowText}>Watch on YouTube</Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -312,10 +309,10 @@ const GmcProcessVideosScreen: React.FC = () => {
           <MaterialCommunityIcons name="help-circle-outline" size={24} color="#005b7f" style={{ marginRight: rs(10) }} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.helpBannerTitle, { color: isDark ? '#FFFFFF' : '#003950' }]}>
-              {tx("insurance:gmcProcessVideosScreen.stillHaveQuestionsAboutYour")}
+              Still have questions about your GMC?
             </Text>
             <Text style={[styles.helpBannerSub, { color: isDark ? '#A1A1AA' : '#005b7f' }]}>
-              {tx("insurance:gmcProcessVideosScreen.youCanRaiseAClaim")}
+              You can raise a claim enquiry or check your covered family members anytime from the home screen.
             </Text>
           </View>
         </View>

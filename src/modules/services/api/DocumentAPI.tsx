@@ -1,6 +1,7 @@
 import axios from "axios";
 import { getAuthHeaders, clearAuthToken } from "../../common/auth/api/AuthAPI";
 import { BASE_API_URL } from "./api";
+import type { OrderDocument, ParentOrderDocuments } from "../types/ServiceBookingTypes";
 
 
 type RequiredDocumentItem = {
@@ -63,7 +64,7 @@ export const getRequiredDocuments = async (order_id: number) => {
       await clearAuthToken();
     }
 
-    console.error("❌ Get Documents Error:", error?.response || error);
+    console.error("❌ Get Documents Error:", error?.response?.status ?? error?.status ?? 'network', error?.response?.data?.code ?? error?.code ?? '');
     throw new Error(getErrorMessage(error, 'Unable to fetch required documents'));
   }
 };
@@ -71,28 +72,24 @@ export const getRequiredDocuments = async (order_id: number) => {
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export type ServiceDocument = {
-  document_key: string;
-  document_name: string;
-  is_mandatory: boolean;
-  is_expirable: boolean;
-  uploaded: boolean;
-  expiry_date: string | null;
-  document_number: string | null;
-  file_url: string | null;
-};
+/** One requirement of a parent order (frozen at order time for orders after 20261203_01). */
+export type ServiceDocument = OrderDocument;
 
 export type ParentDocumentsResponse = {
   success: boolean;
-  data: {
-    parent_order_id: string;
-    can_submit: boolean;
-    documents: ServiceDocument[];
-  };
+  data: ParentOrderDocuments & { can_submit: boolean };
 };
 
+/** Server limits (server/middleware/mediaUpload/serviceDocumentUpload.js). */
+export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
+export const DOCUMENT_ALLOWED_HINT = 'Photo, video, PDF or Office file · max 10 MB';
+
 export type SubmitDocumentPayload = {
-  document_key: string;
+  /**
+   * Multipart field name: the slot's upload_field (slot_ref) on multi-applicant orders,
+   * the document_key on legacy orders. Use uploadField() from utils/documentSlots.
+   */
+  field: string;
   document_number?: string | null;
   expiry_date?: string | null;       // ISO date string e.g. "2027-06-13"
   file: {
@@ -133,27 +130,34 @@ export const fetchParentOrderDocuments = async (
  */
 export const submitParentOrderDocuments = async (
   parentOrderId: string,
-  documents: SubmitDocumentPayload[]
+  documents: SubmitDocumentPayload[],
+  options: { partial?: boolean; onProgress?: (fraction: number) => void } = {},
 ): Promise<SubmitDocumentsResponse> => {
   const authHeaders = await getAuthHeaders();
   const formData = new FormData();
 
   documents.forEach((doc) => {
-    // File keyed by document_key — matches backend's flat multipart format
-    formData.append(doc.document_key, {
+    // One file per requirement, keyed by its upload field (slot_ref or legacy document_key).
+    formData.append(doc.field, {
       uri: doc.file.uri,
       name: doc.file.name,
       type: doc.file.type,
     } as any);
 
+    // The server reads document_number_<field> / expiry_date_<field> (YYYY-MM-DD).
     if (doc.document_number) {
-      formData.append(`${doc.document_key}_document_number`, doc.document_number);
+      formData.append(`document_number_${doc.field}`, doc.document_number);
     }
 
     if (doc.expiry_date) {
-      formData.append(`${doc.document_key}_expiry_date`, doc.expiry_date);
+      formData.append(`expiry_date_${doc.field}`, doc.expiry_date);
     }
   });
+
+  // Upload later: save what was picked now; the order stays documents_pending.
+  if (options.partial) {
+    formData.append('partial', 'true');
+  }
 
   const res = await axios.post(
     `${BASE_API_URL}/service-orders/submit-documents/${parentOrderId}`,
@@ -163,6 +167,11 @@ export const submitParentOrderDocuments = async (
         ...authHeaders,
         "Content-Type": "multipart/form-data",
       },
+      onUploadProgress: options.onProgress
+        ? (event: { loaded: number; total?: number }) => {
+            if (event.total) options.onProgress?.(Math.min(event.loaded / event.total, 1));
+          }
+        : undefined,
     }
   );
 

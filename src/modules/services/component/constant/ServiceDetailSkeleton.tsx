@@ -1,115 +1,117 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import CartHead from './navbar/CartHead';
+import { useNavigation } from '@react-navigation/native';
+
+import ScreenHeader from './navbar/ScreenHeaderColor';
 import SkeletonBox from './SkeletonBox';
+import { useServicesTheme } from '../../utils/useServicesTheme';
+import { SERVICE_RADIUS, SERVICE_SPACE, useCategoryTheme } from '../../theme/serviceTheme';
 
 /**
- * Skeleton placeholder shown while CartScreen data loads.
- * Mimics the real screen layout to avoid layout shifts on data arrival.
+ * Placeholder for Service Details while it loads. Mirrors the real layout
+ * (header, compact hero, variant cards, summary panel, sections) so nothing
+ * jumps when the data arrives.
  */
 export default function ServiceDetailSkeleton() {
+  const navigation = useNavigation<any>();
+  const { colors, isDark } = useServicesTheme();
+  const theme = useCategoryTheme();
   const pulse = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     const anim = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, {
-          toValue: 1,
-          duration: 750,
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulse, {
-          toValue: 0,
-          duration: 750,
-          useNativeDriver: true,
-        }),
+        Animated.timing(pulse, { toValue: 1, duration: 750, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0, duration: 750, useNativeDriver: true }),
       ]),
     );
     anim.start();
     return () => anim.stop();
   }, [pulse]);
 
+  const border = isDark ? colors.border : theme.border;
+
   return (
-    <View style={styles.root}>
-      <CartHead />
+    <View style={[styles.root, { backgroundColor: colors.background }]} accessibilityLabel="Loading service details">
+      <ScreenHeader title="Service Details" onBackPress={() => navigation.goBack()} compact />
 
       <View style={styles.scroll}>
-        {/* Hero image */}
-        <SkeletonBox pulse={pulse} width="100%" height={220} borderRadius={0} />
-
-        {/* Variant selector pills */}
-        <View style={styles.pillRow}>
-          {[1, 2, 3].map(i => (
-            <SkeletonBox key={i} pulse={pulse} width={80} height={36} borderRadius={20} style={styles.pill} />
-          ))}
+        {/* Hero */}
+        <View style={[styles.hero, { backgroundColor: theme.background, borderColor: border }]}>
+          <View style={styles.heroCopy}>
+            <SkeletonBox pulse={pulse} width="80%" height={18} />
+            <SkeletonBox pulse={pulse} width="95%" height={12} style={styles.mt8} />
+            <SkeletonBox pulse={pulse} width="70%" height={12} style={styles.mt6} />
+            <SkeletonBox pulse={pulse} width={110} height={20} borderRadius={10} style={styles.mt10} />
+          </View>
+          <SkeletonBox pulse={pulse} width={96} height={96} borderRadius={18} />
         </View>
 
-        {/* Title + subtitle */}
+        {/* Variants */}
         <View style={styles.section}>
-          <SkeletonBox pulse={pulse} width="70%" height={22} style={styles.mb8} />
-          <SkeletonBox pulse={pulse} width="90%" height={14} style={styles.mb6} />
-          <SkeletonBox pulse={pulse} width="80%" height={14} />
+          <SkeletonBox pulse={pulse} width="45%" height={16} />
+          <View style={styles.variantRow}>
+            {[1, 2, 3].map(i => (
+              <View key={i} style={[styles.variantCard, { borderColor: border }]}>
+                <SkeletonBox pulse={pulse} width={16} height={16} borderRadius={8} />
+                <SkeletonBox pulse={pulse} width="85%" height={12} style={styles.mt8} />
+                <SkeletonBox pulse={pulse} width="50%" height={14} style={styles.mt6} />
+              </View>
+            ))}
+          </View>
         </View>
 
-        {/* Feature list */}
-        <View style={styles.section}>
-          {[1, 2, 3, 4].map(i => (
-            <View key={i} style={styles.featureRow}>
-              <SkeletonBox pulse={pulse} width={18} height={18} borderRadius={9} />
-              <SkeletonBox pulse={pulse} width="80%" height={14} style={styles.ml12} />
-            </View>
-          ))}
+        {/* Summary panel */}
+        <View style={[styles.panel, { backgroundColor: theme.highlight, borderColor: border }]}>
+          <SkeletonBox pulse={pulse} width="35%" height={22} />
+          <SkeletonBox pulse={pulse} width="90%" height={12} style={styles.mt10} />
+          <SkeletonBox pulse={pulse} width="75%" height={12} style={styles.mt6} />
         </View>
 
-        {/* Form card */}
-        <View style={styles.formCard}>
-          <SkeletonBox pulse={pulse} width="50%" height={18} style={styles.mb12} />
-          {[1, 2, 3].map(i => (
-            <SkeletonBox key={i} pulse={pulse} width="100%" height={44} borderRadius={10} style={styles.mb10} />
-          ))}
-          <SkeletonBox pulse={pulse} width="100%" height={48} borderRadius={10} />
-        </View>
+        {/* Sections */}
+        {[1, 2].map(i => (
+          <View key={i} style={[styles.panel, { backgroundColor: colors.surface, borderColor: border }]}>
+            <SkeletonBox pulse={pulse} width="40%" height={15} />
+            {[1, 2, 3].map(j => (
+              <View key={j} style={styles.featureRow}>
+                <SkeletonBox pulse={pulse} width={18} height={18} borderRadius={9} />
+                <SkeletonBox pulse={pulse} width="78%" height={12} style={styles.ml10} />
+              </View>
+            ))}
+          </View>
+        ))}
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  scroll: {
-    flex: 1,
-    overflow: 'hidden',
-  },
-  pillRow: {
-    flexDirection: 'row',
-    paddingHorizontal: 16,
-    marginTop: 14,
-  },
-  pill: {
-    marginRight: 10,
-  },
-  section: {
-    paddingHorizontal: 16,
-    marginTop: 20,
-  },
-  featureRow: {
+  root: { flex: 1 },
+  scroll: { flex: 1, overflow: 'hidden' },
+  hero: {
+    marginHorizontal: SERVICE_SPACE.page,
+    marginTop: 8,
+    borderRadius: SERVICE_RADIUS.card,
+    borderWidth: 1,
+    padding: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 14,
+    gap: 10,
   },
-  formCard: {
-    marginHorizontal: 16,
-    marginTop: 20,
-    backgroundColor: '#F9F9FB',
-    borderRadius: 12,
-    padding: 16,
+  heroCopy: { flex: 1 },
+  section: { marginHorizontal: SERVICE_SPACE.page, marginTop: 14 },
+  variantRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  variantCard: { flex: 1, borderWidth: 1, borderRadius: SERVICE_RADIUS.small, padding: 8 },
+  panel: {
+    marginHorizontal: SERVICE_SPACE.page,
+    marginTop: 10,
+    borderRadius: SERVICE_RADIUS.card,
+    borderWidth: 1,
+    padding: 12,
   },
-  mb6:  { marginBottom: 6 },
-  mb8:  { marginBottom: 8 },
-  mb10: { marginBottom: 10 },
-  mb12: { marginBottom: 12 },
-  ml12: { marginLeft: 12 },
+  featureRow: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
+  mt6: { marginTop: 6 },
+  mt8: { marginTop: 8 },
+  mt10: { marginTop: 10 },
+  ml10: { marginLeft: 10 },
 });

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useState } from 'react';
 import {
     View,
@@ -13,14 +14,13 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { HomeStackParamList } from '../../navigation/type';
 import { getMutualFundCategories, type MFCategory } from '../../api/MutualFundAPI';
 import { useServicesTheme } from '../../utils/useServicesTheme';
-import { useTranslation } from "react-i18next";
 
 interface Props {
     navigation: NativeStackNavigationProp<HomeStackParamList>;
 }
 
 const FAQSection: React.FC<Props> = ({ navigation }) => {
-    const { t: tx } = useTranslation();
+  const { t: translateUi } = useTranslation('common');
     const servicesTheme = useServicesTheme();
     const [categories, setCategories] = useState<MFCategory[]>([]);
     const [loading, setLoading] = useState(true);
@@ -71,8 +71,8 @@ const FAQSection: React.FC<Props> = ({ navigation }) => {
         <View style={styles.container}>
             <View style={styles.headingRow}>
                 <View>
-                    <Text style={[styles.eyebrow, { color: servicesTheme.colors.primary }]}>{tx("services:fAQSection.quickClarity")}</Text>
-                    <Text style={[styles.heading, { color: servicesTheme.colors.textStrong }]}>{tx("services:fAQSection.commonlyAskedQuestions")}</Text>
+                    <Text style={[styles.eyebrow, { color: servicesTheme.colors.primary }]}>QUICK CLARITY</Text>
+                    <Text style={[styles.heading, { color: servicesTheme.colors.textStrong }]}>{translateUi('common:faq')}</Text>
                 </View>
                 <View style={[styles.headingIcon, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border }]}>
                     <MaterialCommunityIcons name="lightbulb-on-outline" size={18} color="#3545A3" />
@@ -165,8 +165,9 @@ const styles = StyleSheet.create({
     },
 
     cardGradient: {
-
-        // minHeight: 88,
+        paddingHorizontal: 13,
+        paddingVertical: 14,
+        minHeight: 88,
         justifyContent: 'center',
     },
 
@@ -176,8 +177,6 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         minHeight: 52,
         gap: 8,
-        paddingHorizontal: 13,
-        paddingVertical: 14,
     },
 
     cardText: {

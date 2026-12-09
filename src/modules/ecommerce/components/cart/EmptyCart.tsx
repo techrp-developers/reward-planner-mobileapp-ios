@@ -11,6 +11,7 @@ const { width } = Dimensions.get("window");
 type EmptyCartProps = {
   onBrowse?: () => void;
   message?: string;
+  variant?: 'product' | 'services';
 };
 
 export default function EmptyCart({ onBrowse, message }: EmptyCartProps) {

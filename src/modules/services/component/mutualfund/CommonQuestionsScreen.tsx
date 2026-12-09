@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
@@ -18,7 +19,6 @@ import type { HomeStackParamList } from '../../navigation/type';
 import SkeletonBox from '../constant/SkeletonBox';
 import { getMutualFundCategories, type MFCategory } from '../../api/MutualFundAPI';
 import { useServicesTheme } from '../../utils/useServicesTheme';
-import { useTranslation } from "react-i18next";
 
 const { width } = Dimensions.get('window');
 const CARD_GAP = 12;
@@ -72,43 +72,43 @@ const CategoryCard: React.FC<{
   articleCount: number;
   onPress: () => void;
 }> = ({ item, theme, articleCount, onPress }) => {
-  const { t: tx } = useTranslation();
+  const { t: translateUi } = useTranslation('common');
   const servicesTheme = useServicesTheme();
 
   return (
-    <TouchableOpacity activeOpacity={0.82} style={[styles.card, { backgroundColor: servicesTheme.colors.surface, shadowColor: servicesTheme.colors.shadow }]} onPress={onPress}>
-      <View style={styles.cardTop}>
-        <LinearGradient
-          colors={theme.gradientColors}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.iconCircle}
-        >
-          <Text style={styles.iconEmoji}>{theme.icon}</Text>
-        </LinearGradient>
+  <TouchableOpacity activeOpacity={0.82} style={[styles.card, { backgroundColor: servicesTheme.colors.surface, shadowColor: servicesTheme.colors.shadow }]} onPress={onPress}>
+    <View style={styles.cardTop}>
+      <LinearGradient
+        colors={theme.gradientColors}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.iconCircle}
+      >
+        <Text style={styles.iconEmoji}>{theme.icon}</Text>
+      </LinearGradient>
 
-        {articleCount > 0 && (
-          <View style={[styles.countBadge, { backgroundColor: servicesTheme.isDark ? '#18112A' : '#F3F0FF' }]}>
-            <Text style={styles.countText}>{articleCount}</Text>
-            <Text style={styles.countLabel}>{tx("services:commonQuestionsScreen.articles")}</Text>
-          </View>
-        )}
-      </View>
+      {articleCount > 0 && (
+        <View style={[styles.countBadge, { backgroundColor: servicesTheme.isDark ? '#18112A' : '#F3F0FF' }]}>
+          <Text style={styles.countText}>{articleCount}</Text>
+          <Text style={styles.countLabel}> articles</Text>
+        </View>
+      )}
+    </View>
 
-      <Text style={[styles.cardTitle, { color: servicesTheme.colors.textStrong }]} numberOfLines={2}>{item.title}</Text>
+    <Text style={[styles.cardTitle, { color: servicesTheme.colors.textStrong }]} numberOfLines={2}>{item.title}</Text>
 
-      <View style={styles.cardCta}>
-        <Text style={[styles.ctaText, { color: theme.gradientColors[0] }]}>{tx("services:commonQuestionsScreen.viewAll")}</Text>
-        <Text style={[styles.ctaArrow, { color: theme.gradientColors[0] }]}>{' '}›</Text>
-      </View>
-    </TouchableOpacity>
+    <View style={styles.cardCta}>
+      <Text style={[styles.ctaText, { color: theme.gradientColors[0] }]}>{translateUi('common:viewAll')}</Text>
+      <Text style={[styles.ctaArrow, { color: theme.gradientColors[0] }]}>{' '}›</Text>
+    </View>
+  </TouchableOpacity>
   );
 };
 
 // ─── Screen ────────────────────────────────────────────────────────
 
 const CommonQuestionsScreen: React.FC<Props> = ({ navigation }) => {
-  const { t: tx } = useTranslation();
+  const { t: translateUi } = useTranslation('common');
   const servicesTheme = useServicesTheme();
   const [categories, setCategories] = useState<MFCategory[]>([]);
   const [loading, setLoading] = useState(true);
@@ -174,14 +174,14 @@ const CommonQuestionsScreen: React.FC<Props> = ({ navigation }) => {
           <Text style={styles.backIcon}>‹</Text>
         </TouchableOpacity>
         <View style={styles.headerText}>
-          <Text style={styles.headerTitle}>{tx("services:commonQuestionsScreen.commonlyAskedQuestions")}</Text>
-          <Text style={styles.headerSubtitle}>{tx("services:commonQuestionsScreen.yourGuideToInvestingSmarter")}</Text>
+          <Text style={styles.headerTitle}>{translateUi('common:faq')}</Text>
+          <Text style={styles.headerSubtitle}>Your guide to investing smarter</Text>
         </View>
       </LinearGradient>
 
       {loading ? (
         <View style={styles.scrollPad}>
-          <Text style={[styles.sectionLabel, { color: servicesTheme.colors.muted }]}>{tx("services:commonQuestionsScreen.browseByTopic")}</Text>
+          <Text style={[styles.sectionLabel, { color: servicesTheme.colors.muted }]}>Browse by Topic</Text>
           <SkeletonGrid pulse={pulse} />
         </View>
       ) : (
@@ -194,7 +194,7 @@ const CommonQuestionsScreen: React.FC<Props> = ({ navigation }) => {
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
-            <Text style={[styles.sectionLabel, { color: servicesTheme.colors.muted }]}>{tx("services:commonQuestionsScreen.browseByTopic")}</Text>
+            <Text style={[styles.sectionLabel, { color: servicesTheme.colors.muted }]}>Browse by Topic</Text>
           }
           ListFooterComponent={<View style={styles.listFooter} />}
         />
@@ -298,12 +298,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#F3F0FF',
     borderRadius: 12,
-
-  },
-  countText: {
-    fontSize: 12, fontWeight: '800', color: '#3545A3', paddingHorizontal: 8,
+    paddingHorizontal: 8,
     paddingVertical: 4,
   },
+  countText: { fontSize: 12, fontWeight: '800', color: '#3545A3' },
   countLabel: { fontSize: 10, color: '#3545A3', fontWeight: '600' },
   cardTitle: {
     fontSize: 13,

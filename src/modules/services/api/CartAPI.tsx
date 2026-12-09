@@ -2,7 +2,6 @@ import axios from "axios";
 import { getAuthHeaders, clearAuthToken } from "../../common/auth/api/AuthAPI";
 
 import { BASE_API_URL } from './api';
-import i18n from "../../../i18n";
 
 const SERVICE_API_BASE = BASE_API_URL.includes('/v1')
   ? BASE_API_URL
@@ -72,7 +71,7 @@ export const addServiceToCart = async ({
     );
 
     if (res?.data?.success === false) {
-      throw new Error(String(res?.data?.message || i18n.t("services:r2.unableToAddServiceToCart")));
+      throw new Error(String(res?.data?.message || 'Unable to add service to cart'));
     }
 
     return res.data;
@@ -80,7 +79,7 @@ export const addServiceToCart = async ({
     if (Number(error?.response?.status) === 401) {
       await clearAuthToken();
     }
-    console.error("❌ Add Service Cart Error:", error?.response || error);
+    console.error("❌ Add Service Cart Error:", error?.response?.status ?? error?.status ?? 'network', error?.response?.data?.code ?? error?.code ?? '');
     throw error?.response?.data || error;
   }
 };
@@ -122,6 +121,9 @@ export const getServiceCartItems = async () => {
         individual_items: data.individual_items || [],
         total: data.total || 0,
         rewards: data.rewards || EMPTY_SERVICE_CART.rewards,
+        // customerRp cart-level RP Price (never a sum of line RP prices) and wallet gates.
+        pricing: data.pricing ?? null,
+        wallet_capabilities: data.wallet_capabilities ?? null,
       };
     } catch (error: any) {
       const status = Number(error?.response?.status || 0);
@@ -140,7 +142,7 @@ export const getServiceCartItems = async () => {
         continue;
       }
 
-      console.error('❌ Get Service Cart Error:', error?.response || error);
+      console.error('❌ Get Service Cart Error:', error?.response?.status ?? error?.status ?? 'network', error?.response?.data?.code ?? error?.code ?? '');
       throw error?.response?.data || error;
     }
   }
@@ -168,7 +170,7 @@ export const getServiceCartItems = async () => {
       console.error('🚨 404 ERROR - Check BASE_API_URL or endpoint path');
       return EMPTY_SERVICE_CART;
     }
-    console.error('❌ Get Service Cart Fallback Error:', error?.response || error);
+    console.error('❌ Get Service Cart Fallback Error:', error?.response?.status ?? error?.status ?? 'network', error?.response?.data?.code ?? error?.code ?? '');
     throw error?.response?.data || error;
   }
 };
@@ -193,7 +195,7 @@ export const removeServiceCartItem = async (cartItemId: number) => {
     );
 
     if (res?.data?.success === false) {
-      throw new Error(String(res?.data?.message || i18n.t("services:r2.unableToRemoveCartItem")));
+      throw new Error(String(res?.data?.message || 'Unable to remove cart item'));
     }
 
     return res.data;
@@ -201,7 +203,7 @@ export const removeServiceCartItem = async (cartItemId: number) => {
     if (Number(error?.response?.status) === 401) {
       await clearAuthToken();
     }
-    console.error("❌ Remove Cart Item Error:", error?.response || error);
+    console.error("❌ Remove Cart Item Error:", error?.response?.status ?? error?.status ?? 'network', error?.response?.data?.code ?? error?.code ?? '');
     throw error?.response?.data || error;
   }
 };
@@ -222,7 +224,7 @@ export const clearServiceCart = async () => {
     const res = await axios.delete(url, { headers });
 
     if (res?.data?.success === false) {
-      throw new Error(String(res?.data?.message || i18n.t("services:r2.unableToClearCart")));
+      throw new Error(String(res?.data?.message || 'Unable to clear cart'));
     }
 
     return res.data;
@@ -230,7 +232,7 @@ export const clearServiceCart = async () => {
     if (Number(error?.response?.status) === 401) {
       await clearAuthToken();
     }
-    console.error("❌ Clear Cart Error:", error?.response || error);
+    console.error("❌ Clear Cart Error:", error?.response?.status ?? error?.status ?? 'network', error?.response?.data?.code ?? error?.code ?? '');
     throw error?.response?.data || error;
   }
 };
@@ -238,7 +240,18 @@ export const clearServiceCart = async () => {
 // Checkout
 
 // get Buy now (Single buy now)
-export const getBuyNowPreview = async ({ service_id, variant_id, redeem_coins = 0 }) => {
+export const getBuyNowPreview = async ({
+  service_id,
+  variant_id,
+  redeem_coins = 0,
+  booking_ref,
+}: {
+  service_id: number;
+  variant_id: number;
+  redeem_coins?: number;
+  /** Booking Details draft; the preview then returns its status in data.booking. */
+  booking_ref?: string;
+}) => {
   if (!service_id || !variant_id) {
     throw new Error("Invalid service_id or variant_id");
   }
@@ -258,13 +271,13 @@ export const getBuyNowPreview = async ({ service_id, variant_id, redeem_coins = 
       url,
       {
         headers,
-        params: { service_id, variant_id, redeem_coins },
+        params: { service_id, variant_id, redeem_coins, ...(booking_ref ? { booking_ref } : {}) },
       }
     );
 
     return res.data;
   } catch (error: any) {
-    console.error("❌ Buy Now Preview Error:", error?.response || error);
+    console.error("❌ Buy Now Preview Error:", error?.response?.status ?? error?.status ?? 'network', error?.response?.data?.code ?? error?.code ?? '');
     throw error?.response?.data || error;
   }
 };
@@ -314,26 +327,34 @@ export const getCheckoutPreview = async (redeem_coins = 0) => {
       };
     }
 
-    console.error("❌ Checkout Preview Error:", error?.response || error);
+    console.error("❌ Checkout Preview Error:", error?.response?.status ?? error?.status ?? 'network', error?.response?.data?.code ?? error?.code ?? '');
     throw error?.response?.data || error;
   }
 };
 
 // place Order
-export const placeCartOrder = async ({ address_id, redeem_coins = 0 }: { address_id: number; redeem_coins?: number }) => {
+export const placeCartOrder = async ({
+  address_id,
+  redeem_coins = 0,
+  expected_payable,
+}: {
+  address_id: number;
+  redeem_coins?: number;
+  /** final_payable_amount the customer accepted on Review & Pay. */
+  expected_payable?: number;
+}) => {
   try {
     const headers = await getAuthHeaders();
     const url = `${SERVICE_API_BASE}/service-checkout/cart`;
 
     __DEV__ && console.log('📦 Placing cart service order...', {
       url,
-      address_id,
       hasAuthToken: !!headers?.Authorization,
     });
 
     const res = await axios.post(
       url,
-      { address_id, redeem_coins },
+      { address_id, redeem_coins, ...(expected_payable !== undefined ? { expected_payable } : {}) },
       { headers }
     );
 
@@ -343,7 +364,7 @@ export const placeCartOrder = async ({ address_id, redeem_coins = 0 }: { address
       await clearAuthToken();
     }
 
-    console.error("❌ Place Cart Order Error:", error?.response || error);
+    console.error("❌ Place Cart Order Error:", error?.response?.status ?? error?.status ?? 'network', error?.response?.data?.code ?? error?.code ?? '');
     throw error?.response?.data || error;
   }
 };
@@ -354,11 +375,16 @@ export const placeBuyNowOrder = async ({
   variant_id,
   address_id,
   redeem_coins = 0,
+  booking_ref,
+  expected_payable,
 }: {
   service_id: number;
   variant_id: number;
   address_id: number;
   redeem_coins?: number;
+  booking_ref?: string;
+  /** final_payable_amount the customer accepted on Review & Pay. */
+  expected_payable?: number;
 }) => {
   try {
     const headers = await getAuthHeaders();
@@ -368,7 +394,6 @@ export const placeBuyNowOrder = async ({
       url,
       service_id,
       variant_id,
-      address_id,
       hasAuthToken: !!headers?.Authorization,
     });
 
@@ -379,6 +404,8 @@ export const placeBuyNowOrder = async ({
         variant_id,
         address_id,
         redeem_coins,
+        ...(booking_ref ? { booking_ref } : {}),
+        ...(expected_payable !== undefined ? { expected_payable } : {}),
       },
       { headers }
     );
@@ -389,7 +416,7 @@ export const placeBuyNowOrder = async ({
       await clearAuthToken();
     }
 
-    console.error("❌ Buy Now Order Error:", error?.response || error);
+    console.error("❌ Buy Now Order Error:", error?.response?.status ?? error?.status ?? 'network', error?.response?.data?.code ?? error?.code ?? '');
     throw error?.response?.data || error;
   }
 };

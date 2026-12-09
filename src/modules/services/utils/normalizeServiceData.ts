@@ -7,37 +7,22 @@ import type {
   TrustStat,
   EnquiryField,
 } from '../types/ServiceTypes';
-import i18n from "../../../i18n";
+import { parseCustomerPricing } from './customerPricing';
+
+/** Approved trust statistics arrive as {label, value}; older payloads sent strings. */
+const trustStatText = (stat: unknown): string | null => {
+  if (typeof stat === 'string') return stat.trim() || null;
+  if (stat && typeof stat === 'object') {
+    const { value, label } = stat as { value?: unknown; label?: unknown };
+    const text = [value, label].map(part => String(part ?? '').trim()).filter(Boolean).join(' ');
+    return text || null;
+  }
+  return null;
+};
 
 // ─── Fallbacks ────────────────────────────────────────────────
-const FALLBACK_FEATURES = [
-  'Single Form Submission',
-  'Document Checklist Built-in',
-  'Appointment Slot Assistance',
-];
 
-const FALLBACK_FAQ: FAQItem[] = [
-  {
-    question: 'What services do we provide?',
-    answer: 'New application, correction, reprint, and renewal of government documents.',
-  },
-  {
-    question: 'How much time will my service take?',
-    answer:
-      "Timelines depend on the service type and government processing. We'll show an estimated timeline before you pay.",
-  },
-  {
-    question: 'Do I need to visit the office?',
-    answer:
-      "Some services are fully online, while others need biometrics or verification visits. We'll tell you upfront.",
-  },
-];
 
-const FALLBACK_TRUST_STATS: TrustStat[] = [
-  { value: '20+', label: 'Trusted Partners' },
-  { value: '15000+', label: 'Customers Served' },
-  { value: '5+ Years', label: 'of Expertise' },
-];
 
 // ─── Variant normalizer ───────────────────────────────────────
 function normalizeVariant(raw: ServiceVariantRaw): NormalizedVariant {
@@ -61,9 +46,17 @@ function normalizeVariant(raw: ServiceVariantRaw): NormalizedVariant {
     title: String(raw.title || raw.variant_name || ''),
     short_description: String(raw.short_description || ''),
     price: String(raw.price || '0'),
-    mrp: String(raw.mrp || ''),
-    mergedFeatures: mergedFeatures.length > 0 ? mergedFeatures : FALLBACK_FEATURES,
-    trust_stats: Array.isArray(raw.trust_stats) ? raw.trust_stats.filter(Boolean).map(String) : [],
+    mrp: String(raw.original_price || raw.mrp || ''),
+    // A live offer exists only when the API sends offer_price (original_price is a listing column).
+    offerPrice: raw.offer_price === null || raw.offer_price === undefined || raw.offer_price === '' ? null : String(raw.offer_price),
+    regularPrice: raw.regular_price === null || raw.regular_price === undefined || raw.regular_price === '' ? null : String(raw.regular_price),
+    // Only published content: an empty list hides the section.
+    mergedFeatures,
+    trust_stats: Array.isArray(raw.trust_stats)
+      ? raw.trust_stats.map(trustStatText).filter((text): text is string => Boolean(text))
+      : [],
+    // customer_pricing.v1: the one price for this variant (same engine as checkout).
+    pricing: parseCustomerPricing((raw as { customer_pricing?: unknown }).customer_pricing),
     paragraphs: Array.isArray(raw.paragraphs) ? raw.paragraphs : [],
     when_required: Array.isArray(raw.when_required) ? raw.when_required : [],
     journey: Array.isArray(raw.journey) ? raw.journey : [],
@@ -141,7 +134,7 @@ function normalizeEnquiryFields(fields: unknown): EnquiryField[] {
 
 // ─── Trust stats parser ───────────────────────────────────────
 export function parseTrustStats(raw: string[]): TrustStat[] {
-  if (!raw.length) return FALLBACK_TRUST_STATS;
+  if (!raw.length) return [];
   return raw.slice(0, 3).map((item) => {
     const str = String(item);
     const spaceIdx = str.indexOf(' ');
@@ -183,10 +176,7 @@ export function extractMiddleBlock(variant: NormalizedVariant): {
     };
   }
 
-  return {
-    title: 'Why this service matters',
-    points: ['Fast & transparent process', 'Experienced documentation team'],
-  };
+  return { title: '', points: [] };
 }
 
 // ─── Safety card data ─────────────────────────────────────────
@@ -195,19 +185,11 @@ export function extractSafetyContent(variant: NormalizedVariant): {
   text: string;
 } {
   const paragraph = variant.paragraphs[0];
-  if (!paragraph) {
-    return {
-      title: '100% Data Safety',
-      text: 'Your personal information is protected and used only for your service request.',
-    };
-  }
+  if (!paragraph) return { title: '', text: '' };
   const text = Array.isArray(paragraph.content)
     ? paragraph.content.join(' ')
     : String(paragraph.content || '');
-  return {
-    title: paragraph.title || '100% Data Safety',
-    text: text || 'Your personal information is protected and used only for your service request.',
-  };
+  return { title: paragraph.title || '', text };
 }
 
 // ─── Main export ──────────────────────────────────────────────
@@ -236,13 +218,11 @@ export function normalizeServiceData(apiResponse: any): NormalizedServiceData | 
       String(s?.section_type || '').toLowerCase() === 'faq' && Array.isArray(s?.content),
   );
 
-  const faqData: FAQItem[] =
-    faqSection?.content?.length
-      ? (faqSection.content as any[]).map((q) => ({
-          question: String(q?.question || ''),
-          answer: String(q?.answer || ''),
-        }))
-      : FALLBACK_FAQ;
+  const faqData: FAQItem[] = faqSection?.content?.length
+    ? (faqSection.content as any[])
+        .map((q) => ({ question: String(q?.question || '').trim(), answer: String(q?.answer || '').trim() }))
+        .filter((q) => q.question && q.answer)
+    : [];
 
   return {
     service: data.service,
@@ -250,6 +230,6 @@ export function normalizeServiceData(apiResponse: any): NormalizedServiceData | 
     documents,
     enquiry_fields: normalizeEnquiryFields(data.enquiry_fields),
     faqData,
-    faqTitle: faqSection?.title || i18n.t("services:r2.everythingYouNeedToKnow"),
+    faqTitle: faqSection?.title || 'Everything You Need to Know',
   };
 }

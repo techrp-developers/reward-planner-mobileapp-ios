@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, View, StyleSheet, Text, Image, ActivityIndicator, Alert } from 'react-native';
 
@@ -12,12 +13,11 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { HomeStackParamList } from '../../navigation/type';
 import { getServiceByCategory } from '../../api/ServiceAPI';
-import { addBundleToCart, getBundleDetail, getBuyNowBundlePreview, type BundleEnquiryField } from '../../api/BundleAPI';
+import { addBundleToCart, getBundleDetail, type BundleDetail, type BundleEnquiryField } from '../../api/BundleAPI';
 import { useQueryClient } from '@tanstack/react-query';
 import { SERVICE_CART_QUERY_KEY, SERVICE_CHECKOUT_QUERY_KEY } from '../../constant/queryKeys';
 import PackBanner from '../../assete/service/PackBanner.png';
 import { useServicesTheme } from '../../utils/useServicesTheme';
-import i18n from "../../../../i18n";
 type NavProp = NativeStackNavigationProp<HomeStackParamList>;
 type PackRouteProp = RouteProp<HomeStackParamList, 'PackScreen'>;
 
@@ -25,11 +25,8 @@ type PackRouteProp = RouteProp<HomeStackParamList, 'PackScreen'>;
 
 
 
-const footerStats = [
-  { value: '20+', label: 'Trusted Insurance Partners' },
-  { value: '15000+', label: 'Insurance Sold' },
-  { value: '5+ Years', label: 'of Service Expertise' },
-];
+// Trust statistics come only from approved, evidenced backend claims; none → section hidden.
+const noStats: StatItem[] = [];
 
 type DisplayPackItem = {
   id: string;
@@ -67,6 +64,33 @@ const parsePrice = (value: string | number | null | undefined) => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
+/**
+ * Picks the bundle totals to display. `pricing` is computed on the same basis
+ * checkout charges (live bundle offer, else the bundle item prices), so it
+ * wins. `bundle.bundle_price` / `original_price` are legacy listing columns
+ * checkout doesn't use; they're only a fallback for backends without `pricing`.
+ */
+export function resolveBundleTotals(detail: Pick<BundleDetail, 'bundle' | 'pricing'>) {
+  const pricing = detail.pricing as (BundleDetail['pricing'] & { offer_price?: number | string | null }) | undefined;
+  const checkoutPrice = parsePrice(pricing?.offer_price) || parsePrice(pricing?.bundle_price);
+  const individualPrice = parsePrice(pricing?.total_price);
+  if (checkoutPrice) {
+    return {
+      bundlePrice: checkoutPrice,
+      originalPrice: individualPrice || checkoutPrice,
+      individualPrice: individualPrice || checkoutPrice,
+      savings: Math.max(0, parsePrice(pricing?.savings)),
+    };
+  }
+  const bundlePrice = parsePrice(detail.bundle.bundle_price);
+  return {
+    bundlePrice,
+    originalPrice: parsePrice(detail.bundle.original_price) || bundlePrice,
+    individualPrice: individualPrice || bundlePrice,
+    savings: parsePrice(pricing?.savings),
+  };
+}
+
 const toPositiveNumber = (value: unknown): number => {
   const parsed = Number(value ?? 0);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
@@ -85,7 +109,14 @@ const normalizeSelectionItem = (item: DisplayPackItem): NormalizedSelectionItem 
   };
 };
 
-const parseTrustStat = (raw: string): StatItem => {
+const parseTrustStat = (raw: unknown): StatItem | null => {
+  // Approved claims: { label, value }. Older payloads sent "20+ Partners" strings.
+  if (raw && typeof raw === 'object') {
+    const value = String((raw as { value?: unknown }).value ?? '').trim();
+    const label = String((raw as { label?: unknown }).label ?? '').trim();
+    return value || label ? { value, label } : null;
+  }
+  if (typeof raw !== 'string' || !raw.trim()) return null;
   const parts = String(raw || '').trim().split(/\s+/);
   if (parts.length <= 1) {
     return { value: raw || '-', label: '' };
@@ -101,6 +132,7 @@ const parseTrustStat = (raw: string): StatItem => {
 
 
 function PackScreen() {
+  const { t: translateUi } = useTranslation('common');
   const navigation = useNavigation<NavProp>();
   const servicesTheme = useServicesTheme();
   const route = useRoute<PackRouteProp>();
@@ -111,10 +143,10 @@ function PackScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [dynamicTitle, setDynamicTitle] = useState('New Home Set Up Pack');
   const [dynamicBannerUrl, setDynamicBannerUrl] = useState<string | null>(null);
-  const [dynamicStats, setDynamicStats] = useState<StatItem[]>(footerStats);
+  const [dynamicStats, setDynamicStats] = useState<StatItem[]>(noStats);
   const [bundleEnquiryFields, setBundleEnquiryFields] = useState<BundleEnquiryField[]>([]);
   const [safetyInfo, setSafetyInfo] = useState({
-    title: '100% Data Safety',
+    title: 'Your Data Privacy',
     text: 'Your personal info is protected and used only for your service request.',
   });
   const [bundleTotals, setBundleTotals] = useState({
@@ -165,7 +197,7 @@ function PackScreen() {
             variantId: Number(item.variant_id || 0),
             bundleItemId: Number(item.id || 0),
             title: item.title || item.service_name || 'Service',
-            desc: item.variant_name || item.service_name || i18n.t("services:r2.serviceDetails"),
+            desc: item.variant_name || item.service_name || 'Service details',
             oldPrice: individualPrice,
             price: bundlePrice,
             bundlePrice,
@@ -174,22 +206,19 @@ function PackScreen() {
           };
         });
 
-        const trustStats = Array.isArray(response.sections?.trust_stats)
-          ? response.sections.trust_stats.map((raw: string) => parseTrustStat(raw))
-          : footerStats;
+        const trustStats: StatItem[] = Array.isArray(response.sections?.trust_stats)
+          ? response.sections.trust_stats.map(parseTrustStat).filter((stat: StatItem | null): stat is StatItem => stat !== null)
+          : noStats;
         const enquiryFields = Array.isArray(response.enquiry_fields) ? response.enquiry_fields : [];
         const firstParagraph = Array.isArray(response.sections?.paragraphs)
           ? response.sections.paragraphs[0]
           : undefined;
-        const safetyTitle = String(firstParagraph?.title || '').trim() || '100% Data Safety';
+        const safetyTitle = String(firstParagraph?.title || '').trim() || 'Your Data Privacy';
         const safetyText = Array.isArray(firstParagraph?.content)
           ? String(firstParagraph?.content?.[0] || '').trim()
           : '';
 
-        const bundlePrice = parsePrice(response.bundle.bundle_price);
-        const originalPrice = parsePrice(response.bundle.original_price);
-        const individualPrice = parsePrice(response.pricing?.total_price);
-        const savings = parsePrice(response.pricing?.savings);
+        const resolvedTotals = resolveBundleTotals(response);
 
         if (isMounted) {
           setDynamicTitle(response.bundle.name || 'Bundle Services');
@@ -201,18 +230,13 @@ function PackScreen() {
               .filter((entry) => entry.serviceId > 0 && entry.variantId > 0)
               .map((entry) => entry.id)
           );
-          setDynamicStats(trustStats.length ? trustStats : footerStats);
+          setDynamicStats(trustStats);
           setBundleEnquiryFields(enquiryFields);
           setSafetyInfo({
             title: safetyTitle,
             text: safetyText || 'Your personal info is protected and used only for your service request.',
           });
-          setBundleTotals({
-            bundlePrice,
-            originalPrice: originalPrice || bundlePrice,
-            individualPrice: individualPrice || bundlePrice,
-            savings,
-          });
+          setBundleTotals(resolvedTotals);
         }
 
         return true;
@@ -262,7 +286,7 @@ function PackScreen() {
               .filter((entry) => entry.serviceId > 0 && entry.variantId > 0)
               .map((entry) => entry.id)
           );
-          setDynamicStats(footerStats);
+          setDynamicStats(noStats);
           setBundleTotals({
             bundlePrice: discounted,
             originalPrice: original,
@@ -358,39 +382,26 @@ function PackScreen() {
       const finalBundleId = Number(resolvedBundleId);
 
       if (!finalBundleId) {
-        Alert.alert(i18n.t("services:packScreen.error"), i18n.t("services:packScreen.bundleIdMissing"));
+        Alert.alert(translateUi('common:error'), 'Bundle ID missing');
         return;
       }
 
       if (addBundlePayload.selected_items.length === 0) {
-        Alert.alert(i18n.t("services:packScreen.selectItems"), i18n.t("services:packScreen.pleaseSelectAtLeastOne"));
+        Alert.alert('Select items', 'Please select at least one service');
         return;
       }
 
       const selected_items = addBundlePayload.selected_items.map(Number);
 
-      __DEV__ && console.log("🚀 FINAL PAYLOAD:", {
-        bundle_id: finalBundleId,
-        selected_items,
+      // Booking details for every selected bundle item come before Review & Pay.
+      navigation.navigate("BookingDetails", {
+        mode: "bundle",
+        bundleId: finalBundleId,
+        selectedItems: selected_items,
       });
-
-      const preview = await getBuyNowBundlePreview({
-        bundle_id: finalBundleId,
-        selected_items,
-      });
-
-      __DEV__ && console.log("📦 PREVIEW RESPONSE:", preview);
-
-      navigation.navigate("ServiceCheckoutScreen", {
-        mode: "buy_now", // ✅ IMPORTANT
-        previewData: preview,
-        bundle_id: finalBundleId,
-        selected_items,
-      });
-
     } catch (error: any) {
       console.error("❌ Buy Now Bundle Error:", error);
-      Alert.alert(i18n.t("services:packScreen.error"), error?.message || i18n.t("services:r2.failedToProceed"));
+      Alert.alert(translateUi('common:error'), error?.message || "Failed to proceed");
     }
   };
 
@@ -398,12 +409,12 @@ function PackScreen() {
     if (isAddingToCart) return;
 
     if (!resolvedBundleId || resolvedBundleId <= 0) {
-      Alert.alert(i18n.t("services:packScreen.unableToAddBundle"), i18n.t("services:packScreen.bundleIdIsMissingFor"));
+      Alert.alert('Unable to add bundle', 'Bundle ID is missing for this package.');
       return;
     }
 
     if (addBundlePayload.selected_items.length === 0) {
-      Alert.alert(i18n.t("services:packScreen.selectionRequired"), i18n.t("services:packScreen.pleaseSelectAtLeastOne2"));
+      Alert.alert('Selection required', 'Please select at least one service.');
       return;
     }
 
@@ -415,7 +426,7 @@ function PackScreen() {
       const response = await addBundleToCart(resolvedBundleId, addBundlePayload);
 
       if (!response?.success) {
-        throw new Error(response?.message || i18n.t("services:r2.failedToAddBundleToCart"));
+        throw new Error(response?.message || 'Failed to add bundle to cart');
       }
 
 
@@ -434,7 +445,7 @@ function PackScreen() {
         error?.message ||
         'Could not add bundle to cart.'
       );
-      Alert.alert(i18n.t("services:packScreen.addToCartFailed"), message);
+      Alert.alert('Add To Cart Failed', message);
     } finally {
       setIsAddingToCart(false);
     }

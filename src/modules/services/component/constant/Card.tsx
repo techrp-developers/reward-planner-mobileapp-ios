@@ -1,24 +1,21 @@
-import React, { memo, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import React, { memo, useMemo, useState } from 'react';
+import { View, Text, StyleSheet, Image } from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
-import { Svg, Polygon } from 'react-native-svg';
 import { useNavigation, NavigationProp } from '@react-navigation/native';
 import { HomeStackParamList } from '../../navigation/type';
 import { useServicesTheme } from '../../utils/useServicesTheme';
-import { isFestivePeriod } from '../../../../utils/festiveTheme';
+import { EarnCoinsRow, RpPriceTag } from '../common/ServicePriceDisplay';
+import ServiceCardPressable from '../common/ServiceCardPressable';
+import { useCategoryTheme } from '../../theme/serviceTheme';
 const fallbackImage = require('../../assete/gov_documet/aadhar card.png');
 
-function TricolorCornerRibbon({ size }: { size: number }) {
-  const s = size;
-  return (
-    <Svg width={s} height={s} style={{ position: 'absolute', top: 0, right: 0, zIndex: 2 }} pointerEvents="none">
-      <Polygon points={`${s},0 0,0 ${s},${s}`} fill="#138808" />
-      <Polygon points={`${s},0 ${Math.round(s * 0.65)},0 ${s},${Math.round(s * 0.65)}`} fill="#FFFFFF" />
-      <Polygon points={`${s},0 ${Math.round(s * 0.33)},0 ${s},${Math.round(s * 0.33)}`} fill="#FF9933" />
-    </Svg>
-  );
-}
+const DEFAULT_CARD_WIDTH = 172;
+
+const formatCardPrice = (value: string) => {
+  const trimmedValue = value.trim();
+  const amount = trimmedValue.replace(/^(?:₹\s*)+/, '');
+  return /^\d/.test(amount) ? `₹${amount}` : trimmedValue;
+};
 
 type Props = {
   title: string;
@@ -30,9 +27,14 @@ type Props = {
   offerPrice?: string;
   coins?: string;
   discount?: string;
+  /** RP Price ("₹250"), only while the backend allows redemption for this service. */
+  rpPrice?: string | null;
+  /** Coins that RP Price uses, from customer_pricing (shown as "with N RP Coins"). */
+  rpCoins?: number;
+  /** RP Coins earned on completion, only while the backend enables earning. */
+  earnCoins?: number;
+  cardWidth?: number;
   onPress?: () => void;
-  width?: number;
-  compact?: boolean;
 };
 
 function Card({
@@ -45,33 +47,39 @@ function Card({
   offerPrice,
   coins,
   discount,
+  rpPrice,
+  rpCoins,
+  earnCoins,
+  cardWidth = DEFAULT_CARD_WIDTH,
   onPress,
-  width,
-  compact = false,
 }: Props) {
   const navigation = useNavigation<NavigationProp<HomeStackParamList>>();
   const servicesTheme = useServicesTheme();
-  const isFestive = isFestivePeriod();
+  const theme = useCategoryTheme();
   const [imgError, setImgError] = useState(false);
   const parsedRating = Number(rating);
   const hasRating = rating !== undefined && rating !== null && Number.isFinite(parsedRating);
+  const displayPrice = formatCardPrice(offerPrice || price);
+  const displayOldPrice = oldPrice ? formatCardPrice(oldPrice) : '';
+  // 'Get Quote' / 'Enquire Now' are labels, not amounts.
+  const isQuote = !displayPrice.startsWith('₹');
 
-  const resolvedImageSource = (() => {
-    if (imgError || !image) return fallbackImage;
-
-    if (typeof image === 'string') {
-      if (image.startsWith('http://') || image.startsWith('https://')) {
-        return { uri: image };
-      }
-      return image;
-    }
-
-    return image;
-  })();
+  // Same proportional formulas as ServiceGridCard so both card designs stay
+  // visually consistent across the app instead of drifting on fixed pixels.
+  const calculations = useMemo(() => ({
+    imageDynamicSize: Math.round(Math.min(cardWidth * 0.48, 60)),
+    borderRadius: 12,
+    imageWrapHeight: Math.round(Math.min(Math.max(cardWidth * 0.52, 50), 78)),
+    fontSizeLabel: Math.max(11, Math.round(cardWidth * 0.07)),
+    fontSizeReview: Math.max(9, Math.round(cardWidth * 0.066)),
+    fontSizePrice: Math.max(15, Math.round(cardWidth * 0.1)),
+    fontSizeOriginal: Math.max(9, Math.round(cardWidth * 0.065)),
+    fontSizeDiscount: Math.max(9, Math.round(cardWidth * 0.07)),
+  }), [cardWidth]);
 
   const handlePress = () => {
     if (onPress) {
-      onPress();
+      onPress(); // parent navigation
     } else {
       navigation.navigate('PackEnquiryForm', {
         title,
@@ -83,315 +91,197 @@ function Card({
   };
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.88}
+    <ServiceCardPressable
       onPress={handlePress}
-      style={compact ? styles.touchableCompact : styles.touchable}
+      style={[
+        styles.card,
+        {
+          width: cardWidth,
+          borderRadius: 16,
+          backgroundColor: servicesTheme.isDark ? servicesTheme.appTheme.card : '#FFFFFF',
+          borderColor: servicesTheme.isDark ? servicesTheme.appTheme.border : theme.border,
+        },
+      ]}
     >
+      {/* IMAGE */}
       <View
         style={[
-          styles.card,
-          compact && styles.cardCompact,
+          styles.imageWrap,
           {
-            backgroundColor: servicesTheme.colors.surface,
-            shadowColor: servicesTheme.colors.shadow,
+            height: calculations.imageWrapHeight,
+            borderRadius: calculations.borderRadius,
+            backgroundColor: theme.iconBg,
           },
-          !compact && width ? { width } : undefined,
         ]}
       >
-        {/* IMAGE */}
-        <View
-          style={[
-            styles.imageBox,
-            compact && styles.imageBoxCompact,
-            { backgroundColor: servicesTheme.colors.surfaceAlt },
-          ]}
-        >
-          {isFestive && <TricolorCornerRibbon size={compact ? 24 : 34} />}
-          {discount ? (
-            <View style={compact ? styles.discountBadgeCompact : styles.discountBadge}>
-              <Text style={compact ? styles.discountTextCompact : styles.discountText}>
-                {discount} OFF
+        {discount ? (
+          <View style={styles.discountBadgeWrap}>
+            <View style={styles.discountBadge}>
+              <Text style={[styles.discountArrow, { fontSize: calculations.fontSizeDiscount }]}>
+                {'\u2193'}
+              </Text>
+              <Text
+                style={[styles.discountText, { fontSize: calculations.fontSizeDiscount }]}
+                numberOfLines={1}
+              >
+                {discount}
               </Text>
             </View>
-          ) : null}
-          <Image
-            source={resolvedImageSource}
-            style={compact ? styles.cardImageCompact : styles.cardImage}
-            resizeMode="contain"
-            onLoad={() => {
-              if (__DEV__) {
-                console.log('[SERVICE CARD IMAGE LOAD]', image);
-              }
-            }}
-            onError={(event) => {
-              if (__DEV__) {
-                console.log('[SERVICE CARD IMAGE ERROR]', {
-                  image,
-                  source: resolvedImageSource,
-                  nativeEvent: event?.nativeEvent,
-                });
-              }
-              setImgError(true);
-            }}
-          />
-        </View>
+          </View>
+        ) : null}
+        <Image
+          source={imgError || !image ? fallbackImage : image}
+          style={[
+            styles.cardImage,
+            { width: calculations.imageDynamicSize, height: calculations.imageDynamicSize },
+          ]}
+          resizeMode="contain"
+          onError={() => setImgError(true)}
+        />
+      </View>
 
-        <View style={compact ? styles.infoContainerCompact : styles.infoContainer}>
-          <Text
-            style={[
-              compact ? styles.titleCompact : styles.title,
-              { color: servicesTheme.colors.textStrong },
-            ]}
-            numberOfLines={compact ? 2 : 1}
-            ellipsizeMode="tail"
-          >
-            {title}
-          </Text>
+      <View style={styles.details}>
+        <Text
+          style={[
+            styles.title,
+            { fontSize: calculations.fontSizeLabel, color: servicesTheme.appTheme.text },
+          ]}
+          numberOfLines={2}
+          ellipsizeMode="tail"
+        >
+          {title}
+        </Text>
 
-          {/* PRICE */}
-          <View style={[styles.priceRow, compact && styles.priceRowCompact]}>
+        {(hasRating || !!users) && (
+          <View style={styles.ratingRow}>
+            {hasRating && <MaterialIcons name="star" size={11} color="#FFC514" />}
             <Text
               style={[
-                compact ? styles.priceCompact : styles.price,
-                { color: servicesTheme.colors.success },
+                styles.ratingText,
+                { fontSize: calculations.fontSizeReview, color: servicesTheme.appTheme.secondaryText },
               ]}
+              numberOfLines={1}
             >
-              {price}
+              {hasRating ? `${parsedRating.toFixed(1)}` : ''}
+              {!!users ? `(${users})` : ''}
             </Text>
-            {!!oldPrice && (
-              <Text
-                style={[
-                  compact ? styles.oldPriceCompact : styles.oldPrice,
-                  { color: servicesTheme.colors.subtle },
-                ]}
-              >
-                {oldPrice}
-              </Text>
-            )}
           </View>
+        )}
 
-          {/* RATING — hidden in compact */}
-          {!compact && (hasRating || !!users) && (
-            <View style={styles.ratingRow}>
-              {hasRating && (
-                <>
-                  <MaterialIcons name="star" size={14} color="#F59E0B" />
-                  <Text style={[styles.ratingText, { color: servicesTheme.isDark ? '#FBBF24' : '#92400E' }]}>
-                    {parsedRating.toFixed(1)}
-                  </Text>
-                </>
-              )}
-              {!!users && (
-                <Text style={[styles.users, { color: servicesTheme.colors.muted }]}>
-                  ({users})
-                </Text>
-              )}
-            </View>
-          )}
-
-          {/* CTA — hidden in compact (whole card is tappable) */}
-          {!compact && (
-            <View style={styles.ctaWrap}>
-              <LinearGradient
-                colors={servicesTheme.gradients.primary}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.cta}
-              >
-                <Text style={styles.ctaText}>{offerPrice || price}</Text>
-              </LinearGradient>
-            </View>
+        <View style={styles.priceRow}>
+          <Text
+            style={[
+              styles.price,
+              { fontSize: calculations.fontSizePrice, color: servicesTheme.isDark ? servicesTheme.appTheme.text : '#171B27' },
+            ]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {/* Service Price: the backend payable before coins, so no "RP" prefix. */}
+            {displayPrice}
+          </Text>
+          {displayOldPrice.length > 0 && !isQuote && (
+            <Text
+              style={[
+                styles.oldPrice,
+                { fontSize: calculations.fontSizeOriginal, color: servicesTheme.appTheme.secondaryText },
+              ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              {displayOldPrice}
+            </Text>
           )}
         </View>
+        {rpPrice && !isQuote ? <RpPriceTag rp={{ amount: rpPrice, coins: rpCoins }} /> : null}
+        {earnCoins && earnCoins > 0 && !isQuote ? <EarnCoinsRow coins={earnCoins} /> : null}
       </View>
-    </TouchableOpacity>
+    </ServiceCardPressable>
   );
 }
 
+// ✅ Prevent unnecessary re-renders
 export default memo(Card);
 
 const styles = StyleSheet.create({
-  // ─── Default (horizontal scroll) styles ───────────────────────
-  touchable: {
-    marginRight: 14,
-  },
-  touchableCompact: {
-    width: '100%',
-    marginRight: 0,
-  },
   card: {
-    width: 172,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 8,
-    shadowColor: '#1F2937',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 3,
+    padding: 6,
+    borderWidth: 1,
+    marginRight: 10,
+    justifyContent: 'space-between',
   },
-  imageBox: {
-    backgroundColor: '#F4F5FA',
-    borderRadius: 14,
-    height: 110,
-    alignItems: 'center',
-    justifyContent: 'center',
+  imageWrap: {
+    width: '100%',
     overflow: 'hidden',
     position: 'relative',
-  },
-  discountBadge: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    backgroundColor: '#EF4444',
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    zIndex: 10,
-    shadowColor: '#EF4444',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 3,
-    elevation: 2,
-  },
-  discountText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '700',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   cardImage: {
-    width: '80%',
-    height: '80%',
+    alignSelf: 'center',
   },
-  infoContainer: {
-    paddingTop: 8,
+  discountBadgeWrap: {
+    position: 'absolute',
+    top: 6,
+    left: 6,
+    zIndex: 10,
   },
-  title: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#1A1C1E',
-    letterSpacing: -0.2,
-    lineHeight: 17,
-    marginBottom: 2,
-  },
-  priceRow: {
+  discountBadge: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: '#E7F7EE',
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 4,
+  },
+  discountArrow: {
+    color: '#16794A',
+    fontWeight: '900',
+    marginRight: 1,
+  },
+  discountText: {
+    color: '#16794A',
+    fontWeight: '700',
+  },
+  details: {
+    flex: 1,
     marginTop: 5,
   },
-  price: {
-    color: '#10B981',
-    fontSize: 16,
-    fontWeight: '800',
-    marginRight: 8,
-  },
-  oldPrice: {
-    fontSize: 13,
-    color: '#9CA3AF',
-    textDecorationLine: 'line-through',
+  title: {
     flexShrink: 1,
+    minHeight: 32,
+    fontWeight: '700',
+    lineHeight: 16,
   },
   ratingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 6,
-    marginBottom: 10,
+    minHeight: 18,
+    marginTop: 3,
   },
   ratingText: {
-    fontSize: 12,
-    color: '#92400E',
+    marginLeft: 3,
     fontWeight: '700',
-    marginLeft: 2,
   },
-  users: {
-    fontSize: 12,
-    color: '#6B7280',
-    marginLeft: 4,
-  },
-  ctaWrap: {
-    borderRadius: 12,
-    backgroundColor: '#5B47A3',
-    shadowColor: '#5B47A3',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  cta: {
+  priceRow: {
     flexDirection: 'row',
-    borderRadius: 12,
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaText: {
-    color: '#fff',
-    fontWeight: '700',
-    fontSize: 14,
-    paddingVertical: 10,
-  },
-
-  // ─── Compact (2×2 grid) overrides ─────────────────────────────
-  cardCompact: {
-    width: '100%',
-    minHeight: 120,
-    borderRadius: 14,
-    padding: 7,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  imageBoxCompact: {
-    height: 62,
-    borderRadius: 10,
-  },
-  discountBadgeCompact: {
-    position: 'absolute',
-    top: 5,
-    right: 5,
-    backgroundColor: '#EF4444',
-    borderRadius: 5,
-    paddingHorizontal: 4,
-    paddingVertical: 2,
-    zIndex: 10,
-  },
-  discountTextCompact: {
-    color: '#FFFFFF',
-    fontSize: 8.5,
-    fontWeight: '700',
-  },
-  cardImageCompact: {
-    width: '72%',
-    height: '72%',
-  },
-  infoContainerCompact: {
-    paddingTop: 5,
-  },
-  titleCompact: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#1A1C1E',
-    letterSpacing: -0.1,
-    lineHeight: 15,
-    minWidth: 0,
-    flexShrink: 1,
-    marginBottom: 2,
-  },
-  priceRowCompact: {
-    marginTop: 2,
     flexWrap: 'wrap',
+    width: '100%',
+    marginTop: 4,
+    columnGap: 6,
+    rowGap: 3,
   },
-  priceCompact: {
-    color: '#10B981',
-    fontSize: 13,
-    fontWeight: '800',
-    marginRight: 4,
-  },
-  oldPriceCompact: {
-    fontSize: 11,
-    color: '#9CA3AF',
-    textDecorationLine: 'line-through',
+  price: {
     flexShrink: 1,
+    fontWeight: '800',
+  },
+  rpPrefix: {
+    fontWeight: '800',
+  },
+  oldPrice: {
+    flexShrink: 1,
+    fontWeight: '700',
+    textDecorationLine: 'line-through',
   },
 });

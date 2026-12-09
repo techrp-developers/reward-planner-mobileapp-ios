@@ -1,5 +1,4 @@
 import React, { useRef, useState } from 'react';
-import { useServicesTheme } from '../../utils/useServicesTheme';
 import {
   View,
   Text,
@@ -11,7 +10,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
-import { useTranslation } from "react-i18next";
+import { useServicesTheme } from '../../utils/useServicesTheme';
 
 const PRIMARY = '#3545A3';
 const PRIMARY_DARK = '#080B26';
@@ -52,7 +51,7 @@ function fmtRange(v: number, prefix: string, suffix: string): string {
 
 const BTN_SHADOW = Platform.select({
   ios: {
-    shadowColor: '#5B47A3',
+    shadowColor: '#080B26',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.28,
     shadowRadius: 8,
@@ -66,21 +65,18 @@ interface GradientButtonProps {
   onPress: () => void;
   style?: ViewStyle;
 }
-export const GradientButton: React.FC<GradientButtonProps> = ({ label, onPress, style }) => {
-  const { isDark } = useServicesTheme();
-  return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.85} style={[styles.gradientBtn, BTN_SHADOW, style]}>
-      <LinearGradient
-        colors={isDark ? ['#4F63C4', '#1A2560'] : [PRIMARY, PRIMARY_DARK]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 0 }}
-        style={styles.gradientBtnInner}
-      >
-        <Text style={styles.gradientBtnText}>{label}</Text>
-      </LinearGradient>
-    </TouchableOpacity>
-  );
-};
+export const GradientButton: React.FC<GradientButtonProps> = ({ label, onPress, style }) => (
+  <TouchableOpacity onPress={onPress} activeOpacity={0.85} style={[styles.gradientBtn, BTN_SHADOW, style]}>
+    <LinearGradient
+      colors={[PRIMARY, PRIMARY_DARK]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 0 }}
+      style={styles.gradientBtnInner}
+    >
+      <Text style={styles.gradientBtnText}>{label}</Text>
+    </LinearGradient>
+  </TouchableOpacity>
+);
 
 // ─── Input Field ──────────────────────────────────────────────────
 interface InputFieldProps {
@@ -94,23 +90,27 @@ interface InputFieldProps {
 }
 export const InputField: React.FC<InputFieldProps> = ({
   label, value, onChangeText, prefix, suffix, keyboardType = 'numeric', placeholder = '0',
-}) => (
+}) => {
+  const servicesTheme = useServicesTheme();
+
+  return (
   <View style={styles.inputContainer}>
-    <Text style={styles.inputLabel}>{label}</Text>
-    <View style={styles.inputRow}>
-      {prefix ? <Text style={styles.inputAddon}>{prefix}</Text> : null}
+    <Text style={[styles.inputLabel, { color: servicesTheme.colors.muted }]}>{label}</Text>
+    <View style={[styles.inputRow, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border }]}>
+      {prefix ? <Text style={[styles.inputAddon, { color: servicesTheme.colors.primary }]}>{prefix}</Text> : null}
       <TextInput
-        style={styles.input}
+        style={[styles.input, { color: servicesTheme.colors.text }]}
         value={value}
         onChangeText={onChangeText}
         keyboardType={keyboardType}
         placeholder={placeholder}
-        placeholderTextColor={TEXT_MUTED}
+        placeholderTextColor={servicesTheme.colors.subtle}
       />
-      {suffix ? <Text style={styles.inputAddon}>{suffix}</Text> : null}
+      {suffix ? <Text style={[styles.inputAddon, { color: servicesTheme.colors.primary }]}>{suffix}</Text> : null}
     </View>
   </View>
-);
+  );
+};
 
 // ─── Premium Draggable Slider Row ─────────────────────────────────
 interface SliderRowProps {
@@ -126,7 +126,7 @@ interface SliderRowProps {
 export const SliderRow: React.FC<SliderRowProps> = ({
   label, value, min, max, step, onChange, prefix = '', suffix = '',
 }) => {
-  const { isDark } = useServicesTheme();
+  const servicesTheme = useServicesTheme();
   const trackWidthRef = useRef(0);
   const startPxRef = useRef(0);
   // always-fresh ref so PanResponder closure sees current value
@@ -171,7 +171,7 @@ export const SliderRow: React.FC<SliderRowProps> = ({
     <View style={styles.sliderContainer}>
       {/* Label + current value pill */}
       <View style={styles.sliderHeader}>
-        <Text style={[styles.sliderLabel, isDark && { color: 'rgba(255,255,255,0.6)' }]}>{label}</Text>
+        <Text style={[styles.sliderLabel, { color: servicesTheme.colors.muted }]}>{label}</Text>
         <LinearGradient
           colors={[PRIMARY, PRIMARY_DARK]}
           start={{ x: 0, y: 0 }}
@@ -190,7 +190,7 @@ export const SliderRow: React.FC<SliderRowProps> = ({
         }}
       >
         {/* Background track */}
-        <View style={[styles.trackBg, isDark && { backgroundColor: 'rgba(255,255,255,0.08)' }]} />
+        <View style={[styles.trackBg, { backgroundColor: servicesTheme.colors.divider }]} />
 
         {/* Gradient fill */}
         <LinearGradient
@@ -212,17 +212,17 @@ export const SliderRow: React.FC<SliderRowProps> = ({
               </Text>
             </View>
           )}
-          <View style={[styles.thumb, isDark && { backgroundColor: '#1C1C26', borderColor: PRIMARY }, dragging && styles.thumbActive]} />
+          <View style={[styles.thumb, dragging && styles.thumbActive]} />
         </View>
       </View>
 
       {/* Min · step controls · Max */}
       <View style={styles.sliderFooter}>
-        <Text style={[styles.rangeText, isDark && { color: 'rgba(255,255,255,0.4)' }]}>{fmtRange(min, prefix, suffix)}</Text>
+        <Text style={[styles.rangeText, { color: servicesTheme.colors.subtle }]}>{fmtRange(min, prefix, suffix)}</Text>
         <View style={styles.stepRow}>
           <TouchableOpacity
             onPress={handleMinus}
-            style={[styles.stepBtn, isDark && { backgroundColor: '#2A2A35', borderColor: 'rgba(255,255,255,0.12)' }]}
+            style={[styles.stepBtn, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border }]}
             activeOpacity={0.7}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
@@ -230,14 +230,14 @@ export const SliderRow: React.FC<SliderRowProps> = ({
           </TouchableOpacity>
           <TouchableOpacity
             onPress={handlePlus}
-            style={[styles.stepBtn, isDark && { backgroundColor: '#2A2A35', borderColor: 'rgba(255,255,255,0.12)' }]}
+            style={[styles.stepBtn, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border }]}
             activeOpacity={0.7}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             <Text style={styles.stepBtnText}>+</Text>
           </TouchableOpacity>
         </View>
-        <Text style={[styles.rangeText, isDark && { color: 'rgba(255,255,255,0.4)' }]}>{fmtRange(max, prefix, suffix)}</Text>
+        <Text style={[styles.rangeText, { color: servicesTheme.colors.subtle }]}>{fmtRange(max, prefix, suffix)}</Text>
       </View>
     </View>
   );
@@ -253,38 +253,39 @@ interface ResultCardProps {
   items: ResultItem[];
 }
 export const ResultCard: React.FC<ResultCardProps> = ({ items }) => {
-  const { isDark } = useServicesTheme();
+  const servicesTheme = useServicesTheme();
+
   return (
-    <View style={[styles.resultCard, isDark && { backgroundColor: '#1C1C26', borderColor: 'rgba(255,255,255,0.08)' }]}>
-      {items.map((item, i) =>
-        item.highlight ? (
-          <LinearGradient
-            key={i}
-            colors={isDark ? ['rgba(53,69,163,0.25)', 'rgba(8,11,38,0.18)'] : ['rgba(134,101,255,0.10)', 'rgba(91,71,163,0.06)']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.resultRow}
-          >
-            <Text style={[styles.resultLabel, isDark && { color: 'rgba(255,255,255,0.55)' }]}>{item.label}</Text>
-            <Text style={[styles.resultValue, styles.resultValueHighlight, isDark && { color: '#818CF8' }]}>
-              {item.value}
-            </Text>
-          </LinearGradient>
-        ) : (
-          <View
-            key={i}
-            style={[
-              styles.resultRow,
-              i < items.length - 1 && styles.resultRowBorder,
-              i < items.length - 1 && isDark && { borderBottomColor: 'rgba(255,255,255,0.07)' },
-            ]}
-          >
-            <Text style={[styles.resultLabel, isDark && { color: 'rgba(255,255,255,0.55)' }]}>{item.label}</Text>
-            <Text style={[styles.resultValue, isDark && { color: '#F9FAFB' }]}>{item.value}</Text>
-          </View>
-        ),
-      )}
-    </View>
+  <View style={[styles.resultCard, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border }]}>
+    {items.map((item, i) =>
+      item.highlight ? (
+        <LinearGradient
+          key={i}
+          colors={servicesTheme.isDark ? ['#18112A', '#111113'] : ['rgba(134,101,255,0.10)', 'rgba(91,71,163,0.06)']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.resultRow}
+        >
+          <Text style={[styles.resultLabel, { color: servicesTheme.colors.muted }]}>{item.label}</Text>
+          <Text style={[styles.resultValue, styles.resultValueHighlight]}>
+            {item.value}
+          </Text>
+        </LinearGradient>
+      ) : (
+        <View
+          key={i}
+          style={[
+            styles.resultRow,
+            i < items.length - 1 && styles.resultRowBorder,
+            i < items.length - 1 && { borderBottomColor: servicesTheme.colors.divider },
+          ]}
+        >
+          <Text style={[styles.resultLabel, { color: servicesTheme.colors.muted }]}>{item.label}</Text>
+          <Text style={[styles.resultValue, { color: servicesTheme.colors.textStrong }]}>{item.value}</Text>
+        </View>
+      ),
+    )}
+  </View>
   );
 };
 
@@ -294,18 +295,19 @@ interface SectionHeaderProps {
   subtitle?: string;
 }
 export const SectionHeader: React.FC<SectionHeaderProps> = ({ title, subtitle }) => {
-  const { isDark } = useServicesTheme();
+  const servicesTheme = useServicesTheme();
+
   return (
-    <View style={styles.sectionHeader}>
-      <LinearGradient
-        colors={[PRIMARY, PRIMARY_DARK]}
-        style={styles.sectionAccent}
-      />
-      <View style={styles.sectionTextWrap}>
-        <Text style={[styles.sectionTitle, isDark && { color: '#F9FAFB' }]}>{title}</Text>
-        {subtitle ? <Text style={[styles.sectionSubtitle, isDark && { color: 'rgba(255,255,255,0.5)' }]}>{subtitle}</Text> : null}
-      </View>
+  <View style={styles.sectionHeader}>
+    <LinearGradient
+      colors={[PRIMARY, PRIMARY_DARK]}
+      style={styles.sectionAccent}
+    />
+    <View style={styles.sectionTextWrap}>
+      <Text style={[styles.sectionTitle, { color: servicesTheme.colors.textStrong }]}>{title}</Text>
+      {subtitle ? <Text style={[styles.sectionSubtitle, { color: servicesTheme.colors.muted }]}>{subtitle}</Text> : null}
     </View>
+  </View>
   );
 };
 
@@ -320,16 +322,16 @@ export const DonutSummary: React.FC<DonutProps> = ({
   returns,
   size = 120,
 }) => {
-  const { t: tx } = useTranslation();
+  const servicesTheme = useServicesTheme();
   const total = invested + returns;
   const returnsPct = total > 0 ? ((returns / total) * 100).toFixed(0) : '50';
 
   return (
     <View style={[styles.donutContainer, { width: size, height: size }]}>
       <View style={styles.donutOuter}>
-        <View style={styles.donutInner}>
+        <View style={[styles.donutInner, { backgroundColor: servicesTheme.colors.surface }]}>
           <Text style={styles.donutPct}>{returnsPct}%</Text>
-          <Text style={styles.donutLabel}>{tx("services:uIComponents.returns")}</Text>
+          <Text style={styles.donutLabel}>Returns</Text>
         </View>
       </View>
     </View>
@@ -394,7 +396,8 @@ const styles = StyleSheet.create({
   },
   valuePill: {
     borderRadius: 999,
-
+    paddingHorizontal: 13,
+    paddingVertical: 6,
     ...Platform.select({
       ios: {
         shadowColor: PRIMARY_DARK,
@@ -410,8 +413,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#fff',
     letterSpacing: 0.3,
-    paddingHorizontal: 13,
-    paddingVertical: 6,
   },
 
   // Track
@@ -517,7 +518,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...Platform.select({
       ios: {
-        shadowColor: '#4C2F91',
+        shadowColor: '#080B26',
         shadowOffset: { width: 0, height: 8 },
         shadowOpacity: 0.06,
         shadowRadius: 14,
@@ -529,14 +530,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-
-  },
-  resultRowBorder: { borderBottomWidth: 1, borderBottomColor: BORDER_LIGHT },
-  resultLabel: {
-    fontSize: 13, color: TEXT_SECONDARY, fontWeight: '500', paddingVertical: 14,
+    paddingVertical: 14,
     paddingHorizontal: 14,
   },
-  resultValue: { fontSize: 15, color: TEXT_DARK, fontWeight: '700', paddingRight: 14, paddingVertical: 14 },
+  resultRowBorder: { borderBottomWidth: 1, borderBottomColor: BORDER_LIGHT },
+  resultLabel: { fontSize: 13, color: TEXT_SECONDARY, fontWeight: '500' },
+  resultValue: { fontSize: 15, color: TEXT_DARK, fontWeight: '700' },
   resultValueHighlight: { fontSize: 17, color: PRIMARY, fontWeight: '800' },
 
   // ── Section Header

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useState } from "react";
 import { View, StatusBar, TouchableOpacity, Text, StyleSheet, Alert, ActivityIndicator } from "react-native";
 import MaterialIcons from "react-native-vector-icons/MaterialIcons";
@@ -11,8 +12,6 @@ import QuotesResult from "./QuotesResult";
 import Step1PA from "./Step1PA";
 import { startInsurance, saveStep, mapMembersConfig } from "../../api/InsuranceApi";
 import { useServicesTheme } from "../../utils/useServicesTheme";
-import { useTranslation } from "react-i18next";
-import i18n from "../../../../i18n";
 
 export type FormData = {
   gender: string;
@@ -46,7 +45,7 @@ export type QuoteData = {
 const steps = ["Select Self", "Basic Details", "Additional Details"];
 
 export default function PersonalAccident() {
-  const { t: tx } = useTranslation();
+  const { t: translateUi } = useTranslation('common');
   const navigation = useNavigation();
   const { success, info } = useAlert();
   const servicesTheme = useServicesTheme();
@@ -95,7 +94,7 @@ export default function PersonalAccident() {
       if (step === 1) {
         const enquiryId = formData.details?.enquiryId;
         if (!enquiryId) {
-          Alert.alert(i18n.t("services:pA.error"), i18n.t("services:pA.sessionExpiredPleaseGoBack"));
+          Alert.alert(translateUi('common:error'), translateUi('common:sessionStepOne'));
           return;
         }
         // Basic details will be submitted from Step3PA via saveStep(3, "basic", ...)
@@ -103,8 +102,8 @@ export default function PersonalAccident() {
       }
     } catch (e: any) {
       Alert.alert(
-        "Error",
-        e?.response?.data?.message || e?.message || tx("services:insurance.proceedFailed"),
+        translateUi('common:error'),
+        e?.response?.data?.message || e?.message || "Failed to proceed. Please try again.",
       );
     } finally {
       setStepLoading(false);
@@ -133,7 +132,7 @@ export default function PersonalAccident() {
       ? results.filter((q: any) => q.success).length
       : results.plans?.filter((q: any) => q.success).length || 0;
 
-    success(tx("services:insurance.paQuotesFetched"), tx("services:insurance.foundPlans", { count: successCount }));
+    success("PA Quotes Fetched!", `Found ${successCount} customized plans for you`);
   };
 
   const handleBackToForm = () => {
@@ -169,9 +168,9 @@ export default function PersonalAccident() {
           <MaterialIcons name="arrow-back" size={24} color={servicesTheme.colors.text} />
         </TouchableOpacity>
         <View style={styles.headerText}>
-          <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]}>{tx("services:pA.personalAccidentInsurance")}</Text>
+          <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]}>Personal Accident Insurance</Text>
           <Text style={[styles.headerSubtitle, { color: servicesTheme.colors.muted }]}>
-            {tx("services:pA.protectYourIncomeFromAccidental")}
+            Protect your income from accidental risk
           </Text>
         </View>
       </View>

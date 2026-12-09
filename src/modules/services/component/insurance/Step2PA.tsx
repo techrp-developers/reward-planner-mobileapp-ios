@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Alert,
@@ -25,8 +26,6 @@ import {
   isAuthenticated,
 } from "../../../common/auth/api/AuthAPI";
 import { useServicesTheme } from "../../utils/useServicesTheme";
-import { useTranslation } from "react-i18next";
-import i18n from "../../../../i18n";
 
 type FormData = {
   gender: string;
@@ -103,8 +102,7 @@ function formatDobInput(raw: string) {
 }
 
 export default function Step2PA({ data, setData, onNext, onBack }: Props) {
-  const { t: tx } = useTranslation();
-  const insets = useSafeAreaInsets();  const servicesTheme = useServicesTheme();  const [citySearchTerm, setCitySearchTerm] = useState("");
+  const { t: translateUi } = useTranslation('common');  const insets = useSafeAreaInsets();  const servicesTheme = useServicesTheme();  const [citySearchTerm, setCitySearchTerm] = useState("");
   const [filteredCities, setFilteredCities] = useState<string[]>(CITIES);
   const [isCityDropdownOpen, setIsCityDropdownOpen] = useState(false);
   const [checking, setChecking] = useState(true);
@@ -124,8 +122,8 @@ export default function Step2PA({ data, setData, onNext, onBack }: Props) {
     const checkAuthAndLoadUser = async () => {
       try {
         if (!isAuthenticated()) {
-          Alert.alert(i18n.t("services:step2PA.loginRequired"), i18n.t("services:step2PA.pleaseLogInToGet"), [
-            { text: i18n.t("services:step2PA.ok"), onPress: () => onBack() },
+          Alert.alert(translateUi('common:loginRequired'), translateUi('common:loginForQuotes'), [
+            { text: translateUi('common:ok'), onPress: () => onBack() },
           ]);
           setChecking(false);
           return;
@@ -230,7 +228,7 @@ export default function Step2PA({ data, setData, onNext, onBack }: Props) {
   const handleContinue = () => {
     if (!isFormValid) {
       Alert.alert(
-        "Validation",
+        translateUi('common:validation'),
         "Please complete all personal details to continue"
       );
       return;
@@ -243,7 +241,7 @@ export default function Step2PA({ data, setData, onNext, onBack }: Props) {
       <SafeAreaView style={[styles.safeArea, { backgroundColor: servicesTheme.colors.background }]}>
         <View style={styles.centerContainer}>
           <MaterialIcons name="lock-outline" size={50} color={servicesTheme.colors.primary} />
-          <Text style={[styles.loadingText, { color: servicesTheme.colors.primary }]}>{tx("services:step2PA.verifyingAuthentication")}</Text>
+          <Text style={[styles.loadingText, { color: servicesTheme.colors.primary }]}>{translateUi('common:verifyingAuth')}</Text>
         </View>
       </SafeAreaView>
     );
@@ -275,20 +273,20 @@ export default function Step2PA({ data, setData, onNext, onBack }: Props) {
         extraScrollHeight={Platform.OS === "ios" ? 16 : 120}
       >
         <View style={styles.header}>
-          <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]}>{tx("services:step2PA.personalDetails")}</Text>
+          <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]}>{translateUi('common:personalDetails')}</Text>
           <Text style={[styles.headerSubtitle, { color: servicesTheme.colors.muted }]}>
-            {tx("services:step2PA.thisInformationHelpsUsPersonalize")}
+            {translateUi('common:personalizeQuotes')}
           </Text>
         </View>
 
         <View style={styles.formContainer}>
             <View style={styles.row}>
               <View style={styles.flex1}>
-                <Text style={[styles.label, { color: servicesTheme.colors.text }]}>{tx("services:step2PA.firstName")}</Text>
+                <Text style={[styles.label, { color: servicesTheme.colors.text }]}>First Name *</Text>
                 <View style={[styles.inputBox, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border, shadowColor: servicesTheme.colors.shadow }]}>
                   <TextInput
                     style={[styles.textInput, { color: servicesTheme.colors.text }]}
-                    placeholder={tx("services:step2PA.enterFirstName")}
+                    placeholder="Enter first name"
                     placeholderTextColor={servicesTheme.colors.subtle}
                     value={data.details.firstName}
                     onChangeText={(v) => handleInputChange("firstName", v)}
@@ -299,11 +297,11 @@ export default function Step2PA({ data, setData, onNext, onBack }: Props) {
               <View style={styles.spacer} />
 
               <View style={styles.flex1}>
-                <Text style={[styles.label, { color: servicesTheme.colors.text }]}>{tx("services:step2PA.lastName")}</Text>
+                <Text style={[styles.label, { color: servicesTheme.colors.text }]}>Last Name *</Text>
                 <View style={[styles.inputBox, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border, shadowColor: servicesTheme.colors.shadow }]}>
                   <TextInput
                     style={[styles.textInput, { color: servicesTheme.colors.text }]}
-                    placeholder={tx("services:step2PA.enterLastName")}
+                    placeholder="Enter last name"
                     placeholderTextColor={servicesTheme.colors.subtle}
                     value={data.details.lastName}
                     onChangeText={(v) => handleInputChange("lastName", v)}
@@ -314,7 +312,7 @@ export default function Step2PA({ data, setData, onNext, onBack }: Props) {
 
             <View style={styles.row}>
               <View style={styles.flex1}>
-                <Text style={[styles.label, { color: servicesTheme.colors.text }]}>{tx("services:step2PA.dateOfBirth")}</Text>
+                <Text style={[styles.label, { color: servicesTheme.colors.text }]}>Date of Birth *</Text>
                 <View
                   style={[
                     styles.inputBox,
@@ -324,7 +322,7 @@ export default function Step2PA({ data, setData, onNext, onBack }: Props) {
                 >
                   <TextInput
                     style={[styles.textInput, { color: servicesTheme.colors.text }]}
-                    placeholder={tx("services:step2PA.ddMmYyyy")}
+                    placeholder="DD/MM/YYYY"
                     placeholderTextColor={servicesTheme.colors.subtle}
                     keyboardType="number-pad"
                     value={dobDisplay}
@@ -338,18 +336,18 @@ export default function Step2PA({ data, setData, onNext, onBack }: Props) {
                   />
                 </View>
                 {!isDobValid && dobDisplay.length > 0 && (
-                  <Text style={styles.errorText}>{tx("services:step2PA.enterAValidDateDd")}</Text>
+                  <Text style={styles.errorText}>Enter a valid date (DD/MM/YYYY)</Text>
                 )}
               </View>
 
               <View style={styles.spacer} />
 
               <View style={styles.flex1}>
-                <Text style={[styles.label, { color: servicesTheme.colors.text }]}>{tx("services:step2PA.mobileNumber")}</Text>
+                <Text style={[styles.label, { color: servicesTheme.colors.text }]}>Mobile Number *</Text>
                 <View style={[styles.inputBox, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border, shadowColor: servicesTheme.colors.shadow }]}>
                   <TextInput
                     style={[styles.textInput, styles.mobileInput, { color: servicesTheme.colors.text }]}
-                    placeholder={tx("services:step2PA.enterMobileNumber")}
+                    placeholder="Enter mobile number"
                     placeholderTextColor={servicesTheme.colors.subtle}
                     keyboardType="phone-pad"
                     maxLength={10}
@@ -365,11 +363,11 @@ export default function Step2PA({ data, setData, onNext, onBack }: Props) {
 
             <View style={styles.row}>
               <View style={styles.flex1}>
-                <Text style={[styles.label, { color: servicesTheme.colors.text }]}>{tx("services:step2PA.pincode")}</Text>
+                <Text style={[styles.label, { color: servicesTheme.colors.text }]}>Pincode *</Text>
                 <View style={[styles.inputBox, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border, shadowColor: servicesTheme.colors.shadow }]}>
                   <TextInput
                     style={[styles.textInput, { color: servicesTheme.colors.text }]}
-                    placeholder={tx("services:step2PA.enterPincode")}
+                    placeholder={translateUi('common:enterPincode')}
                     placeholderTextColor={servicesTheme.colors.subtle}
                     keyboardType="numeric"
                     maxLength={6}
@@ -384,21 +382,21 @@ export default function Step2PA({ data, setData, onNext, onBack }: Props) {
               <View style={styles.spacer} />
 
               <View style={styles.flex1}>
-                <Text style={[styles.label, { color: servicesTheme.colors.text }]}>{tx("services:step2PA.zone")}</Text>
+                <Text style={[styles.label, { color: servicesTheme.colors.text }]}>Zone</Text>
                 <View style={[styles.inputBox, styles.disabledBox, { backgroundColor: servicesTheme.colors.surfaceAlt, borderColor: servicesTheme.colors.border }]}>
                   <Text style={[styles.textInput, styles.disabledText, { color: servicesTheme.colors.subtle }]}>
-                    {data.details.zone || tx("services:insurance.autoFilled")}
+                    {data.details.zone || "Auto-filled"}
                   </Text>
                 </View>
               </View>
             </View>
 
             <View style={styles.fieldWrapper}>
-              <Text style={[styles.label, { color: servicesTheme.colors.text }]}>{tx("services:step2PA.city")}</Text>
+              <Text style={[styles.label, { color: servicesTheme.colors.text }]}>City *</Text>
               <View style={[styles.inputBox, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border, shadowColor: servicesTheme.colors.shadow }]}>
                 <TextInput
                   style={[styles.textInput, { color: servicesTheme.colors.text }]}
-                  placeholder={tx("services:step2PA.searchOrSelectCity")}
+                  placeholder="Search or select city"
                   placeholderTextColor={servicesTheme.colors.subtle}
                   value={data.details.city || citySearchTerm}
                   onChangeText={handleCityChange}
@@ -426,7 +424,7 @@ export default function Step2PA({ data, setData, onNext, onBack }: Props) {
           </TouchableOpacity>
           <View style={styles.footerButtonWrapper}>
             <GradientButton
-              title={tx("services:step2PA.continue")}
+              title={translateUi('common:continue')}
               onPress={handleContinue}
               disabled={!isFormValid}
               style={styles.continueButton}

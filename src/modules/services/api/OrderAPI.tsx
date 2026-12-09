@@ -1,13 +1,14 @@
 import axios from "axios";
+import type { AppliedOffer } from '../../common/order/appliedOffer';
 import { getAuthHeaders, clearAuthToken } from "../../common/auth/api/AuthAPI";
 import { BASE_API_URL } from "./api";
-import i18n from "../../../i18n";
 
 /* =========================================================
    TYPES
 ========================================================= */
 
 export interface ServiceOrderItem {
+  offer?: AppliedOffer | null;
   id: number;
   order_ref: string;
   service_name: string;
@@ -34,6 +35,7 @@ export interface OrderSummary {
 }
 
 export interface ServiceOrder {
+  offer_item_count?: number;
   parent_order_id: string;
   created_at: string;
   status: string;
@@ -213,6 +215,7 @@ export interface SubmitServiceFeedbackPayload {
 }
 
 export interface ServiceItem {
+  offer?: AppliedOffer | null;
   id: number;
   service_id?: number | null;
   order_ref: string;
@@ -330,7 +333,7 @@ export const getMyServiceOrders = async (
       await clearAuthToken();
     }
 
-    console.error("❌ Get My Orders Error:", error?.response || error);
+    console.error("❌ Get My Orders Error:", error?.response?.status ?? error?.status ?? 'network', error?.response?.data?.code ?? error?.code ?? '');
     throw error?.response?.data || error;
   }
 };
@@ -362,7 +365,6 @@ export const getServiceOrderDetails = async (
     console.error("❌ Get Order Details Error:", {
       status: error?.response?.status,
       message: error?.response?.data?.message,
-      data: error?.response?.data,
     });
 
     throw error?.response?.data || error;
@@ -395,7 +397,7 @@ export const createServiceOrderPayment = async (parent_order_id: string) => {
       await clearAuthToken();
     }
 
-    console.error("❌ Payment Order Error:", error?.response || error);
+    console.error("❌ Payment Order Error:", error?.response?.status ?? error?.status ?? 'network', error?.response?.data?.code ?? error?.code ?? '');
     throw error?.response?.data || error;
   }
 };
@@ -423,8 +425,6 @@ export const verifyServicePayment = async (payload: {
       payload,
       { headers }
     );
-
-    __DEV__ && console.log("✅ Payment verified:", res.data);
     return res.data;
 
   } catch (error: any) {
@@ -435,7 +435,6 @@ export const verifyServicePayment = async (payload: {
     console.error("❌ Verify Service Payment Error:", {
       status: error?.response?.status,
       message: error?.response?.data?.message,
-      data: error?.response?.data,
     });
     throw error?.response?.data || error;
   }
@@ -455,8 +454,6 @@ export const checkServicePaymentStatus = async (parent_order_id: string) => {
       `${BASE_API_URL}/service-orders/payment-status/${parent_order_id}`,
       { headers }
     );
-
-    __DEV__ && console.log("📊 Payment status:", res.data);
     return res.data;
 
   } catch (error: any) {
@@ -496,7 +493,7 @@ export const getServiceCancellationReasons = async (): Promise<{
       await clearAuthToken();
     }
 
-    console.error("Get Service Cancellation Reasons Error:", error?.response || error);
+    console.error("Get Service Cancellation Reasons Error:", error?.response?.status ?? error?.status ?? 'network', error?.response?.data?.code ?? error?.code ?? '');
     throw error?.response?.data || error;
   }
 };
@@ -528,7 +525,7 @@ export const requestServiceOrderCancellation = async (payload: {
       await clearAuthToken();
     }
 
-    console.error("Request Service Cancellation Error:", error?.response || error);
+    console.error("Request Service Cancellation Error:", error?.response?.status ?? error?.status ?? 'network', error?.response?.data?.code ?? error?.code ?? '');
     throw error?.response?.data || error;
   }
 };
@@ -557,7 +554,7 @@ export const getServiceCancellationDetails = async (
       await clearAuthToken();
     }
 
-    console.error("Get Service Cancellation Details Error:", error?.response || error);
+    console.error("Get Service Cancellation Details Error:", error?.response?.status ?? error?.status ?? 'network', error?.response?.data?.code ?? error?.code ?? '');
     throw error?.response?.data || error;
   }
 };
@@ -594,7 +591,7 @@ export const getServiceInvoiceDetails = async (
     const fileName = extractFileName(contentDisposition, `service_invoice_${parent_order_id}.pdf`);
 
     if (!base64) {
-      return { success: false, message: i18n.t("services:errors.invoiceEmpty") };
+      return { success: false, message: "Invoice PDF is empty" };
     }
 
     return {
@@ -607,11 +604,11 @@ export const getServiceInvoiceDetails = async (
       await clearAuthToken();
     }
 
-    console.error("Get Service Invoice Details Error:", error?.response || error);
+    console.error("Get Service Invoice Details Error:", error?.response?.status ?? error?.status ?? 'network', error?.response?.data?.code ?? error?.code ?? '');
     const status = Number(error?.response?.status || 0);
     const message =
       status === 400
-        ? i18n.t("services:r2.invoiceIsAvailableAfterPayment")
+        ? "Invoice is available after payment."
         : status === 404
           ? "Invoice is not available for this order yet."
           : error?.message || "Could not fetch invoice PDF";
@@ -650,7 +647,7 @@ export const submitServiceFeedback = async (
       await clearAuthToken();
     }
 
-    console.error("Submit Service Feedback Error:", error?.response || error);
+    console.error("Submit Service Feedback Error:", error?.response?.status ?? error?.status ?? 'network', error?.response?.data?.code ?? error?.code ?? '');
     throw error?.response?.data || error;
   }
 };

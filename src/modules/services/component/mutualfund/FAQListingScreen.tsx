@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
@@ -20,8 +21,6 @@ import type { HomeStackParamList } from '../../navigation/type';
 import SkeletonBox from '../constant/SkeletonBox';
 import { getSectionContent, type MFArticleDetails } from '../../api/MutualFundAPI';
 import { useServicesTheme } from '../../utils/useServicesTheme';
-import { useTranslation } from "react-i18next";
-import i18n from "../../../../i18n";
 
 // ─── Types ────────────────────────────────────────────────────────
 
@@ -64,7 +63,6 @@ const ArticleCard: React.FC<{
   index: number;
   onPress: () => void;
 }> = ({ item, index, onPress }) => {
-  const { t: tx } = useTranslation();
   const servicesTheme = useServicesTheme();
   const grad = GRADIENTS[index % GRADIENTS.length];
 
@@ -94,7 +92,7 @@ const ArticleCard: React.FC<{
 
         <View style={styles.articleFooter}>
           <TouchableOpacity activeOpacity={0.75} style={styles.readBtn} onPress={onPress}>
-            <Text style={styles.readBtnText}>{tx("services:fAQListingScreen.readArticle")}</Text>
+            <Text style={styles.readBtnText}>Read Article </Text>
             <Text style={styles.readBtnArrow}>›</Text>
           </TouchableOpacity>
         </View>
@@ -106,7 +104,7 @@ const ArticleCard: React.FC<{
 // ─── Screen ───────────────────────────────────────────────────────
 
 const FAQListingScreen: React.FC<Props> = ({ navigation, route }) => {
-  const { t: tx } = useTranslation();
+  const { t: translateUi } = useTranslation('common');
   const servicesTheme = useServicesTheme();
   const { categoryId, categoryTitle } = route.params;
   const sectionId = parseInt(categoryId, 10);
@@ -197,14 +195,14 @@ const FAQListingScreen: React.FC<Props> = ({ navigation, route }) => {
         </TouchableOpacity>
 
         <View style={styles.headerTextBlock}>
-          <Text style={styles.headerCategory}>{tx("services:fAQListingScreen.commonlyAskedQuestions")}</Text>
+          <Text style={styles.headerCategory}>{translateUi('common:faq')}</Text>
           <Text style={styles.headerTitle} numberOfLines={1}>{categoryTitle}</Text>
         </View>
 
         {articles.length > 0 && (
           <View style={styles.headerBadge}>
             <Text style={styles.headerBadgeNum}>{articles.length}</Text>
-            <Text style={styles.headerBadgeLabel}>{tx("services:fAQListingScreen.articles")}</Text>
+            <Text style={styles.headerBadgeLabel}>articles</Text>
           </View>
         )}
       </LinearGradient>
@@ -233,7 +231,7 @@ const FAQListingScreen: React.FC<Props> = ({ navigation, route }) => {
               <Text style={[styles.listHeaderSub, { color: servicesTheme.colors.muted }]}>
                 {articles.length > 0
                   ? `${articles.length} articles · Tap any to read`
-                  : i18n.t("services:r2.noArticlesAvailable")}
+                  : 'No articles available'}
               </Text>
             </View>
           }
@@ -255,7 +253,9 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 22,
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
     gap: 12,
@@ -275,15 +275,10 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
-    justifyContent: 'center', marginLeft: 20
-
+    justifyContent: 'center',
   },
   backIcon: { fontSize: 26, color: '#fff', lineHeight: 30, marginTop: -2 },
-  headerTextBlock: {
-    flex: 1, paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 22,
-  },
+  headerTextBlock: { flex: 1 },
   headerCategory: {
     fontSize: 10,
     fontWeight: '600',

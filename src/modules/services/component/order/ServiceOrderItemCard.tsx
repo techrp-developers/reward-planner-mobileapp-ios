@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import OfferDetails from '../../../common/order/OfferDetails';
 import {
   View,
   Text,
@@ -13,21 +14,21 @@ import ServiceTimelineCard from './ServiceTimelineCard';
 import ServiceFeedbackCard from './ServiceFeedbackCard';
 import ServiceCancellationCard from './ServiceCancellationCard';
 import { useServicesTheme } from '../../utils/useServicesTheme';
-import { useTranslation } from "react-i18next";
-import { translateSourceText } from "../../../../i18n/sourceText";
 
 const STATUS_META: Record<string, { color: string; bg: string; label: string }> = {
-  pending: { color: '#D97706', bg: '#FFFBEB', label: 'Pending' },
-  pending_payment: { color: '#D97706', bg: '#FFFBEB', label: 'Payment Pending' },
-  payment_done: { color: '#16A34A', bg: '#F0FDF4', label: 'Payment Done' },
-  pending_documents: { color: '#D97706', bg: '#FFFBEB', label: 'Docs Pending' },
-  documents_pending: { color: '#D97706', bg: '#FFFBEB', label: 'Docs Pending' },
-  documents_uploaded: { color: '#7C3AED', bg: '#EDE9FE', label: 'Docs Uploaded' },
-  in_progress: { color: '#2563EB', bg: '#EFF6FF', label: 'In Progress' },
-  completed: { color: '#16A34A', bg: '#F0FDF4', label: 'Completed' },
-  cancelled: { color: '#DC2626', bg: '#FEF2F2', label: 'Cancelled' },
+  pending:              { color: '#D97706', bg: '#FFFBEB', label: 'Pending' },
+  pending_payment:      { color: '#D97706', bg: '#FFFBEB', label: 'Payment Pending' },
+  payment_done:         { color: '#16A34A', bg: '#F0FDF4', label: 'Booking Confirmed' },
+  pending_documents:    { color: '#D97706', bg: '#FFFBEB', label: 'Documents Pending' },
+  documents_pending:    { color: '#D97706', bg: '#FFFBEB', label: 'Documents Pending' },
+  documents_uploaded:   { color: '#7C3AED', bg: '#EDE9FE', label: 'Documents Uploaded' },
+  in_progress:          { color: '#2563EB', bg: '#EFF6FF', label: 'In Progress' },
+  completed:            { color: '#16A34A', bg: '#F0FDF4', label: 'Completed' },
+  cancelled:            { color: '#DC2626', bg: '#FEF2F2', label: 'Cancelled' },
 };
 
+// Mirrors the backend's cancellation eligibility rules in serviceOrderController.js
+// (paid orders only — pending_payment/payment_done can no longer be cancelled this way).
 const CANCELLABLE_STATUSES = new Set([
   'documents_pending',
   'documents_uploaded',
@@ -47,7 +48,6 @@ export default function ServiceOrderItemCard({
   onCancellationDetailsPress,
   onFeedbackPress,
 }: Props) {
-  const { t: tx } = useTranslation();
   const servicesTheme = useServicesTheme();
   const [expanded, setExpanded] = useState(false);
   const meta = STATUS_META[item.status] || {
@@ -80,13 +80,14 @@ export default function ServiceOrderItemCard({
             <View style={[styles.statusPill, { backgroundColor: meta.bg }]}>
               <View style={[styles.statusDot, { backgroundColor: meta.color }]} />
               <Text style={[styles.statusText, { color: meta.color }]}>
-                {translateSourceText("services", meta.label)}
+                {meta.label}
               </Text>
             </View>
             <Text style={styles.price}>₹{item.price.toLocaleString('en-IN')}</Text>
           </View>
 
           <Text style={styles.ref}>{item.order_ref}</Text>
+          <OfferDetails item={item} />
         </View>
 
         <MaterialCommunityIcons
@@ -101,7 +102,7 @@ export default function ServiceOrderItemCard({
         <View style={[styles.body, { backgroundColor: servicesTheme.colors.surfaceAlt, borderTopColor: servicesTheme.colors.divider }]}>
           {item.timeline.length > 0 && (
             <>
-              <Text style={[styles.sectionLabel, { color: servicesTheme.colors.subtle }]}>{tx("services:serviceOrderItemCard.serviceProgress")}</Text>
+              <Text style={[styles.sectionLabel, { color: servicesTheme.colors.subtle }]}>Service progress</Text>
               <ServiceTimelineCard steps={item.timeline} />
             </>
           )}
@@ -126,7 +127,7 @@ export default function ServiceOrderItemCard({
 
 const styles = StyleSheet.create({
   card: {
-
+    
     overflow: 'hidden',
   },
 

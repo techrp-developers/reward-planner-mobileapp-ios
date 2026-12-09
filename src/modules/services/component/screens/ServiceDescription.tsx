@@ -1,640 +1,413 @@
-    import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import i18n from "../../../../i18n";
-import { useTranslation } from "react-i18next";
-    import { View, ScrollView, StyleSheet, Text, Alert, unstable_batchedUpdates } from 'react-native';
-    import { useRoute, useNavigation } from '@react-navigation/native';
-    import type { RouteProp } from '@react-navigation/native';
-    import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-    import { useQueryClient } from '@tanstack/react-query';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
-    import CartHead from '../constant/navbar/CartHead';
-    import ServiceDetailSkeleton from '../constant/ServiceDetailSkeleton';
-    import ServiceCart from '../constant/ServiceCart';
-    import ServiceFeaturesBullet from '../constant/ServiceFeaturesBullet';
-    import DynamicEnquiryForm from '../constant/DynamicEnquiryForm';
-    import FAQSection from '../constant/FAQSection';
-    import NeedHelpBanner from '../government/NeedHelpBanner';
-    import LimitedOffer from '../constant/LimitedOffer';
-    import YouMayNeedServicesCarousel from '../constant/YouMayNeedServicesCarousel';
-    import RecommendedServicesCarousel from '../constant/RecommendedServicesCarousel';
-    import { createServiceEnquiry } from '../../api/ServiceAPI';
-    import { getServiceImageUrl } from '../../utils/serviceImage';
-    import { addServiceToCart, getBuyNowPreview } from '../../api/CartAPI';
-    import { useServiceDetails } from '../../hooks/useServiceDetails';
-    import { fetchUserInfo } from '../../../common/auth/api/AuthAPI';
-    import { HomeStackParamList } from '../../navigation/type';
-    import { SERVICE_CART_QUERY_KEY, SERVICE_CHECKOUT_QUERY_KEY } from '../../constant/queryKeys';
-    import {
-        parseTrustStats,
-        extractMiddleBlock,
-        extractSafetyContent,
-    } from '../../utils/normalizeServiceData';
-    import { useServicesTheme } from '../../utils/useServicesTheme';
-    import type {
-        NormalizedVariant,
-        CartVariantItem,
-    } from '../../types/ServiceTypes';
-    type CartRouteProps = RouteProp<HomeStackParamList, 'ServiceDescription'>;
+import ScreenHeader from '../constant/navbar/ScreenHeaderColor';
+import ServiceDetailSkeleton from '../constant/ServiceDetailSkeleton';
+import DynamicEnquiryForm from '../constant/DynamicEnquiryForm';
+import KeyboardAwareForm, { type KeyboardAwareFormHandle } from '../common/KeyboardAwareForm';
+import YouMayNeedServicesCarousel from '../constant/YouMayNeedServicesCarousel';
+import {
+  BookingBar,
+  DetailsHero,
+  DetailsSection,
+  DocumentsList,
+  FaqAccordion,
+  HowItWorksTimeline,
+  IncludedList,
+  InfoBlocks,
+  PriceCard,
+  SupportCard,
+  VariantSelector,
+  type VariantOption,
+} from '../details/ServiceDetailsParts';
+import { createServiceEnquiry } from '../../api/ServiceAPI';
+import { getBookingForm } from '../../api/ServiceBookingAPI';
+import { addServiceToCart } from '../../api/CartAPI';
+import { fetchUserInfo } from '../../../common/auth/api/AuthAPI';
+import { useAuth } from '../../../common/auth/context/AuthContext';
+import { useServiceDetails } from '../../hooks/useServiceDetails';
+import HeaderCartButton from '../common/HeaderCartButton';
+import type { HomeStackParamList } from '../../navigation/type';
+import { SERVICE_CART_QUERY_KEY, SERVICE_CHECKOUT_QUERY_KEY } from '../../constant/queryKeys';
+import { useStickyBottomCTA } from '../../../../bottombar/hooks/useStickyBottomCTA';
+import { getServiceImageUrl } from '../../utils/serviceImage';
+import { useServicesTheme } from '../../utils/useServicesTheme';
+import {
+  resolveDocuments,
+  resolveServiceDetails,
+  variantLabel,
+  variantPrice,
+} from '../../utils/serviceDetailsContent';
+import type { NormalizedVariant } from '../../types/ServiceTypes';
+import { getServicePriceDisplay } from '../../utils/servicePriceDisplay';
+import { ServiceThemeProvider, useCategoryDescriptor, type CategoryDescriptor } from '../../theme/serviceTheme';
 
-    const NAME_FIELDS = ['name', 'user_name', 'full_name', 'username'];
-    const EMAIL_FIELDS = ['email', 'email_id', 'email_address'];
-    const CONTACT_FIELDS = ['mobile_number', 'phone', 'mobile', 'contact', 'phone_number'];
-    const CITY_FIELDS = ['city', 'town'];
-    const NOTES_FIELDS = ['additional_notes', 'notes', 'description', 'message', 'remarks'];
+type DetailsRoute = RouteProp<HomeStackParamList, 'ServiceDescription'>;
+type Nav = NativeStackNavigationProp<HomeStackParamList>;
 
-    function findFieldValue(values: Record<string, string>, aliases: string[]): string {
-        for (const alias of aliases) {
-            const v = values[alias];
-            if (v && v.trim()) return v.trim();
-        }
-        return '';
+const NAME_FIELDS = ['name', 'user_name', 'full_name', 'username'];
+const EMAIL_FIELDS = ['email', 'email_id', 'email_address'];
+const CONTACT_FIELDS = ['mobile_number', 'phone', 'mobile', 'contact', 'phone_number'];
+const CITY_FIELDS = ['city', 'town'];
+const NOTES_FIELDS = ['additional_notes', 'notes', 'description', 'message', 'remarks'];
+const TAP_LOCK_MS = 700;
+
+function findFieldValue(values: Record<string, string>, aliases: string[]): string {
+  for (const alias of aliases) {
+    const v = values[alias];
+    if (v && v.trim()) return v.trim();
+  }
+  return '';
+}
+
+/** Insurance products use their own quote journeys and can't go in the service cart. */
+function insuranceRoute(serviceId: number, serviceName?: string | null): 'Health' | 'SuperTopUp' | 'PersonalAccident' | null {
+  const name = String(serviceName || '').toLowerCase();
+  if (serviceId === 12 || name.includes('health insurance')) return 'Health';
+  if (serviceId === 18 || name.includes('super top-up') || name.includes('super top up')) return 'SuperTopUp';
+  if (serviceId === 19 || name.includes('personal accident')) return 'PersonalAccident';
+  return null;
+}
+
+function ServiceDescription() {
+  const route = useRoute<DetailsRoute>();
+  const navigation = useNavigation<Nav>();
+  const { colors } = useServicesTheme();
+  // The booking bar hides while typing (enquiry form), so it never rides the keyboard.
+  const stickyCTA = useStickyBottomCTA({ keyboardAware: false });
+  const queryClient = useQueryClient();
+  const { isAuthenticated, user } = useAuth();
+  const serviceId = Number(route?.params?.serviceId ?? 0);
+  const scrollRef = useRef<KeyboardAwareFormHandle>(null);
+  const enquiryFormY = useRef(0);
+  const lastTap = useRef(0);
+  const { data: serviceData, loading, error } = useServiceDetails(serviceId, route?.params?.serviceData);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [addingToCart, setAddingToCart] = useState(false);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [formValues, setFormValues] = useState<Record<string, string>>({});
+
+  // Preselect the variant the customer came from (banner, Quick Pick, search…).
+  useEffect(() => {
+    if (!serviceData?.variants?.length) return;
+    const wanted = serviceData.variants.find(v => v.id === route.params.variantId);
+    setSelectedId((wanted ?? serviceData.variants[0]).id);
+  }, [serviceData, route.params.variantId]);
+
+  const activeVariant: NormalizedVariant | null = useMemo(
+    () => serviceData?.variants.find(v => v.id === selectedId) ?? serviceData?.variants?.[0] ?? null,
+    [selectedId, serviceData],
+  );
+  const content = useMemo(
+    () => (serviceData ? resolveServiceDetails(serviceData, activeVariant) : null),
+    [activeVariant, serviceData],
+  );
+  const currentServiceId = Number(serviceData?.service?.id || serviceId || 0);
+  const insurance = insuranceRoute(currentServiceId, serviceData?.service?.name);
+  const isEnquiryOnly = Boolean(content?.isEnquiryOnly);
+  // Conditional RP Price of the selected variant for the sticky bar (never unconditional).
+  const activeRpPrice = useMemo(() => {
+    if (!activeVariant?.pricing) return null;
+    const d = getServicePriceDisplay(activeVariant.pricing);
+    return d?.kind === 'price' ? d.rp?.amount ?? null : null;
+  }, [activeVariant]);
+
+  // The booking form's preview is the variant's effective document list (and
+  // warms the same cache Booking Details reads next).
+  const bookingFormQuery = useQuery({
+    queryKey: ['service-booking', 'form', user?.user_id ?? 0, currentServiceId, activeVariant?.id ?? 0],
+    queryFn: () => getBookingForm(currentServiceId, Number(activeVariant?.id)),
+    enabled: isAuthenticated && !isEnquiryOnly && !insurance && Boolean(activeVariant?.id) && currentServiceId > 0,
+    staleTime: 60 * 1000,
+    retry: false,
+  });
+  const documents = useMemo(
+    () => resolveDocuments(bookingFormQuery.data?.documents_preview, serviceData?.documents ?? []),
+    [bookingFormQuery.data, serviceData?.documents],
+  );
+  const hasConditionalDocs = documents.some(doc => doc.requirement === 'conditional');
+
+  const variantOptions = useMemo<VariantOption[]>(
+    () => (serviceData?.variants ?? []).map(v => ({ id: v.id, ...variantLabel(v), price: variantPrice(v).price, pricing: v.pricing })),
+    [serviceData],
+  );
+  const price = useMemo(() => (activeVariant ? variantPrice(activeVariant) : { price: null, regular: null }), [activeVariant]);
+  // The service's category colours this whole page (and the header while it loads).
+  const categoryName = serviceData?.service?.category_name ?? null;
+  const knownCategory = useMemo<CategoryDescriptor>(() => (categoryName ? { name: categoryName } : null), [categoryName]);
+  const themeCategory = useCategoryDescriptor(serviceData?.service?.category_id ?? route.params.categoryId, knownCategory);
+
+  // Enquiry form is only for enquiry-only services: prefill it from the profile.
+  useEffect(() => {
+    const fields = serviceData?.enquiry_fields;
+    if (!isEnquiryOnly || !fields?.length) return;
+    fetchUserInfo().then((info) => {
+      if (!info) return;
+      const u = info.user ?? {};
+      const values: Record<string, string> = {};
+      const name = String(info.name || u.name || u.full_name || '').trim();
+      for (const field of fields) {
+        const fn = field.field_name;
+        if (NAME_FIELDS.includes(fn) && name) values[fn] = name;
+        else if (EMAIL_FIELDS.includes(fn) && u.email) values[fn] = String(u.email).trim();
+        else if (CONTACT_FIELDS.includes(fn) && u.phone) values[fn] = String(u.phone).trim();
+        else if (fn === 'city' && u.city) values[fn] = String(u.city).trim();
+        else if (fn === 'state' && u.state) values[fn] = String(u.state).trim();
+        else if (['pincode', 'zip', 'zipcode'].includes(fn) && u.pincode) values[fn] = String(u.pincode).trim();
+      }
+      if (Object.keys(values).length) setFormValues(prev => ({ ...values, ...prev }));
+    }).catch(() => undefined);
+  }, [isEnquiryOnly, serviceData?.enquiry_fields]);
+
+  const tapLocked = () => {
+    const now = Date.now();
+    if (now - lastTap.current < TAP_LOCK_MS) return true;
+    lastTap.current = now;
+    return false;
+  };
+
+  const handleEnquire = useCallback(() => {
+    if (insurance) {
+      navigation.navigate(insurance);
+      return;
     }
+    scrollRef.current?.scrollTo(enquiryFormY.current - 12);
+  }, [insurance, navigation]);
 
-    function getVariantDisplayName(v: Partial<NormalizedVariant> | null | undefined): {
-        label: string;
-        planTitle?: string;
-    } {
-        const name = String(v?.variant_name || '').trim();
-        const title = String(v?.title || '').trim();
-
-        if (!name || name.toLowerCase() === 'default') {
-            return { label: title || i18n.t("services:r2.plan") };
-        }
-
-        return { label: name, planTitle: title || undefined };
+  const handleBook = useCallback(() => {
+    if (tapLocked()) return;
+    if (insurance) {
+      navigation.navigate(insurance);
+      return;
     }
-
-    function shouldHideAddToCartForService(
-        serviceId: number,
-        serviceName?: string | null,
-    ): boolean {
-        const normalizedName = String(serviceName || '').toLowerCase();
-
-        return (
-            serviceId === 12 ||
-            serviceId === 18 ||
-            serviceId === 19 ||
-            normalizedName.includes('health insurance') ||
-            normalizedName.includes('super top-up') ||
-            normalizedName.includes('super top up') ||
-            normalizedName.includes('personal accident')
-        );
+    if (!currentServiceId || !activeVariant?.id) {
+      Alert.alert('Unable to proceed', 'Service or variant details are missing.');
+      return;
     }
-
-    function ServiceDescription() {
-        useTranslation(); // re-render on language change
-        const route = useRoute<CartRouteProps>();
-        const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
-        const servicesTheme = useServicesTheme();
-        const queryClient = useQueryClient();
-        const serviceId = Number(route?.params?.serviceId ?? 0);
-        const seededServiceData = route?.params?.serviceData;
-        const scrollRef = useRef<ScrollView>(null);
-        const enquiryFormY = useRef(0);
-        const { data: serviceData, loading, error } = useServiceDetails(serviceId, seededServiceData);
-
-        const [submitting, setSubmitting] = useState(false);
-        const [addingToCart, setAddingToCart] = useState(false);
-        const [buyingNow, setBuyingNow] = useState(false);
-        const [selectedVariant, setSelectedVariant] = useState<NormalizedVariant | null>(null);
-        const [formValues, setFormValues] = useState<Record<string, string>>({});
-
-        // Sync default variant when data first arrives (cache-hit or API)
-        useEffect(() => {
-            if (serviceData?.variants?.length) {
-                unstable_batchedUpdates(() => {
-                    setSelectedVariant(serviceData.variants[0]);
-                    setFormValues({});
-                });
-            }
-        }, [serviceData]);
-
-        const activeVariant = selectedVariant ?? serviceData?.variants?.[0] ?? null;
-        const hideAddToCart = shouldHideAddToCartForService(
-            Number(serviceData?.service?.id || serviceId || 0),
-            serviceData?.service?.name,
-        );
-
-        const handleFieldChange = useCallback((fieldName: string, value: string) => {
-            setFormValues((prev) => ({ ...prev, [fieldName]: value }));
-        }, []);
-
-        // Pre-fill enquiry form fields with logged-in user profile data.
-        // Runs once when enquiry_fields first become available.
-        // User edits always win: existing form values override prefill.
-        useEffect(() => {
-            const fields = serviceData?.enquiry_fields;
-            if (!fields?.length) return;
-
-            fetchUserInfo().then((info) => {
-                if (!info) return;
-
-                const user = info.user ?? {};
-                const fullName = String(info.name || user.name || user.full_name || '').trim();
-                const email = String(user.email || '').trim();
-                const phone = String(user.phone || '').trim();
-                const city = String(user.city || '').trim();
-                const state = String(user.state || '').trim();
-                const pincode = String(user.pincode || '').trim();
-
-                const prefill: Record<string, string> = {};
-
-                for (const field of fields) {
-                    const fn = field.field_name;
-                    if (NAME_FIELDS.includes(fn) && fullName) { prefill[fn] = fullName; continue; }
-                    if (EMAIL_FIELDS.includes(fn) && email) { prefill[fn] = email; continue; }
-                    if (CONTACT_FIELDS.includes(fn) && phone) { prefill[fn] = phone; continue; }
-                    if (fn === 'city' && city) { prefill[fn] = city; continue; }
-                    if (fn === 'state' && state) { prefill[fn] = state; continue; }
-                    if (['pincode', 'zip', 'zipcode'].includes(fn) && pincode) { prefill[fn] = pincode; }
-                }
-
-                if (!Object.keys(prefill).length) return;
-
-                // Merge: user edits (prev) override prefill so typed values are never lost.
-                setFormValues((prev) => ({ ...prefill, ...prev }));
-            }).catch(() => {
-                // prefill is best-effort; silently ignore failures
-            });
-        }, [serviceData?.enquiry_fields]);
-
-        const scrollToEnquiryForm = useCallback(() => {
-            if (!scrollRef.current) return;
-
-            if (enquiryFormY.current > 0) {
-                scrollRef.current.scrollTo({
-                    y: Math.max(enquiryFormY.current - 12, 0),
-                    animated: true,
-                });
-                return;
-            }
-
-            scrollRef.current.scrollToEnd({ animated: true });
-        }, []);
-
-        const handlePrimaryPress = useCallback(async () => {
-            const currentServiceId = Number(serviceData?.service?.id || serviceId || 0);
-            const showEnquiry = Number(serviceData?.service?.show_enquiry) === 1;
-
-            if (showEnquiry) {
-                // Enquire Now — same as before: deep-link for insurance, scroll for others
-                const serviceName = String(serviceData?.service?.name || '').toLowerCase();
-
-                if (currentServiceId === 12 || serviceName.includes('health insurance')) {
-                    navigation.navigate('Health');
-                    return;
-                }
-                if (currentServiceId === 18 || serviceName.includes('super top-up') || serviceName.includes('super top up')) {
-                    navigation.navigate('SuperTopUp');
-                    return;
-                }
-                if (currentServiceId === 19 || serviceName.includes('personal accident')) {
-                    navigation.navigate('PersonalAccident');
-                    return;
-                }
-
-                scrollToEnquiryForm();
-                return;
-            }
-
-            if (buyingNow) return;
-
-            // Buy Now flow
-            const resolvedVariantId = Number(activeVariant?.id || serviceData?.variants?.[0]?.id || 0);
-
-            if (!currentServiceId || !resolvedVariantId) {
-                Alert.alert(i18n.t("services:serviceDescription.unableToProceed"), i18n.t("services:serviceDescription.serviceOrVariantDetailsAre"));
-                return;
-            }
-
-            setBuyingNow(true);
-            try {
-                const previewData = await getBuyNowPreview({
-                    service_id: currentServiceId,
-                    variant_id: resolvedVariantId,
-                });
-
-                navigation.navigate('ServiceCheckoutScreen', {
-                    mode: 'buy_now',
-                    service_id: currentServiceId,
-                    variant_id: resolvedVariantId,
-                    previewData,
-                });
-            } catch (err) {
-                const message = err instanceof Error ? err.message : i18n.t('services:errors.checkoutFailed');
-                Alert.alert(i18n.t("services:serviceDescription.buyNowFailed"), message);
-            } finally {
-                setBuyingNow(false);
-            }
-        }, [activeVariant?.id, buyingNow, navigation, scrollToEnquiryForm, serviceData, serviceId]);
-
-        const handleAddToCart = useCallback(async () => {
-        if (addingToCart) return;
-
-        const resolvedServiceId = Number(serviceData?.service?.id || serviceId || 0);
-        const resolvedVariantId = Number(activeVariant?.id || serviceData?.variants?.[0]?.id || 0);
-
-        if (!resolvedServiceId || !resolvedVariantId) {
-            Alert.alert(i18n.t("services:serviceDescription.unableToAddItem"), i18n.t("services:serviceDescription.serviceOrVariantDetailsAre"));
-            return;
-        }
-
-        setAddingToCart(true);
-        try {
-            const response = await addServiceToCart({
-                service_id: resolvedServiceId,
-                variant_id: resolvedVariantId,
-            });
-
-            if (!response?.success) {
-                throw new Error(response?.message || i18n.t("services:r2.couldNotAddThisServiceTo"));
-            }
-
-            // ✅ ONLY THIS IS NEEDED
-            await Promise.all([
-                queryClient.invalidateQueries({ queryKey: SERVICE_CART_QUERY_KEY }),
-                queryClient.invalidateQueries({ queryKey: SERVICE_CHECKOUT_QUERY_KEY }),
-            ]);
-
-            navigation.navigate('CartScreen');
-
-        } catch (addErr) {
-            const message = addErr instanceof Error
-                ? addErr.message
-                : i18n.t("services:r2.somethingWentWrongWhileAddingTo");
-            Alert.alert(i18n.t("services:serviceDescription.addToCartFailed"), message);
-        } finally {
-            setAddingToCart(false);
-        }
-    }, [
-    activeVariant?.id,
-    addingToCart,
-    navigation,
-    queryClient,
-    serviceData,
-    serviceId
-    ]);
-
-        const submitEnquiry = useCallback(async () => {
-            if (!serviceData) return;
-            const name = findFieldValue(formValues, NAME_FIELDS) || 'User';
-            const email = findFieldValue(formValues, EMAIL_FIELDS);
-            const mobile = findFieldValue(formValues, CONTACT_FIELDS);
-            const city = findFieldValue(formValues, CITY_FIELDS);
-
-            if (!email || !mobile) {
-                Alert.alert(i18n.t("services:serviceDescription.missingInfo"), i18n.t("services:serviceDescription.pleaseFillInAllRequired"));
-                return;
-            }
-
-            const enquiryData: Record<string, unknown> = {};
-            (serviceData.enquiry_fields || []).forEach((field) => {
-                enquiryData[field.field_name] = formValues[field.field_name] ?? '';
-            });
-
-            const description =
-                findFieldValue(formValues, NOTES_FIELDS) ||
-                ('Service request for ' + serviceData.service.name);
-
-            setSubmitting(true);
-            try {
-                const payload = {
-                    service_id: Number(serviceData.service.id || serviceId || 0),
-                    variant_id: Number(activeVariant?.id || serviceData.variants?.[0]?.id || 0),
-                    name,
-                    ...(city ? { city } : {}),
-                    mobile,
-                    email,
-                    enquiry_data: {
-                        ...enquiryData,
-                        description,
-                    },
-                };
-
-                const response = await createServiceEnquiry(payload);
-
-                if (!response?.success) {
-                    throw new Error(response?.message || i18n.t("services:r2.unableToSubmitEnquiryRightNow"));
-                }
-
-                setFormValues({});
-
-                const enquiryRef = String(response?.data?.enquiry_ref || '').trim();
-                navigation.navigate('SubmittedSuccessful', {
-                    statusText: i18n.t('services:enquiry.confirmed'),
-                    title: i18n.t('services:enquiry.submitted'),
-                    description: i18n.t('services:enquiry.reviewShortly'),
-                    enquiryId: enquiryRef || '#RP-ENQ-19472',
-                });
-            } catch (submitErr) {
-                console.error('Enquiry submission failed', submitErr);
-                const message = submitErr instanceof Error
-                    ? submitErr.message
-                    : 'Something went wrong. Please try again.';
-                Alert.alert(i18n.t("services:serviceDescription.submissionFailed"), message);
-            } finally {
-                setSubmitting(false);
-            }
-        }, [activeVariant?.id, formValues, navigation, serviceData, serviceId]);
-
-        // Variant cards for ServiceCart horizontal selector
-        const serviceCartVariants = useMemo<CartVariantItem[]>(() => {
-            if (!serviceData?.variants?.length) return [];
-            return serviceData.variants.map((v, idx) => {
-                const { label, planTitle } = getVariantDisplayName(v);
-                return {
-                    id: String(v.id || idx + 1),
-                    title: label || ('Plan ' + (idx + 1)),
-                    planTitle,
-                    price: '\u20B9' + Number(v.price || 0).toLocaleString('en-IN'),
-                    oldPrice: v.mrp ? ('\u20B9' + Number(v.mrp).toLocaleString('en-IN')) : '\u20B90',
-                    subtitle: v.short_description,
-                    rawVariant: v,
-                };
-            });
-        }, [serviceData]);
-
-        const hasMultipleVariants = serviceCartVariants.length > 1;
-
-        const ctaPrimaryText = useMemo(() => {
-            const isEnquiry = Number(serviceData?.service?.show_enquiry) === 1;
-            if (isEnquiry) return 'Enquire Now';
-
-            const selectedPriceRaw = activeVariant?.price;
-            const fallbackPriceRaw = serviceData?.variants?.[0]?.price;
-            const resolvedPriceRaw = selectedPriceRaw ?? fallbackPriceRaw ?? '0';
-
-            // Normalize values like "₹1,000", "1000.00", or empty strings.
-            const numericPrice = Number(String(resolvedPriceRaw).replace(/[^0-9.]/g, ''));
-
-            if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
-                return 'Get Started';
-            }
-
-            return '\u20B9' + numericPrice.toLocaleString('en-IN') + ' Buy Now';
-        }, [serviceData?.service?.show_enquiry, activeVariant?.price, serviceData?.variants]);
-
-        const headerImageUrl = useMemo(() => {
-            const path = serviceData?.service?.service_image;
-            return path ? getServiceImageUrl(path, 'large') : undefined;
-        }, [serviceData]);
-
-        // Merged features + details (deduped) computed in normalizer
-        const featureList = useMemo(() => {
-            if (!activeVariant) return [];
-            return activeVariant.mergedFeatures.map((title) => ({ title, useCheck: true }));
-        }, [activeVariant]);
-
-        const { title: middleTitle, points: middlePoints } = useMemo(
-            () => (activeVariant ? extractMiddleBlock(activeVariant) : { title: '', points: [] }),
-            [activeVariant],
-        );
-
-        const stats = useMemo(
-            () => parseTrustStats(activeVariant?.trust_stats ?? []),
-            [activeVariant],
-        );
-
-        const safetyContent = useMemo(
-            () => activeVariant
-                ? extractSafetyContent(activeVariant)
-                : { title: '100% Data Safety', text: '' },
-            [activeVariant],
-        );
-
-        const requiredDocuments = useMemo(() => serviceData?.documents ?? [], [serviceData]);
-        const faqData = useMemo(() => serviceData?.faqData ?? [], [serviceData]);
-        const faqTitle = useMemo(
-            () => serviceData?.faqTitle ?? i18n.t("services:r2.everythingYouNeedToKnow"),
-            [serviceData],
-        );
-
-        if (loading) {
-            return <ServiceDetailSkeleton />;
-        }
-
-        if (error || !serviceData) {
-            return (
-                <View style={[styles.root, { backgroundColor: servicesTheme.colors.background }]}>
-                    <CartHead />
-                    <View style={styles.errorWrap}>
-                        <Text style={[styles.errorText, { color: servicesTheme.colors.muted }]}>
-                            {error ?? i18n.t("services:r2.unableToLoadServiceDetails")}
-                        </Text>
-                    </View>
-                </View>
-            );
-        }
-
-        return (
-            <View style={[styles.root, { backgroundColor: servicesTheme.colors.background }]}>
-                {/* Fixed navbar */}
-                <CartHead />
-
-                <ScrollView
-                    ref={scrollRef}
-                    showsVerticalScrollIndicator={false}
-                    keyboardShouldPersistTaps="handled"
-                    contentContainerStyle={styles.scrollContent}
-                >
-                    {/* 1. Hero image + variant selector */}
-                    <ServiceCart
-                        headerImageUrl={headerImageUrl}
-                        mainTitle={serviceData?.service?.name}
-                        subText={serviceData?.service?.description}
-                        rating={Number(serviceData?.service?.rating ?? 0)}
-                        variants={serviceCartVariants}
-                        showVariantSelector={hasMultipleVariants}
-                        onVariantChange={(v) => {
-                            if (v?.rawVariant) setSelectedVariant(v.rawVariant as NormalizedVariant);
-                        }}
-                        primaryButtonText={ctaPrimaryText}
-                        onPrimaryPress={handlePrimaryPress}
-                        onAddToCart={handleAddToCart}
-                        showAddToCart={!hideAddToCart}
-                    />
-
-                    {/* 2. Title & description */}
-                    {!!serviceData?.service?.name && (
-                        <Text style={[styles.serviceTitle, { color: servicesTheme.colors.textStrong }]}>{serviceData.service.name}</Text>
-                    )}
-                    {!!activeVariant?.short_description && (
-                        <Text style={[styles.serviceDescription, { color: servicesTheme.colors.muted }]}>
-                            {activeVariant.short_description}
-                        </Text>
-                    )}
-
-                    {/* 3. Features / journey / stats / safety */}
-                    <ServiceFeaturesBullet
-                        features={featureList}
-                        middleTitle={middleTitle}
-                        middlePoints={middlePoints}
-                        stats={stats}
-                        showSafetyCard={true}
-                        safetyTitle={safetyContent.title}
-                        safetyText={safetyContent.text}
-                    />
-
-                    {/* 4. Required documents */}
-                    {requiredDocuments.length > 0 && (
-                        <View style={[styles.documentsCard, { backgroundColor: servicesTheme.colors.surface, shadowColor: servicesTheme.colors.shadow }]}>
-                            <Text style={[styles.documentsTitle, { color: servicesTheme.colors.textStrong }]}>{i18n.t("services:serviceDescription.requiredDocuments")}</Text>
-                            {requiredDocuments.map((doc) => (
-                                <View key={String(doc.id) + doc.name} style={styles.documentRow}>
-                                    <View
-                                        style={[
-                                            styles.documentDot,
-                                            doc.mandatory && styles.documentDotMandatory,
-                                        ]}
-                                    />
-                                    <Text
-                                        style={[
-                                            styles.documentItem,
-                                            { color: servicesTheme.colors.muted },
-                                            doc.mandatory && styles.documentItemMandatory,
-                                            doc.mandatory && { color: servicesTheme.colors.textStrong },
-                                        ]}
-                                    >
-                                        {doc.name}
-                                    </Text>
-                                    {doc.mandatory && (
-                                        <View style={styles.mandatoryBadge}>
-                                            <Text style={styles.mandatoryText}>{i18n.t("services:serviceDescription.required")}</Text>
-                                        </View>
-                                    )}
-                                </View>
-                            ))}
-                        </View>
-                    )}
-
-                    {/* 5. Dynamic enquiry form */}
-                    {serviceData?.enquiry_fields && serviceData.enquiry_fields.length > 0 && (
-                        <View
-                            onLayout={(event) => {
-                                enquiryFormY.current = event.nativeEvent.layout.y;
-                            }}
-                        >
-                            <DynamicEnquiryForm
-                                title={i18n.t("services:serviceDescription.interestedInThisService")}
-                                description={i18n.t("services:serviceDescription.fillInTheDetailsBelow")}
-                                fields={serviceData.enquiry_fields}
-                                values={formValues}
-                                onChange={handleFieldChange}
-                                onSubmit={submitEnquiry}
-                                isSubmitting={submitting}
-                            />
-                        </View>
-                    )}
-
-                    {/* 6. FAQ */}
-                    {faqData.length > 0 && (
-                        <FAQSection title={faqTitle} data={faqData} />
-                    )}
-
-                    {/* 7. Supplementary */}
-                    <NeedHelpBanner />
-                    <YouMayNeedServicesCarousel />
-                    <LimitedOffer />
-                    <RecommendedServicesCarousel />
-                </ScrollView>
-            </View>
-        );
-    }
-
-    export default ServiceDescription;
-
-    const styles = StyleSheet.create({
-        root: {
-            flex: 1,
-            backgroundColor: '#FFFFFF',
-        },
-        errorWrap: {
-            flex: 1,
-            justifyContent: 'center',
-            alignItems: 'center',
-            paddingHorizontal: 24,
-        },
-        errorText: {
-            fontSize: 14,
-            color: '#6B7280',
-            textAlign: 'center',
-        },
-        serviceTitle: {
-            marginHorizontal: 16,
-            marginTop: 8,
-            fontSize: 18,
-            fontWeight: '800',
-            color: '#111827',
-            letterSpacing: -0.2,
-        },
-        serviceDescription: {
-            marginHorizontal: 16,
-            marginTop: 4,
-            marginBottom: 16,
-            fontSize: 14,
-            color: '#6B7280',
-            lineHeight: 20,
-        },
-        documentsCard: {
-            marginHorizontal: 16,
-            marginTop: 2,
-            marginBottom: 14,
-            backgroundColor: '#FFFFFF',
-            borderRadius: 18,
-            padding: 16,
-            shadowColor: '#1F2937',
-            shadowOffset: { width: 0, height: 6 },
-            shadowOpacity: 0.06,
-            shadowRadius: 14,
-            elevation: 3,
-        },
-        documentsTitle: {
-            fontSize: 16,
-            fontWeight: '700',
-            color: '#1F2937',
-            marginBottom: 10,
-        },
-        documentRow: {
-            flexDirection: 'row',
-            alignItems: 'center',
-            paddingVertical: 6,
-        },
-        documentDot: {
-            width: 7,
-            height: 7,
-            borderRadius: 4,
-            backgroundColor: '#9CA3AF',
-            marginRight: 10,
-            flexShrink: 0,
-        },
-        documentDotMandatory: {
-            backgroundColor: '#8665FF',
-        },
-        documentItem: {
-            flex: 1,
-            fontSize: 14,
-            color: '#4B5563',
-            lineHeight: 20,
-        },
-        documentItemMandatory: {
-            color: '#111827',
-            fontWeight: '500',
-        },
-        mandatoryBadge: {
-            backgroundColor: '#EDE9FE',
-            borderRadius: 6,
-            paddingHorizontal: 7,
-            paddingVertical: 2,
-            marginLeft: 8,
-            flexShrink: 0,
-        },
-        mandatoryText: {
-            fontSize: 10,
-            fontWeight: '600',
-            color: '#7C3AED',
-        },
-        scrollContent: {
-            paddingBottom: 24,
-        },
+    // Booking Details collects who it's for; nothing is ordered until Review & Pay.
+    navigation.navigate('BookingDetails', {
+      mode: 'buy_now',
+      serviceId: currentServiceId,
+      variantId: activeVariant.id,
+      title: content?.title,
     });
+  }, [activeVariant?.id, content?.title, currentServiceId, insurance, navigation]);
 
+  const handleAddToCart = useCallback(async () => {
+    if (addingToCart || tapLocked()) return;
+    if (!currentServiceId || !activeVariant?.id) {
+      Alert.alert('Unable to add item', 'Service or variant details are missing.');
+      return;
+    }
+    setAddingToCart(true);
+    try {
+      const response = await addServiceToCart({ service_id: currentServiceId, variant_id: activeVariant.id });
+      if (!response?.success) throw new Error(response?.message || 'Could not add this service to cart.');
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: SERVICE_CART_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: SERVICE_CHECKOUT_QUERY_KEY }),
+      ]);
+      navigation.navigate('CartScreen');
+    } catch (addErr) {
+      Alert.alert('Add To Cart Failed', addErr instanceof Error ? addErr.message : 'Something went wrong while adding to cart.');
+    } finally {
+      setAddingToCart(false);
+    }
+  }, [activeVariant?.id, addingToCart, currentServiceId, navigation, queryClient]);
+
+  const submitEnquiry = useCallback(async () => {
+    if (!serviceData) return;
+    const email = findFieldValue(formValues, EMAIL_FIELDS);
+    const mobile = findFieldValue(formValues, CONTACT_FIELDS);
+    if (!email || !mobile) {
+      Alert.alert('Missing Info', 'Please fill in all required fields.');
+      return;
+    }
+    const enquiryData: Record<string, unknown> = {};
+    (serviceData.enquiry_fields || []).forEach((field) => {
+      enquiryData[field.field_name] = formValues[field.field_name] ?? '';
+    });
+    const city = findFieldValue(formValues, CITY_FIELDS);
+    setSubmitting(true);
+    try {
+      const response = await createServiceEnquiry({
+        service_id: currentServiceId,
+        variant_id: Number(activeVariant?.id || 0),
+        name: findFieldValue(formValues, NAME_FIELDS) || 'User',
+        ...(city ? { city } : {}),
+        mobile,
+        email,
+        enquiry_data: {
+          ...enquiryData,
+          description: findFieldValue(formValues, NOTES_FIELDS) || `Service request for ${serviceData.service.name}`,
+        },
+      });
+      if (!response?.success) throw new Error(response?.message || 'Unable to submit enquiry right now.');
+      setFormValues({});
+      const enquiryRef = String(response?.data?.enquiry_ref || '').trim();
+      navigation.navigate('SubmittedSuccessful', {
+        statusText: 'Enquiry Confirmed',
+        title: 'Enquiry Submitted Successfully',
+        description: 'Our team will review the details and get back to you shortly.',
+        // Only a real reference from the server is ever shown.
+        enquiryId: enquiryRef || undefined,
+      });
+    } catch (submitErr) {
+      Alert.alert('Submission Failed', submitErr instanceof Error ? submitErr.message : 'Something went wrong. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  }, [activeVariant?.id, currentServiceId, formValues, navigation, serviceData]);
+
+  const header = (
+    <ScreenHeader
+      title="Service Details"
+      onBackPress={() => navigation.goBack()}
+      rightAction={<HeaderCartButton onPress={() => navigation.navigate('CartScreen')} />}
+      compact
+    />
+  );
+
+  if (loading) return <ServiceThemeProvider category={themeCategory}><ServiceDetailSkeleton /></ServiceThemeProvider>;
+
+  if (error || !serviceData || !content) {
+    return (
+      <ServiceThemeProvider category={themeCategory}>
+        <View style={[styles.root, { backgroundColor: colors.background }]}>
+          {header}
+          <View style={styles.center}>
+            <Text style={[styles.centerText, { color: colors.muted }]}>{error ?? 'This service is unavailable right now.'}</Text>
+          </View>
+        </View>
+      </ServiceThemeProvider>
+    );
+  }
+
+  const heroUri = serviceData.service?.service_image ? getServiceImageUrl(serviceData.service.service_image, 'large') : undefined;
+  const showVariants = variantOptions.length > 1;
+
+  return (
+    <ServiceThemeProvider category={themeCategory}>
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
+      {header}
+      <KeyboardAwareForm
+        ref={scrollRef}
+        showsVerticalScrollIndicator={false}
+        footerInset={stickyCTA.ctaHeight + 12}
+      >
+        {/* Title, one overview and the processing time, shown once. */}
+        <DetailsHero
+          uri={heroUri}
+          title={content.title}
+          overview={content.overview}
+          processingTime={content.processingTime}
+          rating={content.rating}
+        />
+
+        {showVariants ? (
+          <VariantSelector options={variantOptions} selectedId={activeVariant?.id ?? null} onSelect={setSelectedId} showPrices={!isEnquiryOnly} />
+        ) : null}
+
+        <PriceCard
+          description={content.variantDescription}
+          price={price}
+          pricing={activeVariant?.pricing ?? null}
+          isEnquiryOnly={isEnquiryOnly}
+        />
+
+        {content.included.length ? (
+          <DetailsSection title="What's Included" icon="verified" collapsible={false}>
+            <IncludedList items={content.included} />
+          </DetailsSection>
+        ) : null}
+
+        {documents.length ? (
+          <DetailsSection title="Required Documents" icon="description" badge={String(documents.length)} initiallyOpen={false}>
+            <DocumentsList documents={documents} conditional={hasConditionalDocs} />
+          </DetailsSection>
+        ) : null}
+
+        {content.howItWorks ? (
+          <DetailsSection title="How It Works" icon="timeline" initiallyOpen={false}>
+            <HowItWorksTimeline data={content.howItWorks} />
+          </DetailsSection>
+        ) : null}
+
+        {content.important.length ? (
+          <DetailsSection title="Important Information" icon="info-outline" tone="amber" initiallyOpen={false}>
+            <InfoBlocks blocks={content.important} />
+          </DetailsSection>
+        ) : null}
+
+        {content.faqs.length ? (
+          <DetailsSection title="FAQs" icon="help-outline" badge={String(content.faqs.length)} collapsible={false}>
+            <FaqAccordion faqs={content.faqs} />
+          </DetailsSection>
+        ) : null}
+
+        {/* Enquiry-only services keep the dedicated enquiry form; paid services book instead. */}
+        {isEnquiryOnly && !insurance && serviceData.enquiry_fields.length ? (
+          <View style={styles.enquiry} onLayout={event => { enquiryFormY.current = event.nativeEvent.layout.y; }}>
+            <DynamicEnquiryForm
+              title="Send an Enquiry"
+              description="Share your details and our team will get back to you."
+              fields={serviceData.enquiry_fields}
+              values={formValues}
+              onChange={(field, value) => setFormValues(prev => ({ ...prev, [field]: value }))}
+              onSubmit={submitEnquiry}
+              isSubmitting={submitting}
+            />
+          </View>
+        ) : null}
+
+        <SupportCard
+          serviceId={currentServiceId}
+          onHelp={() => navigation.navigate('HelpForm', {
+            context: 'services',
+            // The ticket form shows (and the ticket carries) the service being viewed.
+            subject: {
+              kind: 'service',
+              id: currentServiceId,
+              name: content.title,
+              option: showVariants ? variantOptions.find(option => option.id === activeVariant?.id)?.label ?? null : null,
+              category: categoryName,
+              price: isEnquiryOnly ? null : price.price,
+              enquiryOnly: isEnquiryOnly,
+              image: heroUri ?? null,
+            },
+          })}
+        />
+
+        <YouMayNeedServicesCarousel excludeServiceId={currentServiceId} />
+      </KeyboardAwareForm>
+
+      <BookingBar
+        price={price.price}
+        rpPrice={activeRpPrice}
+        isEnquiryOnly={isEnquiryOnly}
+        bookable={activeVariant?.pricing ? activeVariant.pricing.purchasable : true}
+        showAddToCart={!insurance}
+        addingToCart={addingToCart}
+        onAddToCart={handleAddToCart}
+        onBook={handleBook}
+        onEnquire={handleEnquire}
+        bottomOffset={stickyCTA.bottomOffset}
+        onLayout={stickyCTA.onCtaLayout}
+      />
+    </View>
+    </ServiceThemeProvider>
+  );
+}
+
+export default ServiceDescription;
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
+  centerText: { fontSize: 14, textAlign: 'center' },
+  enquiry: { marginTop: 8 },
+});

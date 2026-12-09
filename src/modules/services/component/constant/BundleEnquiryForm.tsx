@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ScrollView,
@@ -29,8 +30,6 @@ import {
   type CreateServiceEnquiryPayload,
 } from '../../api/ServiceAPI';
 import { useServicesTheme } from '../../utils/useServicesTheme';
-import { useTranslation } from "react-i18next";
-import i18n from "../../../../i18n";
 
 const FolderService = require('../../assete/service/FolderService.png');
 
@@ -45,12 +44,12 @@ const PINCODE_FIELDS = ['pincode', 'zip', 'zipcode'];
 const NOTES_FIELDS = ['additional_notes', 'notes', 'description', 'message', 'remarks'];
 
 const DEFAULT_FIELDS: BundleEnquiryField[] = [
-  { label: 'services:enquiry.fields.fullName', field_name: 'full_name', field_type: 'text', is_required: 1 },
-  { label: 'services:enquiry.fields.mobile', field_name: 'mobile_number', field_type: 'text', is_required: 1 },
-  { label: 'services:enquiry.fields.email', field_name: 'email_id', field_type: 'text', is_required: 1 },
-  { label: 'services:enquiry.fields.city', field_name: 'city', field_type: 'text', is_required: 1 },
-  { label: 'services:enquiry.fields.pincode', field_name: 'pincode', field_type: 'number', is_required: 1 },
-  { label: 'services:enquiry.fields.notes', field_name: 'additional_notes', field_type: 'textarea', is_required: 0 },
+  { label: 'Full Name', field_name: 'full_name', field_type: 'text', is_required: 1 },
+  { label: 'Mobile Number', field_name: 'mobile_number', field_type: 'text', is_required: 1 },
+  { label: 'Email ID', field_name: 'email_id', field_type: 'text', is_required: 1 },
+  { label: 'City', field_name: 'city', field_type: 'text', is_required: 1 },
+  { label: 'Pincode', field_name: 'pincode', field_type: 'number', is_required: 1 },
+  { label: 'Additional Notes', field_name: 'additional_notes', field_type: 'textarea', is_required: 0 },
 ];
 
 const DEFAULT_SAFETY_TEXT =
@@ -59,9 +58,7 @@ const DEFAULT_SAFETY_TEXT =
 const hasAnyValue = (value: string | undefined) => Boolean(value && value.trim());
 
 function BundleEnquiryForm() {
-  const { t: tx } = useTranslation();
-  // Built-in fields carry translation keys; server-provided labels are shown as sent.
-  const fieldLabel = (label: string) => (label.startsWith('services:') ? tx(label) : label);
+  const { t: translateUi } = useTranslation('common');
   const navigation = useNavigation<NavProp>();
   const route = useRoute<RoutePropType>();
   const alert = useAlert();
@@ -72,7 +69,7 @@ function BundleEnquiryForm() {
   const initialBundleId = Number(route?.params?.bundleId || 0);
   const [bundleId] = useState(initialBundleId);
   const [bundleTitle, setBundleTitle] = useState(route?.params?.title || 'Bundle Enquiry');
-  const [safetyTitle, setSafetyTitle] = useState(route?.params?.safetyTitle || '100% Data Safety');
+  const [safetyTitle, setSafetyTitle] = useState(route?.params?.safetyTitle || 'Your Data Privacy');
   const [safetyText, setSafetyText] = useState(route?.params?.safetyText || DEFAULT_SAFETY_TEXT);
   const [enquiryFields, setEnquiryFields] = useState<BundleEnquiryField[]>(
     Array.isArray(route?.params?.enquiryFields) && route.params.enquiryFields.length
@@ -234,7 +231,7 @@ function BundleEnquiryForm() {
     });
 
     if (missing.length) {
-      alert.error(i18n.t("services:bundleEnquiryForm.missingInfo"), i18n.t("services:bundleEnquiryForm.pleaseFillAllRequiredFields"));
+      alert.error('Missing Info', 'Please fill all required fields.');
       return false;
     }
 
@@ -243,7 +240,7 @@ function BundleEnquiryForm() {
       const key = String(emailField.field_name || '');
       const emailValue = String(form[key] || '').trim();
       if (emailValue && !/^\S+@\S+\.\S+$/.test(emailValue)) {
-        alert.error(i18n.t("services:bundleEnquiryForm.invalidEmail"), i18n.t("services:bundleEnquiryForm.pleaseEnterAValidEmail"));
+        alert.error('Invalid Email', 'Please enter a valid email address.');
         return false;
       }
     }
@@ -277,7 +274,7 @@ function BundleEnquiryForm() {
 
     // ✅ Validation (important)
     if (!name || !email || !mobile) {
-      alert.error(i18n.t("services:bundleEnquiryForm.error"), i18n.t("services:bundleEnquiryForm.nameEmailAndMobileAre"));
+      alert.error('Error', 'Name, Email and Mobile are required');
       return;
     }
 
@@ -299,7 +296,7 @@ function BundleEnquiryForm() {
     );
 
     if (!bundleId) {
-      alert.error(i18n.t("services:bundleEnquiryForm.error"), i18n.t("services:bundleEnquiryForm.unableToIdentifyBundleDetails"));
+      alert.error('Error', 'Unable to identify bundle details for this enquiry. Please try again.');
       return;
     }
 
@@ -325,17 +322,17 @@ function BundleEnquiryForm() {
     const response = await createServiceEnquiry(payload);
 
     if (!response?.success) {
-      throw new Error(response?.message || i18n.t("services:r2.failedToSubmitEnquiry"));
+      throw new Error(response?.message || 'Failed to submit enquiry');
     }
 
     const enquiryRef = String(response?.data?.enquiry_ref || response?.enquiry_ref || '').trim();
 
-    alert.success(i18n.t("services:bundleEnquiryForm.success"), response?.message || i18n.t("services:r2.enquirySubmittedSuccessfully"));
+    alert.success('Success', response?.message || 'Enquiry submitted successfully');
 
     navigation.navigate('SubmittedSuccessful', {
-      statusText: tx('services:enquiry.confirmed'),
-      title: tx('services:enquiry.submitted'),
-      description: tx('services:enquiry.contactShortly'),
+      statusText: 'Enquiry Confirmed',
+      title: 'Enquiry Submitted Successfully',
+      description: 'Our team will contact you shortly.',
       enquiryId: enquiryRef || '#ENQ',
     });
 
@@ -344,7 +341,7 @@ function BundleEnquiryForm() {
 
     alert.error(
       'Error',
-      error?.response?.data?.message || error?.message || i18n.t("services:r2.failedToSubmitEnquiry")
+      error?.response?.data?.message || error?.message || 'Failed to submit enquiry'
     );
   } finally {
     setIsSubmitting(false);
@@ -372,10 +369,10 @@ function BundleEnquiryForm() {
           isRequired ? styles.label : styles.labelOptional,
           { color: isRequired ? servicesTheme.colors.text : servicesTheme.colors.muted },
         ]}>
-          {fieldLabel(field.label || key)}
+          {field.label || key}
           {isRequired
             ? <Text style={styles.star}> *</Text>
-            : <Text style={styles.optionalTag}>{tx("services:bundleEnquiryForm.optional")}</Text>
+            : <Text style={styles.optionalTag}> (optional)</Text>
           }
         </Text>
 
@@ -385,7 +382,7 @@ function BundleEnquiryForm() {
           { backgroundColor: inputSurface, borderColor: servicesTheme.colors.border },
         ]}>
           <TextInput
-            placeholder={tx('services:enquiry.enterFieldHere', { field: fieldLabel(field.label || key) })}
+            placeholder={`Enter ${(field.label || key).toLowerCase()} here`}
             placeholderTextColor={servicesTheme.colors.subtle}
             value={form[key] || ''}
             onChangeText={(t) => {
@@ -440,9 +437,9 @@ function BundleEnquiryForm() {
               <MaterialIcons name="chat-bubble-outline" size={18} color={servicesTheme.colors.primary} />
             </View>
             <View style={styles.headerTextCol}>
-              <Text style={[styles.heading, { color: servicesTheme.colors.textStrong }]}>{tx("services:bundleEnquiryForm.enquireNow")}</Text>
+              <Text style={[styles.heading, { color: servicesTheme.colors.textStrong }]}>{translateUi('common:enquireNow')}</Text>
               <Text style={[styles.desc, { color: servicesTheme.colors.muted }]}>
-                {tx("services:bundleEnquiryForm.fillOutTheFormBelow")}
+                Fill out the form below and our team will get in touch with you shortly.
               </Text>
             </View>
           </View>
@@ -459,7 +456,7 @@ function BundleEnquiryForm() {
             ? enquiryFields.map((field, i) => renderField(field, i))
             : (
               <Text style={[styles.noFieldsText, { color: servicesTheme.colors.muted }]}>
-                {tx("services:bundleEnquiryForm.noFormFieldsAvailablePlease")}
+                No form fields available. Please try again.
               </Text>
             )}
 
@@ -475,13 +472,12 @@ function BundleEnquiryForm() {
             >
               {isSubmitting
                 ? <ActivityIndicator size="small" color="#FFFFFF" />
-                : <Text style={styles.submitText}>{tx("services:bundleEnquiryForm.submit")}</Text>
+                : <Text style={styles.submitText}>{translateUi('common:submit')}</Text>
               }
             </LinearGradient>
           </TouchableOpacity>
         </View>
 
-        <View style={styles.safetyCardWrap}>
         <LinearGradient
           colors={['#F4FFF1', '#E8FFE0']}
           style={styles.safetyCard}
@@ -499,7 +495,6 @@ function BundleEnquiryForm() {
             />
           </View>
         </LinearGradient>
-        </View>
       </ScrollView>
     </View>
   );
@@ -666,22 +661,18 @@ const styles = StyleSheet.create({
     elevation: 0,
   },
 
-  safetyCardWrap: {
-    borderRadius: 18,
+  safetyCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
     marginHorizontal: 16,
     marginTop: 14,
-    backgroundColor: '#E8FFE0',
+    borderRadius: 18,
     shadowColor: '#1F2937',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.06,
     shadowRadius: 14,
     elevation: 3,
-  },
-  safetyCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 16,
-    borderRadius: 18,
   },
 
   safetyTextWrap: {

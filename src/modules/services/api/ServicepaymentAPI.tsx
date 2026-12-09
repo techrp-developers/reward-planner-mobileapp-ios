@@ -1,4 +1,5 @@
 import api from "../../common/auth/api/axios";
+import type { VerifyPaymentData } from "../types/ServiceBookingTypes";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -22,9 +23,8 @@ export type VerifyServicePaymentPayload = {
 export type VerifyServicePaymentResponse = {
   success: boolean;
   message?: string;
-  data?: {
-    redirect_to: string; // "/service-order-documents/parent-documents/:id"
-  };
+  /** Older servers send only redirect_to; booking-era servers add next_action and references. */
+  data?: Partial<VerifyPaymentData> & { redirect_to?: string };
 };
 
 export type CheckServicePaymentStatusResponse = {
@@ -68,6 +68,21 @@ export const createServicePaymentOrder = async (
   return res.data;
 };
 
+/**
+ * POST /v1/service-orders/settle-zero-payable { parent_order_id }
+ * Confirms an order whose payable is exactly ₹0.00 without Razorpay. The server refuses with
+ * 503 SERVICE_ZERO_PAYABLE_DISABLED while the switch is off; callers show its message.
+ * Throws the axios error so callers can read response.data.code.
+ */
+export const settleZeroPayableOrder = async (parent_order_id: string) => {
+  const res = await api.post("/v1/service-orders/settle-zero-payable", { parent_order_id });
+  return res.data as {
+    success: boolean;
+    data?: { parent_order_id: string; settlement: string; payable: string; already_settled?: boolean; next_action?: string;
+      booking_references?: string[]; documents_required?: number; documents_optional?: number };
+  };
+};
+
 // ─── 2. Verify Payment ────────────────────────────────────────────────────────
 
 /**
@@ -87,7 +102,7 @@ export const verifyServicePayment = async (
   } catch (err: any) {
     const status = Number(err?.response?.status ?? 0);
     const message = getServicePaymentError(err, "Payment verification failed");
-    console.error("❌ Verify Service Payment Error:", { status, message, data: err?.response?.data });
+    console.error("❌ Verify Service Payment Error:", { status, message });
     throw { status, message, data: err?.response?.data };
   }
 };

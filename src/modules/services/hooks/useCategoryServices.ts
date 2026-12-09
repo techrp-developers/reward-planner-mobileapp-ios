@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import {
   getCategoryServices,
   getCachedCategoryServices,
+  type CategoryMeta,
   type CategoryServiceItem,
+  type CategoryServicesResult,
 } from '../services/categoryServices';
-import i18n from "../../../i18n";
 
 type UseCategoryServicesState = {
   loading: boolean;
@@ -12,7 +13,27 @@ type UseCategoryServicesState = {
   services: CategoryServiceItem[];
   directServiceId: number | null;
   directTitle?: string;
+  /** Name, icon, description and theme fields of the category (when the API sends them). */
+  category: CategoryMeta | null;
 };
+
+const fromResult = (result: CategoryServicesResult): UseCategoryServicesState =>
+  result.kind === 'direct'
+    ? {
+        loading: false,
+        error: null,
+        services: [],
+        directServiceId: result.serviceId,
+        directTitle: result.title,
+        category: result.category ?? null,
+      }
+    : {
+        loading: false,
+        error: null,
+        services: result.services,
+        directServiceId: null,
+        category: result.category ?? null,
+      };
 
 export function useCategoryServices(categoryId: number): UseCategoryServicesState {
   const [state, setState] = useState<UseCategoryServicesState>(() => {
@@ -21,30 +42,14 @@ export function useCategoryServices(categoryId: number): UseCategoryServicesStat
         ? getCachedCategoryServices(categoryId)
         : null;
 
-    if (cached?.kind === 'direct') {
-      return {
-        loading: false,
-        error: null,
-        services: [],
-        directServiceId: cached.serviceId,
-        directTitle: cached.title,
-      };
-    }
-
-    if (cached?.kind === 'list') {
-      return {
-        loading: false,
-        error: null,
-        services: cached.services,
-        directServiceId: null,
-      };
-    }
+    if (cached) return fromResult(cached);
 
     return {
       loading: true,
       error: null,
       services: [],
       directServiceId: null,
+      category: null,
     };
   });
 
@@ -54,32 +59,17 @@ export function useCategoryServices(categoryId: number): UseCategoryServicesStat
     if (!Number.isFinite(categoryId) || categoryId <= 0) {
       setState({
         loading: false,
-        error: i18n.t("services:r2.invalidCategory"),
+        error: 'Invalid category.',
         services: [],
         directServiceId: null,
+        category: null,
       });
       return;
     }
 
     const cached = getCachedCategoryServices(categoryId);
-    if (cached?.kind === 'direct') {
-      setState({
-        loading: false,
-        error: null,
-        services: [],
-        directServiceId: cached.serviceId,
-        directTitle: cached.title,
-      });
-      return;
-    }
-
-    if (cached?.kind === 'list') {
-      setState({
-        loading: false,
-        error: null,
-        services: cached.services,
-        directServiceId: null,
-      });
+    if (cached) {
+      setState(fromResult(cached));
       return;
     }
 
@@ -88,32 +78,16 @@ export function useCategoryServices(categoryId: number): UseCategoryServicesStat
     getCategoryServices(categoryId)
       .then(result => {
         if (cancelled) return;
-
-        if (result.kind === 'direct') {
-          setState({
-            loading: false,
-            error: null,
-            services: [],
-            directServiceId: result.serviceId,
-            directTitle: result.title,
-          });
-          return;
-        }
-
-        setState({
-          loading: false,
-          error: null,
-          services: result.services,
-          directServiceId: null,
-        });
+        setState(fromResult(result));
       })
       .catch(() => {
         if (cancelled) return;
         setState({
           loading: false,
-          error: i18n.t("services:r2.failedToLoadServicesPleaseTry"),
+          error: 'Failed to load services. Please try again.',
           services: [],
           directServiceId: null,
+          category: null,
         });
       });
 

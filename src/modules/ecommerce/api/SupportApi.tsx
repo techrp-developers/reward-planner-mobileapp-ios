@@ -24,6 +24,14 @@ export type SupportTicket = {
   reference_label?: string;
 };
 
+export type SupportSubject = Record<string, unknown> & {
+  label?: string;
+  subject?: string;
+  reference_type?: 'order';
+  reference_id?: string;
+  reference_label?: string;
+};
+
 export type CreateSupportTicketPayload = {
   description: string;
   category_id: number;

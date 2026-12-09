@@ -11,9 +11,6 @@ import {
 import ServiceTop from "../../../../assets/homepage/service_top_nav.png";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
 import { useServicesTheme } from "../../utils/useServicesTheme";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import i18n from "../../../../i18n";
-import { useTranslation } from "react-i18next";
 
 type Props = {
   showSearch?: boolean;
@@ -25,10 +22,8 @@ type Props = {
 };
 
 function ServiceHead({ showSearch, search, onChangeSearch, onFocusSearch, onBackPress, autoFocus }: Props) {
-  useTranslation(); // re-render on language change
   const servicesTheme = useServicesTheme();
   const { width } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
   const HEADER_HEIGHT = Math.round(width * 0.4);
 
   return (
@@ -40,7 +35,7 @@ function ServiceHead({ showSearch, search, onChangeSearch, onFocusSearch, onBack
         <TouchableOpacity
           onPress={onBackPress}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          style={[styles.backBtn, { top: insets.top + 10 }]}
+          style={styles.backBtn}
         >
           <MaterialCommunityIcons name="arrow-left" size={24} color="#fff" />
         </TouchableOpacity>
@@ -59,7 +54,7 @@ function ServiceHead({ showSearch, search, onChangeSearch, onFocusSearch, onBack
         >
           <MaterialCommunityIcons name="magnify" size={20} color={servicesTheme.colors.primary} />
           <TextInput
-            placeholder={i18n.t('services:search.panItr')}
+            placeholder='Search "PAN Card, ITR Filing…"'
             placeholderTextColor={servicesTheme.colors.muted}
             style={[styles.searchInput, { color: servicesTheme.colors.text }]}
             value={search}
@@ -125,6 +120,7 @@ const styles = StyleSheet.create({
   },
   backBtn: {
     position: "absolute",
+    top: 14,
     left: 14,
     width: 36,
     height: 36,

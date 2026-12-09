@@ -16,13 +16,12 @@ export default function ServiceHomeStack() {
             }}
         >
             <Stack.Screen name="Home" getComponent={() => require("../component/screens/HomeScreen").default} />
-            <Stack.Screen name="ExternalComingSoon" getComponent={() => require("../external/ExternalComingSoonScreen").default} />
-            <Stack.Screen name="ExternalCategories" getComponent={() => require("../external/ExternalCategoriesScreen").default} />
-            <Stack.Screen name="ExternalEnquiry" getComponent={() => require("../external/ExternalEnquiryScreen").default} />
-            <Stack.Screen name="ExternalConfirmation" getComponent={() => require("../external/ExternalConfirmationScreen").default} />
-            <Stack.Screen name="MyEnquiries" getComponent={() => require("../external/MyEnquiriesScreen").default} />
-            <Stack.Screen name="ExternalEnquiryDetail" getComponent={() => require("../external/ExternalEnquiryDetailScreen").default} />
+            <Stack.Screen name="ServiceCampaign" getComponent={() => require("../component/screens/ServiceCampaignScreen").default} />
             <Stack.Screen name="ServiceSearch" getComponent={() => require("../component/screens/ServiceSearchScreen").default} />
+            <Stack.Screen name="ServiceHomeSection" getComponent={() => require("../component/screens/ServiceHomeSectionScreen").default} />
+            <Stack.Screen name="BookingDetails" getComponent={() => require("../component/screens/BookingDetailsScreen").default} />
+            {/* Paid booking: no swipe back into an already-paid checkout. */}
+            <Stack.Screen name="BookingSuccess" options={{ gestureEnabled: false }} getComponent={() => require("../component/screens/BookingSuccessScreen").default} />
             <Stack.Screen name="Health" getComponent={() => require("../component/insurance/Health").default} />
             <Stack.Screen name="SuperTopUp" getComponent={() => require("../component/insurance/SuperTop").default} />
             <Stack.Screen name="PersonalAccident" getComponent={() => require("../component/insurance/PA").default} />

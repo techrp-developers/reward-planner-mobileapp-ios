@@ -15,14 +15,12 @@ import Card from './Card';
 import { HomeStackParamList, type ServiceItem } from '../../navigation/type';
 import { useServiceHome } from '../../hooks/useServiceHome';
 import { useServicesTheme } from '../../utils/useServicesTheme';
-import { useTranslation } from "react-i18next";
-import i18n from "../../../../i18n";
+import { listingPriceFromCustomerPricing } from '../../utils/servicePriceDisplay';
 
 const LimitedImage = require('../../assete/service/Limited_offer.png');
 const fallbackImg = require('../../assete/gov_documet/domacile_certificate.png');
 
 export default function LimitedOffer() {
-  const { t: tx } = useTranslation();
   const navigation = useNavigation<NavigationProp<HomeStackParamList>>();
   const servicesTheme = useServicesTheme();
   const { data, isLoading, error } = useServiceHome();
@@ -58,8 +56,8 @@ export default function LimitedOffer() {
   return (
     <View style={styles.wrapper}>
       <View style={styles.headerRow}>
-        <Text style={[styles.heading, { color: servicesTheme.colors.textStrong }]}>{tx("services:limitedOffer.limitedTimeOffers")}</Text>
-        <Text style={[styles.subheading, { color: servicesTheme.colors.muted }]}>{tx("services:limitedOffer.grabThemBeforeTheyRe")}</Text>
+        <Text style={[styles.heading, { color: servicesTheme.colors.textStrong }]}>Limited Time Offers</Text>
+        <Text style={[styles.subheading, { color: servicesTheme.colors.muted }]}>Grab them before they're gone</Text>
       </View>
 
       <View style={styles.shadowWrap}>
@@ -84,10 +82,12 @@ export default function LimitedOffer() {
             style={styles.right}
           >
             {services.map(item => {
-              const discount =
-                item.discount_percent && item.discount_percent > 0
-                  ? `${item.discount_percent}%`
-                  : undefined;
+              const listing = listingPriceFromCustomerPricing(item.customer_pricing);
+              const priced = listing?.kind === 'price' ? listing : null;
+              const legacyPrice = Number(item.price) > 0 ? `₹${item.price}` : 'Get Quote';
+              const price = listing?.kind === 'enquiry' ? 'Enquire Now' : priced?.price ?? legacyPrice;
+              const legacyDiscount = Number(item.discount_percent) > 0 ? `${item.discount_percent}%` : undefined;
+              const discount = listing ? priced?.discount ?? undefined : legacyDiscount;
               const coinsText = item.coins ? `${item.coins}` : '0';
               const reviews = String(item.review_count ?? 0);
 
@@ -96,8 +96,11 @@ export default function LimitedOffer() {
                   key={`${item.service_id}-${item.variant_id}`}
                   title={item.title || item.name}
                   image={getImageSource(item)}
-                  price={Number(item.price) > 0 ? `₹${item.price}` : i18n.t("services:r2.getQuote")}
-                  oldPrice={item.mrp ? `${item.mrp}` : `${item.price}`}
+                  price={price}
+                  oldPrice={listing ? priced?.oldPrice ?? undefined : Number(item.mrp) > Number(item.price) ? String(item.mrp) : undefined}
+                  rpPrice={priced?.rpPrice}
+                  rpCoins={priced?.rpCoins}
+                  earnCoins={priced?.earnCoins ?? undefined}
                   rating={item.rating}
                   users={reviews}
                   coins={coinsText}
@@ -105,6 +108,7 @@ export default function LimitedOffer() {
                   onPress={() =>
                     navigation.navigate('ServiceDescription', {
                       serviceId: item.service_id,
+                      variantId: item.variant_id || undefined,
                       title: item.name,
                     })
                   }

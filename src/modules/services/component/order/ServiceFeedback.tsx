@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
@@ -22,9 +23,6 @@ import OrderItemCard from '../../../../modules/common/order/OrderItemCard';
 import { submitServiceFeedback } from '../../api/OrderAPI';
 import type { HomeStackParamList } from '../../navigation/type';
 import { useServicesTheme } from '../../utils/useServicesTheme';
-import { useTranslation } from "react-i18next";
-import i18n from "../../../../i18n";
-import { translateSourceText } from "../../../../i18n/sourceText";
 
 type Nav = NativeStackNavigationProp<HomeStackParamList>;
 type RouteT = RouteProp<HomeStackParamList, 'ServiceFeedback'>;
@@ -62,7 +60,7 @@ const REUSE_OPTIONS = [
 ];
 
 export default function ServiceFeedback() {
-  const { t: tx } = useTranslation();
+  const { t: translateUi } = useTranslation('common');
   const navigation = useNavigation<Nav>();
   const servicesTheme = useServicesTheme();
   const route = useRoute<RouteT>();
@@ -88,7 +86,7 @@ export default function ServiceFeedback() {
 
   const handleSubmit = async () => {
     if (!rating) {
-      Alert.alert(i18n.t("services:serviceFeedback.ratingRequired"), i18n.t("services:serviceFeedback.pleaseRateYourOverallService"));
+      Alert.alert('Rating required', 'Please rate your overall service experience.');
       return;
     }
 
@@ -106,18 +104,18 @@ export default function ServiceFeedback() {
       });
 
       if (res?.success) {
-        Alert.alert(i18n.t("services:serviceFeedback.thankYou"), i18n.t("services:serviceFeedback.yourFeedbackHasBeenSubmitted"), [
+        Alert.alert('Thank you!', 'Your feedback has been submitted successfully.', [
           {
-            text: i18n.t('common:actions.ok'),
+            text: translateUi('common:ok'),
             onPress: () => navigation.navigate('ServiceOrderDetail', { parent_order_id }),
           },
         ]);
         return;
       }
 
-      Alert.alert(i18n.t("services:serviceFeedback.submissionFailed"), res?.message || i18n.t("services:r2.unableToSubmitFeedback"));
+      Alert.alert('Submission failed', res?.message || 'Unable to submit feedback.');
     } catch (err: any) {
-      Alert.alert(i18n.t("services:serviceFeedback.submissionFailed"), err?.message || i18n.t("services:r2.unableToSubmitFeedback"));
+      Alert.alert('Submission failed', err?.message || 'Unable to submit feedback.');
     } finally {
       setSubmitting(false);
     }
@@ -126,7 +124,7 @@ export default function ServiceFeedback() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
       <Header
-        title={tx("services:serviceFeedback.serviceFeedback")}
+        title="Service Feedback"
         onBack={() => navigation.goBack()}
       />
 
@@ -143,57 +141,57 @@ export default function ServiceFeedback() {
             )
           }
           title={service_name || 'Service'}
-          weight={variant_name || i18n.t("services:r2.tellUsAboutYourCompletedService")}
+          weight={variant_name || 'Tell us about your completed service'}
           orderId={order_ref}
         />
 
         <StarRatingCard
-          title={tx("services:serviceFeedback.howWasYourExperienceWith")}
+          title="How was your experience with this service?"
           rating={rating}
           onChange={setRating}
         />
 
         <IconScaleCard
-          title={tx("services:serviceFeedback.howEasyWasItTo")}
+          title="How easy was it to complete this service on our app?"
           value={easeRating}
           labels={EASE_LABELS}
           onChange={setEaseRating}
         />
 
         <IconScaleCard
-          title={tx("services:serviceFeedback.howWasYourExperienceWith2")}
+          title="How was your experience with our Service Expert?"
           value={expertRating}
           labels={EXPERT_LABELS}
           onChange={setExpertRating}
         />
 
         <OptionCard
-          title={tx("services:serviceFeedback.wasYourServiceCompletedWithin")}
+          title="Was your service completed within the expected time?"
           options={COMPLETION_OPTIONS}
           value={completionTime}
           onChange={setCompletionTime}
         />
 
         <OptionCard
-          title={tx("services:serviceFeedback.didYouFeelConfidentThat")}
+          title="Did you feel confident that your service was handled correctly?"
           options={CONFIDENCE_OPTIONS}
           value={confidence}
           onChange={setConfidence}
         />
 
         <OptionCard
-          title={tx("services:serviceFeedback.wouldYouUseThisService")}
+          title="Would you use this service again?"
           options={REUSE_OPTIONS}
           value={reuseIntent}
           onChange={setReuseIntent}
         />
 
         <View style={[styles.commentSection, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border }]}>
-          <Text style={[styles.commentTitle, { color: servicesTheme.colors.textStrong }]}>{tx("services:serviceFeedback.anythingYouDLikeUs")}</Text>
+          <Text style={[styles.commentTitle, { color: servicesTheme.colors.textStrong }]}>Anything you’d like us to improve?</Text>
           <TextInput
             value={comment}
             onChangeText={setComment}
-            placeholder={tx("services:serviceFeedback.typeHere")}
+            placeholder="Type here"
             placeholderTextColor={servicesTheme.colors.subtle}
             multiline
             textAlignVertical="top"
@@ -215,7 +213,7 @@ export default function ServiceFeedback() {
             {submitting ? (
               <ActivityIndicator color="#FFF" />
             ) : (
-              <Text style={styles.submitText}>{tx("services:serviceFeedback.submit")}</Text>
+              <Text style={styles.submitText}>{translateUi('common:submit')}</Text>
             )}
           </LinearGradient>
         </TouchableOpacity>
@@ -383,7 +381,7 @@ function OptionCard({
               <View style={[styles.radio, selected && styles.radioActive]}>
                 {selected ? <View style={styles.radioInner} /> : null}
               </View>
-              <Text style={[styles.optionText, { color: servicesTheme.colors.text }]}>{translateSourceText("services", option.label)}</Text>
+              <Text style={[styles.optionText, { color: servicesTheme.colors.text }]}>{option.label}</Text>
             </TouchableOpacity>
           );
         })}

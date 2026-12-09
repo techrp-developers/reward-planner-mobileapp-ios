@@ -1,37 +1,53 @@
 import { useMemo } from 'react';
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { SERVICE_SPACE, useCategoryTheme } from '../../theme/serviceTheme';
 import { useNavigation } from '@react-navigation/native';
 import type { NavigationProp } from '@react-navigation/native';
 
 import Card from './Card';
+import { listingPriceFromCustomerPricing } from '../../utils/servicePriceDisplay';
 import { HomeStackParamList, type ServiceItem } from '../../navigation/type';
 import { useServiceHome } from '../../hooks/useServiceHome';
 import { useServicesTheme } from '../../utils/useServicesTheme';
-import { useTranslation } from "react-i18next";
-import i18n from "../../../../i18n";
+import { formatInr } from '../../utils/formatInr';
 
 const fallbackImg = require('../../assete/gov_documet/aadhar card.png');
+/** Matches Card's marginRight. */
+const CARD_GAP = 10;
 
-const YouMayNeedServicesCarousel = () => {
-  const { t: tx } = useTranslation();
+type Props = {
+  /** The service being viewed is never recommended to itself. */
+  excludeServiceId?: number;
+};
+
+const YouMayNeedServicesCarousel = ({ excludeServiceId }: Props = {}) => {
   const navigation = useNavigation<NavigationProp<HomeStackParamList>>();
   const servicesTheme = useServicesTheme();
+  const theme = useCategoryTheme();
+  const { width } = useWindowDimensions();
+  // About 2.2 cards per screen, so the next one visibly peeks in.
+  const cardWidth = Math.round(Math.min((width - SERVICE_SPACE.page - CARD_GAP * 2) / 2.2, 190));
   const { data, isLoading, error } = useServiceHome();
 
   const services = useMemo((): ServiceItem[] => {
     if (!data?.data) return [];
     const section = data.data.find(s => s.section_key === 'featured_services');
-    return (section?.items as ServiceItem[]) ?? [];
-  }, [data]);
+    // One card per service, excluding the current one.
+    const seen = new Set<number>();
+    return ((section?.items as ServiceItem[]) ?? []).filter(item => {
+      if (!item?.service_id || item.service_id === excludeServiceId || seen.has(item.service_id)) return false;
+      seen.add(item.service_id);
+      return true;
+    });
+  }, [data, excludeServiceId]);
 
   if (isLoading) {
     return (
       <View style={styles.wrapper}>
         <View style={styles.headerRow}>
-          <Text style={[styles.heading, { color: servicesTheme.colors.textStrong }]}>{tx("services:youMayNeedServicesCarousel.youMayAlsoNeed")}</Text>
-          <Text style={[styles.subheading, { color: servicesTheme.colors.muted }]}>{tx("services:youMayNeedServicesCarousel.handyAddOnsForThis")}</Text>
+          <Text style={[styles.heading, { color: servicesTheme.colors.textStrong }]}>You May Also Need</Text>
         </View>
-        <ActivityIndicator size="small" color="#8665FF" style={styles.loader} />
+        <ActivityIndicator size="small" color={theme.primary} style={styles.loader} />
       </View>
     );
   }
@@ -41,8 +57,7 @@ const YouMayNeedServicesCarousel = () => {
   return (
     <View style={styles.wrapper}>
       <View style={styles.headerRow}>
-        <Text style={[styles.heading, { color: servicesTheme.colors.textStrong }]}>{tx("services:youMayNeedServicesCarousel.youMayAlsoNeed")}</Text>
-        <Text style={[styles.subheading, { color: servicesTheme.colors.muted }]}>{tx("services:youMayNeedServicesCarousel.handyAddOnsForThis")}</Text>
+        <Text style={[styles.heading, { color: servicesTheme.colors.textStrong }]}>You May Also Need</Text>
       </View>
 
       <ScrollView
@@ -53,30 +68,29 @@ const YouMayNeedServicesCarousel = () => {
         {services.map(item => {
           const imageUri = item.variant_image || item.service_image || item.image;
           const imageSource = imageUri ? { uri: imageUri } : fallbackImg;
-          const discount =
-            item.discount_percent && item.discount_percent > 0
-              ? `${item.discount_percent}%`
-              : undefined;
-          const coinsText = item.coins ? String(item.coins) : '';
+          // customer_pricing decides strike-through, discount and RP Price; older rows
+          // keep the plain listing price with no unconfirmed claims.
+          const listing = listingPriceFromCustomerPricing(item.customer_pricing);
+          const hasReviews = Number(item.review_count ?? 0) > 0 && Number(item.rating ?? 0) > 0;
 
           return (
             <Card
               key={`${item.service_id}-${item.variant_id}`}
+              cardWidth={cardWidth}
               title={item.name}
               image={imageSource}
-              price={item.price > 0 ? `₹${item.price}` : i18n.t("services:r2.getQuote")}
-              oldPrice={
-                item.mrp && item.mrp > item.price
-                  ? `₹${item.mrp}`
-                  : undefined
-              }
-              rating={item.rating}
-              users={String(item.review_count ?? 0)}
-              coins={coinsText}
-              discount={discount}
+              price={listing ? (listing.kind === 'price' ? listing.price : 'Enquire Now') : item.price > 0 ? (formatInr(String(item.price)) ?? `₹${item.price}`) : 'Enquire Now'}
+              oldPrice={listing?.kind === 'price' ? listing.oldPrice ?? undefined : undefined}
+              discount={listing?.kind === 'price' ? listing.discount ?? undefined : undefined}
+              rpPrice={listing?.kind === 'price' ? listing.rpPrice : null}
+              rpCoins={listing?.kind === 'price' ? listing.rpCoins : undefined}
+              earnCoins={listing?.kind === 'price' ? listing.earnCoins ?? undefined : undefined}
+              rating={hasReviews ? item.rating : undefined}
+              users={hasReviews ? String(item.review_count) : undefined}
               onPress={() =>
                 navigation.navigate('ServiceDescription', {
                   serviceId: item.service_id,
+                  variantId: item.variant_id || undefined,
                   title: item.name,
                 })
               }
@@ -92,11 +106,11 @@ export default YouMayNeedServicesCarousel;
 
 const styles = StyleSheet.create({
   wrapper: {
-    marginTop: 22,
+    marginTop: 18,
   },
   headerRow: {
     marginHorizontal: 16,
-    marginBottom: 14,
+    marginBottom: 10,
   },
   heading: {
     fontSize: 17,

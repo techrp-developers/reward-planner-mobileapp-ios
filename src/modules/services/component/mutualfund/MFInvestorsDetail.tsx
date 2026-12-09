@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useState } from 'react';
 import {
     View,
@@ -22,9 +23,6 @@ import {
     type MFChildCategory,
 } from '../../api/MutualFundAPI';
 import { useServicesTheme } from '../../utils/useServicesTheme';
-import { useTranslation } from "react-i18next";
-import i18n from "../../../../i18n";
-import { translateSourceText } from "../../../../i18n/sourceText";
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_WIDTH = SCREEN_WIDTH * 0.42;
@@ -74,32 +72,32 @@ const PillToggle: React.FC<{
     const servicesTheme = useServicesTheme();
 
     return (
-        <View style={[toggle.container, { backgroundColor: servicesTheme.colors.surfaceAlt }]}>
-            {(['beginners', 'informed'] as Tab[]).map(tab => {
-                const label = tab === 'beginners' ? i18n.t("services:r2.newToMutualFunds") : i18n.t("services:r2.moreAboutMutualFunds");
-                const isActive = value === tab;
-                return isActive ? (
-                    <LinearGradient
-                        key={tab}
-                        colors={['#3545A3', '#080B26']}
-                        start={{ x: 0, y: 0.5 }}
-                        end={{ x: 1, y: 0.5 }}
-                        style={toggle.activeBtn}
-                    >
-                        <Text style={toggle.activeText}>{label}</Text>
-                    </LinearGradient>
-                ) : (
-                    <TouchableOpacity
-                        key={tab}
-                        style={toggle.inactiveBtn}
-                        onPress={() => onChange(tab)}
-                        activeOpacity={0.7}
-                    >
-                        <Text style={[toggle.inactiveText, { color: servicesTheme.colors.muted }]}>{label}</Text>
-                    </TouchableOpacity>
-                );
-            })}
-        </View>
+    <View style={[toggle.container, { backgroundColor: servicesTheme.colors.surfaceAlt }]}>
+        {(['beginners', 'informed'] as Tab[]).map(tab => {
+            const label = tab === 'beginners' ? 'New to Mutual Funds' : 'More about Mutual Funds';
+            const isActive = value === tab;
+            return isActive ? (
+                <LinearGradient
+                    key={tab}
+                    colors={['#3545A3', '#080B26']}
+                    start={{ x: 0, y: 0.5 }}
+                    end={{ x: 1, y: 0.5 }}
+                    style={toggle.activeBtn}
+                >
+                    <Text style={toggle.activeText}>{label}</Text>
+                </LinearGradient>
+            ) : (
+                <TouchableOpacity
+                    key={tab}
+                    style={toggle.inactiveBtn}
+                    onPress={() => onChange(tab)}
+                    activeOpacity={0.7}
+                >
+                    <Text style={[toggle.inactiveText, { color: servicesTheme.colors.muted }]}>{label}</Text>
+                </TouchableOpacity>
+            );
+        })}
+    </View>
     );
 };
 
@@ -115,14 +113,14 @@ const ArticleCard: React.FC<{
     const servicesTheme = useServicesTheme();
 
     return (
-        <TouchableOpacity style={[styles.card, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border, shadowColor: servicesTheme.colors.shadow }]} onPress={onPress} activeOpacity={0.88}>
-            <View style={[styles.thumbContainer, { backgroundColor: accentLight }]}>
-                <Image source={{ uri: item.thumbnail }} style={styles.thumb} resizeMode="cover" />
-            </View>
-            <View style={styles.cardBody}>
-                <Text style={[styles.cardTitle, { color: servicesTheme.colors.textStrong }]} numberOfLines={3}>{item.title}</Text>
-            </View>
-        </TouchableOpacity>
+    <TouchableOpacity style={[styles.card, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border, shadowColor: servicesTheme.colors.shadow }]} onPress={onPress} activeOpacity={0.88}>
+        <View style={[styles.thumbContainer, { backgroundColor: accentLight }]}>
+            <Image source={{ uri: item.thumbnail }} style={styles.thumb} resizeMode="cover" />
+        </View>
+        <View style={styles.cardBody}>
+            <Text style={[styles.cardTitle, { color: servicesTheme.colors.textStrong }]} numberOfLines={3}>{item.title}</Text>
+        </View>
+    </TouchableOpacity>
     );
 };
 
@@ -139,40 +137,40 @@ const SectionRow: React.FC<{
     onArticlePress: (articleId: number, sectionId: number) => void;
     onViewAll: (sectionId: number, sectionTitle: string) => void;
 }> = ({ section, accent, accentLight, onArticlePress, onViewAll }) => {
-    const { t: tx } = useTranslation();
+  const { t: translateUi } = useTranslation('common');
     const servicesTheme = useServicesTheme();
 
     return (
-        <View style={styles.sectionRow}>
-            <View style={styles.sectionHeader}>
-                <Text style={[styles.sectionTitle, { color: servicesTheme.colors.textStrong }]}>{section.title}</Text>
-                <Text style={[styles.sectionCount, { color: servicesTheme.colors.muted }]}>{section.article_count} articles</Text>
-            </View>
-
-            <FlatList
-                data={section.articles}
-                keyExtractor={item => item.id.toString()}
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.cardListContent}
-                ItemSeparatorComponent={CardSeparator}
-                renderItem={({ item }) => (
-                    <ArticleCard
-                        item={item}
-                        accentLight={accentLight}
-                        onPress={() => onArticlePress(item.id, section.id)}
-                    />
-                )}
-            />
-
-            <TouchableOpacity
-                style={[styles.viewAllBtn, { backgroundColor: accent }]}
-                onPress={() => onViewAll(section.id, section.title)}
-                activeOpacity={0.8}
-            >
-                <Text style={styles.viewAllText}>{tx("services:mFInvestorsDetail.viewAll")}</Text>
-            </TouchableOpacity>
+    <View style={styles.sectionRow}>
+        <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: servicesTheme.colors.textStrong }]}>{section.title}</Text>
+            <Text style={[styles.sectionCount, { color: servicesTheme.colors.muted }]}>{section.article_count} articles</Text>
         </View>
+
+        <FlatList
+            data={section.articles}
+            keyExtractor={item => item.id.toString()}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.cardListContent}
+            ItemSeparatorComponent={CardSeparator}
+            renderItem={({ item }) => (
+                <ArticleCard
+                    item={item}
+                    accentLight={accentLight}
+                    onPress={() => onArticlePress(item.id, section.id)}
+                />
+            )}
+        />
+
+        <TouchableOpacity
+            style={[styles.viewAllBtn, { backgroundColor: accent }]}
+            onPress={() => onViewAll(section.id, section.title)}
+            activeOpacity={0.8}
+        >
+            <Text style={styles.viewAllText}>{translateUi('common:viewAll')}</Text>
+        </TouchableOpacity>
+    </View>
     );
 };
 
@@ -181,7 +179,6 @@ const SectionRow: React.FC<{
 // ─────────────────────────────────────────────
 
 const MFInvestorsDetail: React.FC<Props> = ({ navigation, route }) => {
-    const { t: tx } = useTranslation();
     const servicesTheme = useServicesTheme();
     const { categoryId } = route.params;
 
@@ -199,7 +196,7 @@ const MFInvestorsDetail: React.FC<Props> = ({ navigation, route }) => {
                 setBeginnersSections(cats.find(c => c.id === 5)?.children ?? []);
                 setInformedSections(cats.find(c => c.id === 6)?.children ?? []);
             })
-            .catch(() => { })
+            .catch(() => {})
             .finally(() => setLoading(false));
     }, []);
 
@@ -225,8 +222,8 @@ const MFInvestorsDetail: React.FC<Props> = ({ navigation, route }) => {
                     <Text style={[styles.backIcon, { color: theme.accent }]}>‹</Text>
                 </TouchableOpacity>
                 <View style={styles.headerTextWrap}>
-                    <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]}>{translateSourceText("services", theme.headerTitle)}</Text>
-                    <Text style={[styles.headerSubtitle, { color: servicesTheme.colors.muted }]}>{translateSourceText("services", theme.headerSubtitle)}</Text>
+                    <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]}>{theme.headerTitle}</Text>
+                    <Text style={[styles.headerSubtitle, { color: servicesTheme.colors.muted }]}>{theme.headerSubtitle}</Text>
                 </View>
             </View>
 
@@ -247,7 +244,7 @@ const MFInvestorsDetail: React.FC<Props> = ({ navigation, route }) => {
                     {/* Sections */}
                     {sections.length === 0 ? (
                         <View style={styles.emptyWrap}>
-                            <Text style={[styles.emptyText, { color: servicesTheme.colors.muted }]}>{tx("services:mFInvestorsDetail.noContentAvailable")}</Text>
+                            <Text style={[styles.emptyText, { color: servicesTheme.colors.muted }]}>No content available.</Text>
                         </View>
                     ) : (
                         sections.map(section => (
@@ -284,14 +281,16 @@ const toggle = StyleSheet.create({
     },
     activeBtn: {
         flex: 1,
-
+        paddingVertical: 10,
+        paddingHorizontal: 8,
         borderRadius: 50,
         alignItems: 'center',
         justifyContent: 'center',
     },
     inactiveBtn: {
         flex: 1,
-
+        paddingVertical: 10,
+        paddingHorizontal: 8,
         borderRadius: 50,
         alignItems: 'center',
         justifyContent: 'center',
@@ -302,16 +301,12 @@ const toggle = StyleSheet.create({
         color: '#FFFFFF',
         letterSpacing: 0.1,
         textAlign: 'center',
-        paddingVertical: 10,
-        paddingHorizontal: 8,
     },
     inactiveText: {
         fontSize: 13,
         fontWeight: '600',
         color: '#6B7280',
         textAlign: 'center',
-        paddingVertical: 10,
-        paddingHorizontal: 8,
     },
 });
 

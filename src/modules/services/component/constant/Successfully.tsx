@@ -6,7 +6,10 @@ interface Props {
   statusText?: string;
   title: string;
   description: string;
-  enquiryId: string;
+  /** Server reference; the row is hidden when there is none. */
+  enquiryId?: string;
+  /** e.g. "Enquiry ID" (default) or "Booking ID". */
+  referenceLabel?: string;
 }
 
 const { width } = Dimensions.get('window');
@@ -16,6 +19,7 @@ const Successfully: React.FC<Props> = ({
   title,
   description,
   enquiryId,
+  referenceLabel = 'Enquiry ID',
 }) => {
   return (
     <View style={styles.root}>
@@ -49,11 +53,13 @@ const Successfully: React.FC<Props> = ({
         <Text style={styles.titleText}>{title}</Text>
         <Text style={styles.descText}>{description}</Text>
 
-        <View style={styles.idContainer}>
-          <Text style={styles.enquiryIdLabel}>
-            Enquiry ID: <Text style={styles.enquiryBold}>{enquiryId}</Text>
-          </Text>
-        </View>
+        {enquiryId ? (
+          <View style={styles.idContainer}>
+            <Text style={styles.enquiryIdLabel}>
+              {referenceLabel}: <Text style={styles.enquiryBold}>{enquiryId}</Text>
+            </Text>
+          </View>
+        ) : null}
       </View>
     </View>
   );

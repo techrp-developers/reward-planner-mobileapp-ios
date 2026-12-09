@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useState, useEffect } from "react";
 import {
   View,
@@ -13,8 +14,7 @@ import {
 import LinearGradient from "react-native-linear-gradient";
 import MaterialIcons from "react-native-vector-icons/MaterialIcons";
 import GradientButton from "../../constant/GradientButton";
-import { useServicesTheme } from "../../utils/useServicesTheme";
-import {
+import { 
   saveStep,
   completeInsurance,
   getQuotes,
@@ -28,9 +28,6 @@ import { createFirebaseEnquiry } from "../../api/FirebaseService";
 import { SUPER_COVER_AMOUNTS, CITIES, CoverAmount } from "../../constant/InsuranceConstants";
 import { fetchUserInfo, getAuthHeaders, isAuthenticated } from "../../../common/auth/api/AuthAPI";
 import { buildSuperTopupEnquiryData } from "../../api/enquiryPayloadBuilders";
-import { useTranslation } from "react-i18next";
-import i18n from "../../../../i18n";
-import { insuranceOptionLabel } from "../../constant/insuranceLabels";
 
 type FormData = {
   gender: string;
@@ -57,8 +54,7 @@ type Props = {
 };
 
 export default function Step3SuperTopUp({ data, setData, onBack, onShowResults }: Props) {
-  const { t: tx } = useTranslation();
-  const servicesTheme = useServicesTheme();
+  const { t: translateUi } = useTranslation('common');
   const [dropdownVisibleFor, setDropdownVisibleFor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [citySearchTerm, setCitySearchTerm] = useState("");
@@ -71,10 +67,10 @@ export default function Step3SuperTopUp({ data, setData, onBack, onShowResults }
       try {
         if (!isAuthenticated()) {
           Alert.alert(
-            "Login Required",
-            "Please log in to get insurance quotes",
+            translateUi('common:loginRequired'),
+            translateUi('common:loginForQuotes'),
             [
-              { text: i18n.t("services:step3SuperTopUp.ok"), onPress: () => onBack() }
+              { text: translateUi('common:ok'), onPress: () => onBack() }
             ]
           );
           setChecking(false);
@@ -202,12 +198,12 @@ export default function Step3SuperTopUp({ data, setData, onBack, onShowResults }
   // Logic: API Submission - CRM Flow
   const handleSubmit = async () => {
     if (!isFormValid) {
-      Alert.alert(i18n.t("services:step3SuperTopUp.validation"), i18n.t("services:step3SuperTopUp.pleaseFillAllRequiredFields"));
+      Alert.alert(translateUi('common:validation'), translateUi('common:requiredFields'));
       return;
     }
 
     if (!isAuthenticated()) {
-      Alert.alert(i18n.t("services:step3SuperTopUp.authenticationRequired"), i18n.t("services:step3SuperTopUp.pleaseLogInToContinue"));
+      Alert.alert(translateUi('common:authRequired'), translateUi('common:loginToContinue'));
       return;
     }
 
@@ -219,7 +215,7 @@ export default function Step3SuperTopUp({ data, setData, onBack, onShowResults }
 
       const enquiryId = data.details.enquiryId;
       if (!enquiryId) {
-        Alert.alert(i18n.t("services:step3SuperTopUp.error"), i18n.t("services:step3SuperTopUp.sessionExpiredPleaseGoBack"));
+        Alert.alert(translateUi('common:error'), translateUi('common:sessionRestart'));
         return;
       }
 
@@ -297,9 +293,9 @@ export default function Step3SuperTopUp({ data, setData, onBack, onShowResults }
           enquiry_data: enquiryData,
         });
 
-        Alert.alert(tx("services:insurance.success"), tx("services:insurance.foundFamilyQuotes", { count: successfulPlans.filter((p) => p.success).length }));
+        Alert.alert(translateUi('common:success'), `Found ${successfulPlans.filter((p) => p.success).length} quotes for your family!`);
       } else {
-        Alert.alert(i18n.t("services:step3SuperTopUp.error"), i18n.t("services:step3SuperTopUp.noQuotesCouldBeFetched"));
+        Alert.alert(translateUi('common:error'), translateUi('common:noQuotes'));
       }
 
       if (onShowResults && enquiryId) {
@@ -313,8 +309,8 @@ export default function Step3SuperTopUp({ data, setData, onBack, onShowResults }
     } catch (error: any) {
       console.error("❌ Submission error:", error);
       Alert.alert(
-        "Error", 
-        error?.message || tx("services:insurance.processFailed")
+        translateUi('common:error'),
+        error?.message || "Unable to process your request. Please try again."
       );
     } finally {
       setLoading(false);
@@ -323,16 +319,16 @@ export default function Step3SuperTopUp({ data, setData, onBack, onShowResults }
 
   if (checking) {
     return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: servicesTheme.colors.background }]}>
+      <SafeAreaView style={styles.safeArea}>
         <LinearGradient
-          colors={servicesTheme.isDark ? ["#09090B", "#111113", "#18181B"] : ["#F7F3FF", "#EFE7FF", "#EDE9FE"]}
+          colors={["#F7F3FF", "#EFE7FF", "#EDE9FE"]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.backgroundGradient}
         >
         <View style={styles.centerContainer}>
-          <MaterialIcons name="lock-outline" size={50} color={servicesTheme.colors.primary} />
-          <Text style={[styles.loadingText, { color: servicesTheme.colors.primary }]}>{tx("services:step3SuperTopUp.verifyingAuthentication")}</Text>
+          <MaterialIcons name="lock-outline" size={50} color="#8665FF" />
+          <Text style={styles.loadingText}>{translateUi('common:verifyingAuth')}</Text>
         </View>
         </LinearGradient>
       </SafeAreaView>
@@ -340,30 +336,29 @@ export default function Step3SuperTopUp({ data, setData, onBack, onShowResults }
   }
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: servicesTheme.colors.background }]}>
+    <SafeAreaView style={styles.safeArea}>
       <LinearGradient
-        colors={servicesTheme.isDark ? ["#09090B", "#111113", "#18181B"] : ["#F7F3FF", "#EFE7FF", "#EDE9FE"]}
+        colors={["#F7F3FF", "#EFE7FF", "#EDE9FE"]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.backgroundGradient}
       >
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-
+          
           <View style={styles.header}>
-            <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]}>{tx("services:step3SuperTopUp.personalDetails")}</Text>
-            <Text style={[styles.headerSubtitle, { color: servicesTheme.colors.muted }]}>{tx("services:step3SuperTopUp.thisInformationHelpsUsPersonalize")}</Text>
+            <Text style={styles.headerTitle}>{translateUi('common:personalDetails')}</Text>
+            <Text style={styles.headerSubtitle}>{translateUi('common:personalizeQuotes')}</Text>
           </View>
 
           <View style={styles.formContainer}>
             {/* Name Row */}
             <View style={styles.row}>
               <View style={styles.flex1}>
-                <Text style={[styles.label, { color: servicesTheme.colors.text }]}>{tx("services:step3SuperTopUp.firstName")}</Text>
-                <View style={[styles.inputBox, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border, shadowColor: servicesTheme.colors.shadow }]}>
+                <Text style={styles.label}>{translateUi('common:firstName')}</Text>
+                <View style={styles.inputBox}>
                   <TextInput
-                    style={[styles.textInput, { color: servicesTheme.colors.text }]}
-                    placeholder={tx("services:step3SuperTopUp.john")}
-                    placeholderTextColor={servicesTheme.colors.subtle}
+                    style={styles.textInput}
+                    placeholder="John"
                     value={data.details.firstName}
                     onChangeText={(v) => handleInputChange("firstName", v)}
                   />
@@ -371,12 +366,11 @@ export default function Step3SuperTopUp({ data, setData, onBack, onShowResults }
               </View>
               <View style={styles.spacer} />
               <View style={styles.flex1}>
-                <Text style={[styles.label, { color: servicesTheme.colors.text }]}>{tx("services:step3SuperTopUp.lastName")}</Text>
-                <View style={[styles.inputBox, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border, shadowColor: servicesTheme.colors.shadow }]}>
+                <Text style={styles.label}>Last Name</Text>
+                <View style={styles.inputBox}>
                   <TextInput
-                    style={[styles.textInput, { color: servicesTheme.colors.text }]}
-                    placeholder={tx("services:step3SuperTopUp.doe")}
-                    placeholderTextColor={servicesTheme.colors.subtle}
+                    style={styles.textInput}
+                    placeholder="Doe"
                     value={data.details.lastName}
                     onChangeText={(v) => handleInputChange("lastName", v)}
                   />
@@ -386,29 +380,27 @@ export default function Step3SuperTopUp({ data, setData, onBack, onShowResults }
 
             {/* Mobile Number */}
             <View style={styles.fieldWrapper}>
-              <Text style={[styles.label, { color: servicesTheme.colors.text }]}>{tx("services:step3SuperTopUp.mobileNumber")}</Text>
-              <View style={[styles.inputBox, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border, shadowColor: servicesTheme.colors.shadow }]}>
+              <Text style={styles.label}>{translateUi('common:mobileNumber')}</Text>
+              <View style={styles.inputBox}>
                 <TextInput
-                  style={[styles.textInput, styles.mobileInput, { color: servicesTheme.colors.text }]}
+                  style={[styles.textInput, styles.mobileInput]}
                   placeholder="9876543210"
-                  placeholderTextColor={servicesTheme.colors.subtle}
                   keyboardType="phone-pad"
                   maxLength={10}
                   value={data.details.mobileNumber}
                   onChangeText={(v) => handleInputChange("mobileNumber", v)}
                 />
-                <MaterialIcons name="phone" size={18} color={servicesTheme.colors.primary} />
+                <MaterialIcons name="phone" size={18} color="#8665FF" />
               </View>
             </View>
 
             {/* Pincode */}
             <View style={styles.fieldWrapper}>
-              <Text style={[styles.label, { color: servicesTheme.colors.text }]}>{tx("services:step3SuperTopUp.pincode")}</Text>
-              <View style={[styles.inputBox, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border, shadowColor: servicesTheme.colors.shadow }]}>
+              <Text style={styles.label}>{translateUi('common:pincode')}</Text>
+              <View style={styles.inputBox}>
                 <TextInput
-                  style={[styles.textInput, { color: servicesTheme.colors.text }]}
+                  style={styles.textInput}
                   placeholder="411004"
-                  placeholderTextColor={servicesTheme.colors.subtle}
                   keyboardType="numeric"
                   maxLength={6}
                   value={data.details.pincode}
@@ -417,48 +409,44 @@ export default function Step3SuperTopUp({ data, setData, onBack, onShowResults }
               </View>
             </View>
 
-            {/* City */}
+            {/* City - with both input and dropdown */}
             <View style={styles.fieldWrapper}>
-              <Text style={[styles.label, { color: servicesTheme.colors.text }]}>{tx("services:step3SuperTopUp.city")}</Text>
-              <View style={[styles.inputBox, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border, shadowColor: servicesTheme.colors.shadow }]}>
+              <Text style={styles.label}>{translateUi('common:city')}</Text>
+              <View style={styles.inputBox}>
                 <TextInput
-                  style={[styles.textInput, { color: servicesTheme.colors.text }]}
-                  placeholder={tx("services:step3SuperTopUp.searchOrSelectCity")}
-                  placeholderTextColor={servicesTheme.colors.subtle}
+                  style={styles.textInput}
+                  placeholder="Search or select city"
                   value={data.details.city || citySearchTerm}
                   onChangeText={handleCityChange}
                   onFocus={() => setDropdownVisibleFor("city")}
                 />
                 <TouchableOpacity onPress={() => setDropdownVisibleFor("city")}>
-                  <MaterialIcons name="location-city" size={18} color={servicesTheme.colors.primary} />
+                  <MaterialIcons name="location-city" size={18} color="#8665FF" />
                 </TouchableOpacity>
               </View>
             </View>
 
             {/* Cover Amount */}
             <View style={styles.fieldWrapper}>
-              <Text style={[styles.label, { color: servicesTheme.colors.text }]}>{tx("services:step3SuperTopUp.requiredCoverAmount")}</Text>
-              <TouchableOpacity
-                style={[styles.dropdownBox, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border, shadowColor: servicesTheme.colors.shadow }]}
-                onPress={() => setDropdownVisibleFor("coverAmount")}
-              >
-                <Text style={[styles.dropdownText, { color: data.details.coverAmount ? servicesTheme.colors.text : servicesTheme.colors.subtle }]}>
-                  {insuranceOptionLabel(data.details.coverAmount) || tx("services:insurance.selectCoverage")}
+              <Text style={styles.label}>Required Cover Amount</Text>
+              <TouchableOpacity style={styles.dropdownBox} onPress={() => setDropdownVisibleFor("coverAmount")}>
+                <Text style={[styles.dropdownText, !data.details.coverAmount && styles.placeholderText]}>
+                  {data.details.coverAmount || "Select coverage"}
                 </Text>
-                <MaterialIcons name="shield" size={18} color={servicesTheme.colors.primary} />
+                <MaterialIcons name="shield" size={18} color="#FF8C42" />
               </TouchableOpacity>
             </View>
 
             {/* Terms */}
-            <TouchableOpacity
-              style={styles.termsRow}
+            <TouchableOpacity 
+              style={styles.termsRow} 
               onPress={() => handleInputChange("agreeToTerms", !data.details.agreeToTerms)}
             >
-              <View style={[styles.customCheckbox, { borderColor: servicesTheme.colors.border }, data.details.agreeToTerms && styles.checkboxChecked]}>
+              <View style={[styles.customCheckbox, data.details.agreeToTerms && styles.checkboxChecked]}>
                 {data.details.agreeToTerms && <MaterialIcons name="check" size={14} color="#FFF" />}
               </View>
-              <Text style={[styles.termsLabel, { color: servicesTheme.colors.muted }]}>
-                I agree to the <Text style={styles.boldLink}>{tx("services:step3SuperTopUp.termsConditions")}</Text>
+              <Text style={styles.termsLabel}>
+                I agree to the <Text style={styles.boldLink}>{translateUi('common:terms')}</Text>
               </Text>
             </TouchableOpacity>
 
@@ -466,14 +454,14 @@ export default function Step3SuperTopUp({ data, setData, onBack, onShowResults }
         </ScrollView>
 
       {/* Footer */}
-      <View style={[styles.footer, { backgroundColor: servicesTheme.isDark ? "rgba(17,17,19,0.96)" : "rgba(255,255,255,0.95)", borderTopColor: servicesTheme.colors.divider }]}>
+      <View style={styles.footer}>
         <View style={styles.footerRow}>
-          <TouchableOpacity style={[styles.backButton, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border }]} onPress={onBack}>
-            <MaterialIcons name="keyboard-backspace" size={24} color={servicesTheme.colors.primary} />
+          <TouchableOpacity style={styles.backButton} onPress={onBack}>
+            <MaterialIcons name="keyboard-backspace" size={24} color="#8665FF" />
           </TouchableOpacity>
           <View style={styles.footerButtonWrapper}>
             <GradientButton
-              title={loading ? tx("services:insurance.searching") : tx("services:insurance.getQuotes")}
+              title={loading ? "Searching..." : "Get Free Quotes"}
               onPress={handleSubmit}
               disabled={!isFormValid || loading}
               style={styles.submitButton}
@@ -485,19 +473,19 @@ export default function Step3SuperTopUp({ data, setData, onBack, onShowResults }
       {/* Dropdown Modal */}
       <Modal visible={dropdownVisibleFor !== null} transparent animationType="slide">
         <TouchableOpacity style={styles.modalOverlay} onPress={() => setDropdownVisibleFor(null)}>
-          <View style={[styles.modalContent, { backgroundColor: servicesTheme.colors.surface }]}>
-            <View style={[styles.modalBar, { backgroundColor: servicesTheme.colors.divider }]} />
-
+          <View style={styles.modalContent}>
+            <View style={styles.modalBar} />
+            
             {dropdownVisibleFor === "city" && (
               <ScrollView keyboardShouldPersistTaps="handled">
                 {filteredCities.map((item, idx) => (
-                  <TouchableOpacity
+                  <TouchableOpacity 
                     key={`${item}_${idx}`}
-                    style={[styles.modalItem, { borderBottomColor: servicesTheme.colors.divider }]}
+                    style={styles.modalItem} 
                     onPress={() => handleCitySelect(item)}
                   >
-                    <Text style={[styles.modalItemText, { color: servicesTheme.colors.text }]}>{item}</Text>
-                    {data.details.city === item && <MaterialIcons name="check-circle" size={20} color={servicesTheme.colors.primary} />}
+                    <Text style={styles.modalItemText}>{item}</Text>
+                    {data.details.city === item && <MaterialIcons name="check-circle" size={20} color="#FF8C42" />}
                   </TouchableOpacity>
                 ))}
               </ScrollView>
@@ -506,16 +494,16 @@ export default function Step3SuperTopUp({ data, setData, onBack, onShowResults }
             {dropdownVisibleFor === "coverAmount" && (
               <ScrollView keyboardShouldPersistTaps="handled">
                 {SUPER_COVER_AMOUNTS.map((item: CoverAmount, idx: number) => (
-                  <TouchableOpacity
+                  <TouchableOpacity 
                     key={`${item.label}_${idx}`}
-                    style={[styles.modalItem, { borderBottomColor: servicesTheme.colors.divider }]}
+                    style={styles.modalItem} 
                     onPress={() => {
                       handleInputChange("coverAmount", item.label);
                       setDropdownVisibleFor(null);
                     }}
                   >
-                    <Text style={[styles.modalItemText, { color: servicesTheme.colors.text }]}>{insuranceOptionLabel(item.label)}</Text>
-                    {data.details.coverAmount === item.label && <MaterialIcons name="check-circle" size={20} color={servicesTheme.colors.primary} />}
+                    <Text style={styles.modalItemText}>{item.label}</Text>
+                    {data.details.coverAmount === item.label && <MaterialIcons name="check-circle" size={20} color="#FF8C42" />}
                   </TouchableOpacity>
                 ))}
               </ScrollView>

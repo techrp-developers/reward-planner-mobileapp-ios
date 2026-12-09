@@ -14,12 +14,20 @@ import useCmsBannerNavigation from './useCmsBannerNavigation';
 // the CMS entry has several images.
 export const PROMOTIONAL_SLIDE_MS = 4000;
 
-type Props = { module?: CmsModuleKey; inset?: number; style?: StyleProp<ViewStyle> };
+type Props = {
+  module?: CmsModuleKey;
+  inset?: number;
+  style?: StyleProp<ViewStyle>;
+  zone?: 'promotional_banner' | 'brand_promotional_banner';
+  content?: CmsOffersBannerEntry | null;
+};
 
-function PromotionalBanner({ module = 'product', inset, style }: Props) {
+function PromotionalBanner({ module = 'product', inset, style, zone = 'promotional_banner', content }: Props) {
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
   const { moduleContent, dataUpdatedAt } = useModuleContent(module);
-  const banner = moduleContent?.promotional_banner as CmsOffersBannerEntry | null | undefined;
+  const banner = (content ?? (zone === 'brand_promotional_banner'
+    ? moduleContent?.brand_promotional_banner
+    : moduleContent?.promotional_banner)) as CmsOffersBannerEntry | null | undefined;
   const productNavigation = useCmsBannerNavigation(banner, module, dataUpdatedAt);
   const contentId = module === 'product' ? Number(banner?.content_id) : 0;
   const press = React.useCallback(() => {
