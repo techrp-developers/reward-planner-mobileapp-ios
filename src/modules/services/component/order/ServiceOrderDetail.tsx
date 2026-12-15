@@ -23,7 +23,8 @@ import { useBottomTabsInset } from '../../../../bottombar/BottomTabsInsetContext
 
 // ── Reused ecommerce common components ──────────────────────────────────────
 import DeliveryDetailsCard from '../../../../modules/common/order/DeliveryDetailsCard';
-import PriceDetailsCard from '../../../../modules/common/order/PriceDetailsCard';
+import ServiceBillCard from '../common/ServiceBillCard';
+import type { TaxBreakdown } from '../../types/ServiceBookingTypes';
 import OrderItemCard from '../../../../modules/common/order/OrderItemCard';
 import OrderHeading from '../../../../modules/ecommerce/constants/heading/OrderHeading';
 import { ORDER_PAYMENT_FLOW_ROUTES } from '../../../../modules/common/order/returnToModuleHome';
@@ -429,16 +430,22 @@ export default function ServiceOrderDetail() {
   // line (never summed here). The customer endpoint does not send it today.
   const breakdown = (order as { pricing_breakdown?: Array<Record<string, unknown>> }).pricing_breakdown;
   const snapshot = Array.isArray(breakdown) && breakdown.length === 1 ? breakdown[0] : null;
-  const includedRows = snapshot
-    ? ([
-        ['Taxable value', snapshot.taxable_amount],
-        [Number(snapshot.gst_rate) > 0 ? `GST (${Number(snapshot.gst_rate)}%)` : 'GST', snapshot.gst_amount],
-        ['Government fees', snapshot.govt_fee_amount],
-        ['Follow-up fees', snapshot.follow_up_fee_amount],
-      ] as Array<[string, unknown]>)
-        .filter(([, v]) => Number(v) > 0)
-        .map(([label, v]) => ({ label, value: `₹${Number(v)}` }))
-    : [];
+  const taxBreakdown: TaxBreakdown | null = snapshot
+    ? {
+        taxable_amount: String(snapshot.taxable_amount ?? ''),
+        gst_amount: String(snapshot.gst_amount ?? ''),
+        govt_fee_amount: String(snapshot.govt_fee_amount ?? ''),
+        follow_up_fee_amount: String(snapshot.follow_up_fee_amount ?? ''),
+      }
+    : null;
+  const gstRate = snapshot && Number(snapshot.gst_rate) > 0 ? String(Number(snapshot.gst_rate)) : null;
+  // Coins this order earns: the server stores them per item and credits them when that item
+  // is completed. Cancelled items earn nothing.
+  const earningItems = allServiceItems.filter(item => item.status !== 'cancelled');
+  const rewardCoinsEarned = allServiceItems.some(item => item.reward_coins_earned != null)
+    ? earningItems.reduce((sum, item) => sum + Number(item.reward_coins_earned || 0), 0)
+    : allCancelled ? 0 : Number(order.rewards?.earned ?? order.reward_coins_earned ?? 0) || 0;
+  const rewardsCredited = earningItems.length > 0 && earningItems.every(item => item.status === 'completed');
 
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
@@ -589,19 +596,20 @@ export default function ServiceOrderDetail() {
         {/* ── Price summary (reused ecommerce component) ────────────── */}
         <SectionCard title="Payment Summary">
           {amountsAvailable ? (
-            <PriceDetailsCard
-              offerSavings={allServiceItems.reduce((sum, item) => sum + Number(item.offer?.savings || 0), 0)}
+            // Same bill as cart and checkout: service total, RP coins redeemed, final payable and
+            // the coins this order earns. Server amounts only.
+            <ServiceBillCard
+              embedded
+              itemLabel="Service total"
               itemTotal={itemSubtotal}
-              deliveryFee={0}
-              rewardDiscount={rewardDiscount}
-              orderTotal={orderTotal}
-              // No order-level credit status exists, and orders store the configured earn amount
-              // even while earning is off: earned coins are never claimed here.
-              rewardEarned={0}
-              rewardRedeemed={rewardCoinsUsed}
-              paymentMethod="Online"
-              variant="service"
-              includedRows={includedRows}
+              coinsUsed={rewardCoinsUsed}
+              coinsValue={rewardDiscount}
+              total={orderTotal}
+              earnCoins={rewardCoinsEarned}
+              earnCredited={rewardsCredited}
+              taxBreakdown={taxBreakdown}
+              gstRate={gstRate}
+              footnote="Paid online"
             />
           ) : (
             <Text style={[styles.documentsText, { color: servicesTheme.colors.muted }]}>

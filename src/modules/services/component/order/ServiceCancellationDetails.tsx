@@ -20,7 +20,7 @@ import Share from 'react-native-share';
 
 import OrderItemCard from '../../../../modules/common/order/OrderItemCard';
 import DeliveryDetailsCard from '../../../../modules/common/order/DeliveryDetailsCard';
-import PriceDetailsCard from '../../../../modules/common/order/PriceDetailsCard';
+import ServiceBillCard from '../common/ServiceBillCard';
 import {
   getServiceCancellationDetails,
   getServiceInvoiceDetails,
@@ -366,16 +366,16 @@ export default function ServiceCancellationDetails() {
           />
         ) : null}
 
-        <PriceDetailsCard
+        {/* Same bill as cart and checkout. rewards.used is a coin count with no rupee value in
+            this payload, so the coins row shows the count only. Cancelled: nothing is earned. */}
+        <ServiceBillCard
+          title="Payment Summary"
+          itemLabel="Service total"
           itemTotal={details.summary.service_total}
-          deliveryFee={0}
-          // rewards.used is a coin count; this payload has no rupee value for it.
-          rewardDiscount={0}
-          orderTotal={details.summary.order_total}
-          rewardEarned={0}
-          rewardRedeemed={details.rewards.used}
-          paymentMethod="Online"
-          variant="service"
+          coinsUsed={details.rewards.used}
+          total={details.summary.order_total}
+          footnote="Paid online"
+          style={styles.billCard}
         />
 
         <InvoiceDownloadRow
@@ -544,6 +544,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#EC4899',
   },
+  billCard: { marginHorizontal: 0, marginVertical: 12 },
   scroll: {
     padding: 16,
     paddingBottom: 32,

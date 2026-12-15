@@ -1,5 +1,5 @@
 import React, { memo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Switch, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import Animated, { FadeIn, LinearTransition, ReduceMotion } from 'react-native-reanimated';
 
@@ -53,6 +53,13 @@ type Props = {
   gstRate?: string | null;
   feeNotices?: string[];
   footnote?: string | null;
+  /** Label of the first row (cart/checkout: the regular price; placed orders: what was charged). */
+  itemLabel?: string;
+  /** The earned coins are already in the wallet (completed order), not still to come. */
+  earnCredited?: boolean;
+  /** Inside another card (order details): no card border, margin or header of its own. */
+  embedded?: boolean;
+  style?: StyleProp<ViewStyle>;
 };
 
 const money = (n: number) => formatInr(String(Number.isInteger(n) ? n : n.toFixed(2))) ?? `₹${n}`;
@@ -64,12 +71,13 @@ const billReveal = FadeIn.duration(180).reduceMotion(ReduceMotion.System);
 function ServiceBillCard({
   title = 'Bill Details', itemTotal, discount = 0, coinsUsed = 0, coinsValue = 0, total, rewards, earnCoins = 0,
   rewardsNote, rpOffer, refreshing = false, taxBreakdown, gstRate, feeNotices = [], footnote,
+  itemLabel = 'Regular price', earnCredited = false, embedded = false, style,
 }: Props) {
   const { colors, isDark } = useServicesTheme();
   const [taxExpanded, setTaxExpanded] = useState(false);
   const rewardInk = isDark ? '#FDB875' : '#9A430B';
   const updating = refreshing || rewards?.refreshing;
-  const rows: Row[] = [{ label: 'Regular price', amount: itemTotal }];
+  const rows: Row[] = [{ label: itemLabel, amount: itemTotal }];
   if (discount > 0) rows.push({ label: 'Promotional discount', amount: discount, negative: true });
   if (!updating && (coinsUsed > 0 || coinsValue > 0)) {
     rows.push({
@@ -90,13 +98,15 @@ function ServiceBillCard({
     : [];
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <View style={styles.header}>
-        <View style={[styles.headerIcon, { backgroundColor: colors.iconBg }]}>
-          <MaterialIcons name="receipt-long" size={19} color={colors.primaryDark} />
+    <View style={embedded ? [styles.embedded, style] : [styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, style]}>
+      {!embedded ? (
+        <View style={styles.header}>
+          <View style={[styles.headerIcon, { backgroundColor: colors.iconBg }]}>
+            <MaterialIcons name="receipt-long" size={19} color={colors.primaryDark} />
+          </View>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{title}</Text>
         </View>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{title}</Text>
-      </View>
+      ) : null}
 
       {rewards && (rewards.maxEligible > 0 || rewards.enabled) ? (
         <View style={[styles.rewards, { backgroundColor: rewards.enabled ? colors.iconBg : colors.surfaceAlt, borderColor: rewards.enabled ? colors.primary : colors.border }]} accessibilityLiveRegion="polite">
@@ -197,8 +207,12 @@ function ServiceBillCard({
         <View style={[styles.earnBox, { backgroundColor: isDark ? '#17352B' : '#EFFAF4' }]}>
           <RewardCoin width={16} height={16} />
           <View style={styles.earnBody}>
-            <Text style={[styles.earnText, { color: isDark ? '#86EFAC' : '#16794A' }]}>Earn {earnCoins} RP Coins</Text>
-            <Text style={[styles.earnSub, { color: colors.muted }]}>Credited to your wallet after the service is completed</Text>
+            <Text style={[styles.earnText, { color: isDark ? '#86EFAC' : '#16794A' }]}>
+              {earnCredited ? `${earnCoins} RP Coins earned` : `Earn ${earnCoins} RP Coins`}
+            </Text>
+            <Text style={[styles.earnSub, { color: colors.muted }]}>
+              {earnCredited ? 'Credited to your wallet' : 'Credited to your wallet after the service is completed'}
+            </Text>
           </View>
         </View>
       ) : null}
@@ -222,6 +236,7 @@ export default memo(ServiceBillCard);
 
 const styles = StyleSheet.create({
   card: { marginHorizontal: 14, marginTop: 9, borderRadius: 14, borderWidth: 1, padding: 11 },
+  embedded: { marginTop: 2 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 4 },
   headerIcon: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 16, fontWeight: '800', flex: 1 },
