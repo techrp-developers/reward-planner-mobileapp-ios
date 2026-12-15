@@ -40,8 +40,8 @@ function ServiceBottomBar({ price, caption, label, onPress, disabled, loading, b
     >
       {price !== null ? (
         <View style={styles.priceBlock}>
-          {caption ? <Text style={[styles.caption, { color: colors.muted }]} numberOfLines={1}>{caption}</Text> : null}
-          <Text style={[styles.price, { color: colors.text }]} numberOfLines={1}>{price}</Text>
+          {caption ? <Text style={[styles.caption, { color: colors.muted }]}>{caption}</Text> : null}
+          <Text style={[styles.price, { color: colors.text }]}>{price}</Text>
         </View>
       ) : null}
       <ServiceCardPressable
@@ -53,7 +53,7 @@ function ServiceBottomBar({ price, caption, label, onPress, disabled, loading, b
       >
         {loading ? <ActivityIndicator size="small" color="#FFFFFF" /> : (
           <View style={styles.buttonContent}>
-            <Text style={[styles.buttonText, { color: theme.buttonText }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>{label}</Text>
+            <Text style={[styles.buttonText, { color: theme.buttonText }]}>{label}</Text>
             {!inactive ? <MaterialIcons name="arrow-forward" size={17} color={theme.buttonText} /> : null}
           </View>
         )}

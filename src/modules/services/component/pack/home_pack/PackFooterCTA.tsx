@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../common/ServiceGradient';
 import { useServicesTheme } from '../../../utils/useServicesTheme';
 import ServiceCardPressable from '../../common/ServiceCardPressable';
 
@@ -59,7 +59,7 @@ const PackFooterCTA: React.FC<Props> = ({
 
         <ServiceCardPressable style={[styles.outlineBorder, { borderColor: servicesTheme.colors.primary }]} onPress={onEnquirePress}>
           <View style={[styles.outlineInner, { backgroundColor: servicesTheme.colors.surface }]}>
-            <Text style={[styles.outlineText, { color: servicesTheme.colors.primary }]}>{translateUi('common:enquireNow')}</Text>
+            <Text style={[styles.outlineText, { color: servicesTheme.colors.primary }]}>{translateUi('common:enquireNow', { defaultValue: 'Enquire Now' })}</Text>
           </View>
         </ServiceCardPressable>
 
@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
   },
   primaryOutline: { borderRadius: 10 },
   primaryBtn: {
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: 8,
     borderRadius: 9,
     justifyContent: 'center',
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
 
   outlineBorder: {
     marginTop: 7,
-    minHeight: 44,
+    minHeight: 48,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: '#8665FF',
@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
 
   addToCartBtn: {
     width: '100%',
-    minHeight: 44,
+    minHeight: 48,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: '#8665FF',

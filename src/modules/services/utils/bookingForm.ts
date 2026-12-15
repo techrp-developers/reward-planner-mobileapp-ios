@@ -1,3 +1,4 @@
+import type { HomeStackParamList } from '../navigation/type';
 // Client mirror of the backend booking form engine
 // (server/app/service/v1/utils/serviceBookingForm.js: ruleMatches, coerce,
 // validateAnswers, validateApplicant). It gives instant inline errors; the
@@ -199,3 +200,22 @@ export function validateSomeoneElse(input: SomeoneElseInput, relationships: stri
 /** "parent" → "Parent", "relative" → "Relative" (labels for backend relationship values). */
 export const relationshipLabel = (value: string) =>
   value ? value.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase()) : value;
+
+const validId = (id: number) => Number.isSafeInteger(id) && id > 0;
+
+export function validBookingRoute(params?: HomeStackParamList['BookingDetails']) {
+  switch (params?.mode) {
+    case 'cart': return true;
+    case 'buy_now': return validId(params.serviceId) && validId(params.variantId);
+    case 'bundle': return validId(params.bundleId) && Array.isArray(params.selectedItems)
+      && params.selectedItems.length > 0 && params.selectedItems.every(validId);
+    default: return false;
+  }
+}
+
+export function bookingLoadState(userId: number | undefined, loading: boolean, failed: boolean, count: number) {
+  if (!userId) return 'session';
+  if (loading) return 'loading';
+  if (failed) return 'error';
+  return count ? 'ready' : 'empty';
+}

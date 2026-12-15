@@ -8,14 +8,14 @@ import {
 import CachedImage from '../../../common/components/CachedImage';
 import { useServiceHomeNavigation } from '../../hooks/useServiceHomeNavigation';
 import type { SectionOf } from '../../types/ServiceHomeTypes';
-import { legacyServiceToCardItem, type HomeCardItem } from '../../utils/legacyHomeItems';
+import { serviceCardAction, legacyServiceToCardItem, type HomeCardItem } from '../../utils/legacyHomeItems';
 import { getServicePriceDisplay } from '../../utils/servicePriceDisplay';
 import { EarnCoinsRow, RpPriceTag } from '../common/ServicePriceDisplay';
 import ServiceCardPressable from '../common/ServiceCardPressable';
 import { prefersLightText } from '../../utils/colorContrast';
 import { useServicesTheme } from '../../utils/useServicesTheme';
 import HomeSectionHeader, { HOME_COLORS, HOME_SECTION_GAP, useHomeAccent } from './HomeSectionHeader';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../common/ServiceGradient';
 
 import type { ServiceItem } from '../../navigation/type';
 import { useServiceHome } from '../../hooks/useServiceHome';
@@ -47,14 +47,13 @@ export const ServiceOfferCard = memo(function ServiceOfferCard({ item, index, pa
   const servicesTheme = useServicesTheme();
   const accent = useHomeAccent();
   const price = item.pricing ? getServicePriceDisplay(item.pricing) : null;
-  const isEnquiry = item.pricing ? item.pricing.enquiry_only : item.cta_label === 'Enquire Now';
   // Manager gradient → manager colour → Figma gradient for this position (stable per index).
   const managerGradient = !servicesTheme.isDark && item.background ? [item.background.from, item.background.to] : null;
   const fill = servicesTheme.isDark
     ? OFFER_CARD_PALETTE_DARK[index % OFFER_CARD_PALETTE_DARK.length]
     : item.background_color;
   const gradient = managerGradient ?? (fill ? null : OFFER_CARD_GRADIENTS[index % OFFER_CARD_GRADIENTS.length]);
-  const ctaLabel = isEnquiry ? item.cta_label || 'Enquire Now' : item.cta_label || 'Book Now';
+  const ctaLabel = serviceCardAction(item);
   // Manager-chosen colours can be dark; switch to light copy when that reads better.
   const lightCopy = servicesTheme.isDark || prefersLightText(managerGradient ? item.background : item.background_color, HOME_COLORS.text);
   const titleColor = lightCopy ? '#F9FAFB' : HOME_COLORS.text;

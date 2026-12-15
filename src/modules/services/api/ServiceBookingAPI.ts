@@ -44,7 +44,7 @@ export const toServiceApiError = (error: unknown, fallback: string): ServiceApiE
 async function call<T>(run: () => Promise<{ data: { success?: boolean; data?: T; message?: string; code?: string } }>, fallback: string): Promise<T> {
   try {
     const res = await run();
-    if (res.data?.success === false || res.data?.data === undefined) {
+    if (res.data?.success === false || res.data?.data == null) {
       throw new ServiceApiError(0, res.data?.code ?? null, res.data?.message || fallback);
     }
     return res.data.data as T;
@@ -54,11 +54,18 @@ async function call<T>(run: () => Promise<{ data: { success?: boolean; data?: T;
 }
 
 /** Effective form for one variant, with this customer's prefill values. */
-export const getBookingForm = (serviceId: number, variantId: number) =>
-  call<BookingFormResponse>(
+export const getBookingForm = async (serviceId: number, variantId: number) => {
+  const form = await call<BookingFormResponse>(
     () => api.get(`${BASE}/form`, { params: { service_id: serviceId, variant_id: variantId } }),
     'Unable to load the booking form.',
   );
+  if (Number(form.service_id) !== serviceId || Number(form.variant_id) !== variantId ||
+      !Array.isArray(form.fields) || !form.settings || !form.applicant?.self ||
+      !Array.isArray(form.applicant.options) || !Array.isArray(form.applicant.relationships)) {
+    throw new ServiceApiError(0, null, 'Unable to load the booking form.');
+  }
+  return form;
+};
 
 /** Creates a draft. Incomplete details are saved too, with status "invalid" and `errors`. */
 export const createBookingDetails = (body: SaveBookingDetailsBody) =>

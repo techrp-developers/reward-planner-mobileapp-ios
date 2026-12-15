@@ -43,6 +43,8 @@ import type {
   SaveBookingDetailsBody,
 } from '../../types/ServiceBookingTypes';
 import {
+  bookingLoadState,
+  validBookingRoute,
   pruneHiddenAnswers,
   validateAnswers,
   validateSomeoneElse,
@@ -149,6 +151,9 @@ async function loadLines(params: HomeStackParamList['BookingDetails'], userId: n
   const detail = await getBundleDetail(params.bundleId);
   const selected = new Set(params.selectedItems.map(Number));
   const items = (detail?.items ?? []).filter(item => selected.has(Number(item.id)));
+  if (!detail || items.length !== selected.size) {
+    throw new ServiceApiError(0, null, 'The package has changed. Please select the services again.');
+  }
   const lines: BookingLine[] = items.map(item => {
     const session: BookingLineKey = { source: 'bundle', bundleId: params.bundleId, bundleItemId: Number(item.id) };
     return {
@@ -188,6 +193,22 @@ async function loadLines(params: HomeStackParamList['BookingDetails'], userId: n
 export default function BookingDetailsScreen() {
   const route = useRoute<RouteT>();
   const params = route.params;
+  const navigation = useNavigation<Nav>();
+  const { colors } = useServicesTheme();
+  if (!validBookingRoute(params)) {
+    return (
+      <View style={[styles.root, { backgroundColor: colors.background }]}>
+        <ScreenHeader title="Booking Details" onBackPress={() => navigation.goBack()} />
+        <View style={styles.center}>
+          <Text style={[styles.centerText, { color: colors.muted }]}>Please go back and select a service again.</Text>
+        </View>
+      </View>
+    );
+  }
+  return <BookingTheme params={params} />;
+}
+
+function BookingTheme({ params }: { params: HomeStackParamList['BookingDetails'] }) {
   const serviceId = params.mode === 'buy_now' ? params.serviceId : 0;
   const cached = serviceId ? getCachedService(serviceId)?.service : undefined;
   const known = useMemo<CategoryDescriptor>(() => {
@@ -207,8 +228,8 @@ function BookingFlow() {
   const route = useRoute<RouteT>();
   const params = route.params;
   const { colors } = useServicesTheme();
-  const { user } = useAuth();
-  const userId = user?.user_id;
+  const { user, restoreSession } = useAuth();
+  const userId = user?.userId ?? user?.user_id;
   const queryClient = useQueryClient();
   // One keyboard strategy: the form makes room for the keyboard and the sticky
   // button hides while it's open, so the button never adds the keyboard height too.
@@ -222,9 +243,12 @@ function BookingFlow() {
   const stepTransitionInProgress = useRef(false);
 
   const linesQuery = useQuery({
+    networkMode: 'always',
+    refetchOnReconnect: query => query.state.status === 'error',
     queryKey: bookingQueryKeys.lines(userId, params),
     queryFn: () => loadLines(params, userId),
     enabled: Boolean(userId),
+    retry: false,
     staleTime: 0,
     gcTime: 5 * 60 * 1000,
   });
@@ -425,7 +449,8 @@ function BookingFlow() {
     </>
   );
 
-  if (!userId || linesQuery.isLoading) {
+  const loadState = bookingLoadState(userId, linesQuery.isLoading, linesQuery.isError, lines.length);
+  if (loadState === 'loading') {
     return (
       <View style={[styles.root, { backgroundColor: colors.background }]}>
         {header}
@@ -434,19 +459,19 @@ function BookingFlow() {
     );
   }
 
-  if (linesQuery.isError || !lines.length) {
+  if (!userId || loadState !== 'ready') {
     const message = linesQuery.error instanceof ServiceApiError ? linesQuery.error.message : null;
     return (
       <View style={[styles.root, { backgroundColor: colors.background }]}>
         {header}
         <View style={styles.center}>
           <Text style={[styles.centerText, { color: colors.muted }]}>
-            {linesQuery.isError
+            {!userId ? 'Sign in again to load your booking.' : linesQuery.isError
               ? message || "We couldn't load your booking. Check your connection and try again."
               : 'There are no services to book here.'}
           </Text>
-          {linesQuery.isError ? (
-            <TouchableOpacity style={[styles.retry, { backgroundColor: colors.primary }]} onPress={() => linesQuery.refetch()}>
+          {!userId || linesQuery.isError ? (
+            <TouchableOpacity style={[styles.retry, { backgroundColor: colors.primary }]} onPress={() => userId ? linesQuery.refetch() : restoreSession()}>
               <Text style={styles.retryText}>Retry</Text>
             </TouchableOpacity>
           ) : null}
@@ -619,12 +644,16 @@ function BookingLineEditor({ line, params, userId, stickyCTA, onSaved, onEnquiry
   const [initialBookingRef] = useState(line.bookingRef);
 
   const formQuery = useQuery({
+    networkMode: 'always',
+    refetchOnReconnect: query => query.state.status === 'error',
     queryKey: bookingQueryKeys.form(userId, line.serviceId, line.variantId),
     queryFn: () => getBookingForm(line.serviceId, line.variantId),
     staleTime: 60 * 1000,
     retry: (count, error) => !(error instanceof ServiceApiError && error.status >= 400 && error.status < 500) && count < 1,
   });
   const draftQuery = useQuery({
+    networkMode: 'always',
+    refetchOnReconnect: query => query.state.status === 'error',
     queryKey: bookingQueryKeys.draft(userId, initialBookingRef),
     queryFn: () => getBookingDetails(initialBookingRef as string),
     enabled: Boolean(initialBookingRef),
@@ -955,7 +984,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 14, paddingTop: 10, gap: 8 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
   centerText: { fontSize: 14, textAlign: 'center', lineHeight: 20 },
-  retry: { marginTop: 16, borderRadius: 12, paddingHorizontal: 24, paddingVertical: 12 },
+  retry: { minHeight: 48, justifyContent: 'center', marginTop: 16, borderRadius: 12, paddingHorizontal: 24, paddingVertical: 12 },
   retryText: { color: '#FFFFFF', fontWeight: '700' },
   counter: { fontSize: 12.5, fontWeight: '600', paddingHorizontal: 16, paddingTop: 10 },
   serviceCard: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, borderWidth: 1, padding: 9 },

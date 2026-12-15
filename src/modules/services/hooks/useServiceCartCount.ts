@@ -46,7 +46,7 @@ export function useServiceCartCount(enabled = true): number {
     // exact same key. invalidateQueries({ queryKey: SERVICE_CART_QUERY_KEY })
     // still matches this key by prefix, so add/remove actions elsewhere
     // continue to trigger a refetch here too.
-    queryKey: [...SERVICE_CART_QUERY_KEY, 'count', Number(user?.user_id ?? 0)],
+    queryKey: [...SERVICE_CART_QUERY_KEY, 'count', Number(user?.userId ?? user?.user_id ?? 0)],
     queryFn: fetchServiceCartCounts,
     enabled: isAuthenticated && enabled,
     staleTime: THIRTY_SECONDS,

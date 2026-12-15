@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React, { useRef } from 'react';
 import { I18nManager, View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../common/ServiceGradient';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

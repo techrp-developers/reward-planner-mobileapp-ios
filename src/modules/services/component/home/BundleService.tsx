@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../common/ServiceGradient';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -65,7 +65,7 @@ const BundlePackCard = ({
   const showIndividual = Boolean(individual) && price?.kind === 'price' && individual !== price.amount;
   const services = item.services ?? [];
   const count = item.service_count ?? (services.length || null);
-  const ctaLabel = item.cta_label || (price?.kind === 'enquiry' ? 'Enquire Now' : 'View Package');
+  const ctaLabel = price?.kind === 'enquiry' ? 'Enquire Now' : item.cta_label || 'View Package';
 
   const body = (
     <>
@@ -107,12 +107,12 @@ const BundlePackCard = ({
                   <View style={dynamicStyles.badge}><Text style={dynamicStyles.badgeText}>{`${discount}% OFF`}</Text></View>
                 ) : null}
               </View>
-              <Text style={[dynamicStyles.price, { color: textColor }]} numberOfLines={1}>
+              <Text style={[dynamicStyles.price, { color: textColor }]}>
                 {price.prefix ? <Text style={dynamicStyles.pricePrefix}>{price.prefix}</Text> : null}
                 {price.amount}
               </Text>
               {price.basisNote ? (
-                <Text style={[dynamicStyles.basis, { color: mutedColor }]} numberOfLines={1}>{price.basisNote}</Text>
+                <Text style={[dynamicStyles.basis, { color: mutedColor }]}>{price.basisNote}</Text>
               ) : null}
             </>
           ) : price?.kind === 'enquiry' ? (
@@ -120,7 +120,7 @@ const BundlePackCard = ({
           ) : null}
         </View>
         <View style={[dynamicStyles.cta, { backgroundColor: accent }]}>
-          <Text style={dynamicStyles.ctaText} numberOfLines={1}>{ctaLabel}</Text>
+          <Text style={dynamicStyles.ctaText}>{ctaLabel}</Text>
         </View>
       </View>
     </>
@@ -185,9 +185,9 @@ export default function BundleService({ section }: Partial<BundleSectionProps> =
 const dynamicStyles = StyleSheet.create({
   section: { marginTop: HOME_SECTION_GAP },
   list: { paddingHorizontal: HOME_PAGE_MARGIN, gap: HOME_GRID_GAP },
-  cardOuter: { borderRadius: SERVICE_RADIUS.card },
+  cardOuter: { flexGrow: 1, borderRadius: SERVICE_RADIUS.card },
   // No border: colour and spacing carry the card (Figma).
-  card: { flex: 1, minHeight: 172, borderRadius: SERVICE_RADIUS.card, padding: 14 },
+  card: { flexGrow: 1, minHeight: 172, borderRadius: SERVICE_RADIUS.card, padding: 14 },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   copy: { flex: 1 },
   label: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4, marginBottom: 2 },
@@ -199,7 +199,7 @@ const dynamicStyles = StyleSheet.create({
   chipDark: { backgroundColor: 'rgba(255,255,255,0.08)' },
   chipText: { fontSize: 11.5, fontWeight: '600' },
   more: { fontSize: 11.5, fontWeight: '600' },
-  footer: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 10, paddingTop: 10, gap: 8 },
+  footer: { flexGrow: 1, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 10, paddingTop: 10, gap: 8 },
   priceCol: { flex: 1 },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   individual: { fontSize: 12.5, textDecorationLine: 'line-through' },
@@ -209,8 +209,8 @@ const dynamicStyles = StyleSheet.create({
   pricePrefix: { fontSize: 12.5, fontWeight: '600' },
   basis: { fontSize: 11, marginTop: 1 },
   enquiry: { fontSize: 14, fontWeight: '700' },
-  cta: { minHeight: 38, borderRadius: 10, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', maxWidth: '52%' },
-  ctaText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '700' },
+  cta: { minHeight: 44, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', maxWidth: '52%' },
+  ctaText: { textAlign: 'center', color: '#FFFFFF', fontSize: 13.5, fontWeight: '700' },
 });
 
 const PACK_TYPE_MAP: { [key: number]: 'home' | 'married' | 'job' } = {
@@ -450,9 +450,11 @@ const styles = StyleSheet.create({
     gap: HOME_GRID_GAP,
   },
   cardOuter: {
+    flexGrow: 1,
     borderRadius: SERVICE_RADIUS.card,
   },
   card: {
+    flexGrow: 1,
     borderRadius: SERVICE_RADIUS.card,
     borderWidth: 1,
     padding: 12,
@@ -526,7 +528,7 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
   },
   cta: {
-    minHeight: 36,
+    minHeight: 44,
     maxWidth: '52%',
     borderRadius: SERVICE_RADIUS.button,
     paddingHorizontal: 12,

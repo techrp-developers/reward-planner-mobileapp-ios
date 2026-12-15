@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   },
   inputEmphasis: { borderWidth: 1.5, paddingHorizontal: 13.5 },
   singleLine: {
-    height: 50,
+    minHeight: 50,
     paddingVertical: Platform.OS === 'ios' ? 0 : 4,
   },
   multiline: {

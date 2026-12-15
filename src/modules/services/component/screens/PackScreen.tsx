@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, View, StyleSheet, Text, Image, ActivityIndicator, Alert } from 'react-native';
+import { Pressable, ScrollView, View, StyleSheet, Text, Image, ActivityIndicator, Alert } from 'react-native';
 
 import ScreenHeader from '../constant/navbar/ScreenHeaderColor';
 import Banner from '../constant/Banner';
@@ -140,6 +140,7 @@ function PackScreen() {
   const [priceType, setPriceType] =
     useState<'bundle' | 'individual'>('bundle');
   const [dynamicItems, setDynamicItems] = useState<DisplayPackItem[]>([]);
+  const [attempt, setAttempt] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [dynamicTitle, setDynamicTitle] = useState('New Home Set Up Pack');
   const [dynamicBannerUrl, setDynamicBannerUrl] = useState<string | null>(null);
@@ -240,8 +241,7 @@ function PackScreen() {
         }
 
         return true;
-      } catch (error) {
-        console.error('Failed to fetch bundle details', error);
+      } catch {
         return false;
       }
     };
@@ -302,9 +302,10 @@ function PackScreen() {
 
     const loadData = async () => {
       setIsLoading(true);
+      setDynamicItems([]);
 
       const loadedBundle = await fetchBundleDetailData();
-      if (!loadedBundle) {
+      if (!loadedBundle && !resolvedBundleId) {
         await fetchDirectService();
       }
 
@@ -318,7 +319,7 @@ function PackScreen() {
     return () => {
       isMounted = false;
     };
-  }, [categoryId, resolvedBundleId, route?.params?.title]);
+  }, [attempt, categoryId, resolvedBundleId, route?.params?.title]);
 
   const items = dynamicItems;
   useEffect(() => {
@@ -451,14 +452,23 @@ function PackScreen() {
     }
   };
 
-  if (isLoading) {
+  if (isLoading || !items.length) {
     return (
       <View style={[styles.loaderContainer, { backgroundColor: servicesTheme.colors.background }]}>
         <ScreenHeader
           title={screenTitle}
           onBackPress={() => navigation.goBack()}
         />
-        <ActivityIndicator size="large" color={servicesTheme.colors.primary} style={styles.loader} />
+        {isLoading ? (
+          <ActivityIndicator size="large" color={servicesTheme.colors.primary} style={styles.loader} />
+        ) : (
+          <View style={styles.empty}>
+            <Text style={{ color: servicesTheme.colors.text }}>We couldn’t load this package.</Text>
+            <Pressable accessibilityRole="button" style={styles.retry} onPress={() => setAttempt(value => value + 1)}>
+              <Text style={{ color: servicesTheme.colors.primary }}>Retry</Text>
+            </Pressable>
+          </View>
+        )}
       </View>
     );
   }
@@ -552,6 +562,8 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFFFFF',
   },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
+  retry: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 24 },
   loader: {
     marginTop: 48,
   },

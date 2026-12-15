@@ -7,7 +7,7 @@ import {
   TextStyle,
   ActivityIndicator,
 } from "react-native";
-import LinearGradient from "react-native-linear-gradient";
+import LinearGradient from "../component/common/ServiceGradient";
 
 type Props = {
   title: string;
@@ -56,6 +56,8 @@ export default GradientButton;
 
 const styles = StyleSheet.create({
   button: {
+    minHeight: 48,
+    justifyContent: 'center',
     padding: 14,
     borderRadius: 10,
     alignItems: "center",
@@ -68,5 +70,7 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontWeight: "600",
     fontSize: 16,
+    textAlign: 'center',
+    lineHeight: 22,
   },
 });

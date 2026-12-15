@@ -9,7 +9,6 @@ import { listingPriceFromCustomerPricing } from '../../utils/servicePriceDisplay
 import { HomeStackParamList, type ServiceItem } from '../../navigation/type';
 import { useServiceHome } from '../../hooks/useServiceHome';
 import { useServicesTheme } from '../../utils/useServicesTheme';
-import { formatInr } from '../../utils/formatInr';
 
 const fallbackImg = require('../../assete/gov_documet/aadhar card.png');
 /** Matches Card's marginRight. */
@@ -79,7 +78,7 @@ const YouMayNeedServicesCarousel = ({ excludeServiceId }: Props = {}) => {
               cardWidth={cardWidth}
               title={item.name}
               image={imageSource}
-              price={listing ? (listing.kind === 'price' ? listing.price : 'Enquire Now') : item.price > 0 ? (formatInr(String(item.price)) ?? `₹${item.price}`) : 'Enquire Now'}
+              price={listing?.kind === 'price' ? listing.price : listing || item.enquiry ? 'Price on enquiry' : 'View Details'}
               oldPrice={listing?.kind === 'price' ? listing.oldPrice ?? undefined : undefined}
               discount={listing?.kind === 'price' ? listing.discount ?? undefined : undefined}
               rpPrice={listing?.kind === 'price' ? listing.rpPrice : null}

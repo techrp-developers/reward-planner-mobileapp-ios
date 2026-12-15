@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../common/ServiceGradient';
 
 import type { ServiceItem, ServiceDetailBundle } from '../../api/OrderAPI';
 import ServiceOrderItemCard from './ServiceOrderItemCard';

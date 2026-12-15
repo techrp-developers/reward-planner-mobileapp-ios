@@ -37,6 +37,7 @@ import { getServiceImageUrl } from '../../utils/serviceImage';
 import { useServicesTheme } from '../../utils/useServicesTheme';
 import {
   resolveDocuments,
+  selectServiceVariant,
   resolveServiceDetails,
   variantLabel,
   variantPrice,
@@ -91,16 +92,8 @@ function ServiceDescription() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [formValues, setFormValues] = useState<Record<string, string>>({});
 
-  // Preselect the variant the customer came from (banner, Quick Pick, search…).
-  useEffect(() => {
-    if (!serviceData?.variants?.length) return;
-    const wanted = serviceData.variants.find(v => v.id === route.params.variantId);
-    setSelectedId((wanted ?? serviceData.variants[0]).id);
-  }, [serviceData, route.params.variantId]);
-
-  const activeVariant: NormalizedVariant | null = useMemo(
-    () => serviceData?.variants.find(v => v.id === selectedId) ?? serviceData?.variants?.[0] ?? null,
-    [selectedId, serviceData],
+  const activeVariant: NormalizedVariant | null = selectServiceVariant(
+    serviceData?.variants ?? [], selectedId, route.params.variantId,
   );
   const content = useMemo(
     () => (serviceData ? resolveServiceDetails(serviceData, activeVariant) : null),
@@ -119,7 +112,7 @@ function ServiceDescription() {
   // The booking form's preview is the variant's effective document list (and
   // warms the same cache Booking Details reads next).
   const bookingFormQuery = useQuery({
-    queryKey: ['service-booking', 'form', user?.user_id ?? 0, currentServiceId, activeVariant?.id ?? 0],
+    queryKey: ['service-booking', 'form', user?.userId ?? user?.user_id ?? 0, currentServiceId, activeVariant?.id ?? 0],
     queryFn: () => getBookingForm(currentServiceId, Number(activeVariant?.id)),
     enabled: isAuthenticated && !isEnquiryOnly && !insurance && Boolean(activeVariant?.id) && currentServiceId > 0,
     staleTime: 60 * 1000,

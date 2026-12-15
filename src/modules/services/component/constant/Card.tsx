@@ -67,9 +67,9 @@ function Card({
   // Same proportional formulas as ServiceGridCard so both card designs stay
   // visually consistent across the app instead of drifting on fixed pixels.
   const calculations = useMemo(() => ({
-    imageDynamicSize: Math.round(Math.min(cardWidth * 0.48, 60)),
+    imageDynamicSize: Math.round(Math.min(cardWidth * 0.48, 78)),
     borderRadius: 12,
-    imageWrapHeight: Math.round(Math.min(Math.max(cardWidth * 0.52, 50), 78)),
+    imageWrapHeight: Math.round(Math.min(Math.max(cardWidth * 0.56, 64), 90)),
     fontSizeLabel: Math.max(11, Math.round(cardWidth * 0.07)),
     fontSizeReview: Math.max(9, Math.round(cardWidth * 0.066)),
     fontSizePrice: Math.max(15, Math.round(cardWidth * 0.1)),
@@ -174,8 +174,6 @@ function Card({
               styles.price,
               { fontSize: calculations.fontSizePrice, color: servicesTheme.isDark ? servicesTheme.appTheme.text : '#171B27' },
             ]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
           >
             {/* Service Price: the backend payable before coins, so no "RP" prefix. */}
             {displayPrice}
@@ -186,8 +184,6 @@ function Card({
                 styles.oldPrice,
                 { fontSize: calculations.fontSizeOriginal, color: servicesTheme.appTheme.secondaryText },
               ]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
             >
               {displayOldPrice}
             </Text>
@@ -244,7 +240,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   details: {
-    flex: 1,
+    flexGrow: 1,
     marginTop: 5,
   },
   title: {

@@ -160,7 +160,7 @@ function CartScreen() {
   // The sticky CTA uses the safe area after MainLayout hides tabs on cart.
   const stickyCTA = useStickyBottomCTA({ keyboardAware: false, tabBarAware: false }); // ServiceBottomBar hides while typing
   const { isAuthenticated, user } = useAuth();
-  const userId = Number(user?.user_id ?? 0);
+  const userId = Number(user?.userId ?? user?.user_id ?? 0);
   const cartKey = useMemo(() => serviceCartItemsQueryKey(userId), [userId]);
   const queryClient = useQueryClient();
   const pulse = useRef(new Animated.Value(0)).current;

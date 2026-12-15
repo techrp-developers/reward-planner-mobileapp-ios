@@ -36,3 +36,9 @@ export function legacyServiceToCardItem(item: ServiceItem): HomeCardItem {
     navigation: { type: 'service', service_id: item.service_id },
   };
 }
+
+export function serviceCardAction({ pricing, cta_label }: Pick<HomeCardItem, 'pricing' | 'cta_label'>) {
+  if (pricing?.enquiry_only || (!pricing && cta_label === 'Enquire Now')) return 'Enquire Now';
+  if (!pricing?.purchasable) return 'View Details';
+  return cta_label && cta_label !== 'Enquire Now' ? cta_label : 'Book Now';
+}

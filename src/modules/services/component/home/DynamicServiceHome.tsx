@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import { TAB_BAR_HEIGHT } from '../../../../bottombar/BottomTabs';
-import { useBottomTabsInset } from '../../../../bottombar/BottomTabsInsetContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PromotionalBanner from '../../../ecommerce/components/home/PromotionalBanner';
 import OffersBanner from '../../../ecommerce/components/home/OffersBanner';
 import type { HomeRenderer, HomeSection, SectionOf, ServiceHomeLayout } from '../../types/ServiceHomeTypes';
@@ -109,8 +109,8 @@ type Props = {
 function DynamicServiceHome({ layout, refreshing, onRefresh, onScroll }: Props) {
   const { colors } = useServicesTheme();
   // The floating tab bar (with its RP button) plus the device's bottom inset, measured once.
-  const tabsInset = useBottomTabsInset();
-  const contentStyle = useMemo(() => ({ paddingBottom: Math.max(tabsInset, TAB_BAR_HEIGHT) + 24 }), [tabsInset]);
+  const { bottom } = useSafeAreaInsets();
+  const contentStyle = useMemo(() => ({ paddingBottom: bottom + TAB_BAR_HEIGHT + 24 }), [bottom]);
   const renderItem = useCallback(({ item }: { item: HomeSection }) => <HomeSectionView section={item} />, []);
 
   return (

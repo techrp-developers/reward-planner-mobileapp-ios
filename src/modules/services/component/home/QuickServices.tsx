@@ -85,7 +85,7 @@ export function QuickPicksGrid({ items, columns = GRID_COLUMNS }: { items: HomeC
             </Text>
             {/* A shortcut, not a product card: one compact price line at most (full pricing is on Details). */}
             {price ? (
-              <Text style={[dynamicStyles.price, { color: servicesTheme.isDark ? servicesTheme.colors.muted : HOME_COLORS.muted }]} numberOfLines={1}>
+              <Text style={[dynamicStyles.price, { color: servicesTheme.isDark ? servicesTheme.colors.muted : HOME_COLORS.muted }]}>
                 {price.payable}
               </Text>
             ) : null}

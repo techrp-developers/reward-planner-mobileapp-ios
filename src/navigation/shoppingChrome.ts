@@ -8,7 +8,11 @@ const FULL_SCREEN_SHOPPING_ROUTES = new Set([
 
 // Cart, checkout and multi-step insurance flows own their bottom actions.
 const FULL_SCREEN_SERVICES_ROUTES = new Set([
-  'CartScreen', 'ServiceCheckoutScreen',
+  'CartScreen', 'ServiceCheckoutScreen', 'ServiceDescription', 'BookingDetails',
+  'BookingSuccess', 'PackScreen', 'PackEnquiryForm', 'SubmittedSuccessful',
+  'ServiceOrderDetail', 'ServiceCancellationRequest', 'ServiceCancellationDetails',
+  'ServiceFeedback', 'DocumentUpload', 'OrderConfirmedScreen',
+  'AddressSelect', 'AddressDetails', 'AddAddressMap',
   'Health', 'SuperTopUp', 'PersonalAccident',
   'ExternalCategories', 'ExternalComingSoon', 'ExternalEnquiry',
   'ExternalConfirmation', 'MyEnquiries', 'ExternalEnquiryDetail',

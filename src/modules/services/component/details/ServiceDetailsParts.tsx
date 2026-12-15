@@ -13,7 +13,7 @@ import {
   useWindowDimensions,
   Animated as RNAnimated,
 } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../common/ServiceGradient';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 
@@ -98,7 +98,7 @@ export const DetailsHero = memo(function DetailsHero({
             {processingTime ? (
               <View style={[styles.chip, { backgroundColor: isDark ? theme.iconBg : 'rgba(255,255,255,0.8)' }]}>
                 <MaterialIcons name="schedule" size={13} color={theme.primary} />
-                <Text style={[styles.chipText, { color: colors.text }]} numberOfLines={1}>{processingTime}</Text>
+                <Text style={[styles.chipText, { color: colors.text }]}>{processingTime}</Text>
               </View>
             ) : null}
             {rating ? (
@@ -172,10 +172,10 @@ function VariantCard({ option, selected, showPrices, onSelect }: {
       />
       <Text style={[styles.variantCardLabel, { color: colors.text }]} numberOfLines={2}>{option.label}</Text>
       {showPrices && amount ? (
-        <Text style={[styles.variantCardPrice, { color: selected ? theme.accentText : colors.text }]} numberOfLines={1}>{amount}</Text>
+        <Text style={[styles.variantCardPrice, { color: selected ? theme.accentText : colors.text }]}>{amount}</Text>
       ) : null}
       {showPrices && price?.payableAsMrp ? (
-        <Text style={[styles.variantCardMrp, { color: colors.muted }]} numberOfLines={1}>
+        <Text style={[styles.variantCardMrp, { color: colors.muted }]}>
           MRP <Text style={styles.struck}>{price.payable}</Text>
         </Text>
       ) : null}
@@ -618,11 +618,10 @@ export const BookingBar = memo(function BookingBar({
       ) : (
         <>
           <View style={styles.barPrice}>
-            <Text style={[styles.barPriceValue, { color: colors.text }]} numberOfLines={1}>{price ?? '—'}</Text>
+            <Text style={[styles.barPriceValue, { color: colors.text }]}>{price ?? '—'}</Text>
             {rpPrice ? (
               <Text
                 style={styles.barRp}
-                numberOfLines={1}
                 accessibilityLabel={`RP Price ${rpPrice} with eligible RP coin redemption`}
               >
                 RP {rpPrice} <Text style={[styles.barRpCond, { color: colors.muted }]}>with eligible RP coins</Text>
@@ -680,10 +679,10 @@ const styles = StyleSheet.create({
   block: { marginHorizontal: DETAILS_MARGIN, marginTop: 14, gap: 6 },
   blockHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 },
   blockTitle: { flex: 1, fontSize: 15.5, fontWeight: '700' },
-  variantCards: { flexDirection: 'row', gap: 8 },
-  variantCardWrap: { flex: 1 },
+  variantCards: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  variantCardWrap: { flexGrow: 1, flexBasis: 132 },
   variantCard: {
-    flex: 1, minHeight: 64, borderWidth: 1.5, borderRadius: SERVICE_RADIUS.small, paddingHorizontal: 8, paddingTop: 8, paddingBottom: 8, gap: 3,
+    flexGrow: 1, minHeight: 64, borderWidth: 1.5, borderRadius: SERVICE_RADIUS.small, paddingHorizontal: 8, paddingTop: 8, paddingBottom: 8, gap: 3,
   },
   variantCardRadio: { marginBottom: 1 },
   variantCardLabel: { fontSize: 13, lineHeight: 17, fontWeight: '700' },

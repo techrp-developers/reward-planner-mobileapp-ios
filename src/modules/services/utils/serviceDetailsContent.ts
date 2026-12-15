@@ -149,8 +149,8 @@ export function resolveServiceDetails(data: NormalizedServiceData, variant: Norm
     howItWorks,
     important,
     faqs,
-    // Service-level enquiry, or this variant has no bookable price (customer_pricing).
-    isEnquiryOnly: Number(service.show_enquiry) === 1 || Boolean(variant?.pricing?.enquiry_only),
+    // The legacy flag can remain set on a purchasable variant.
+    isEnquiryOnly: variant?.pricing?.enquiry_only ?? (Number(service.show_enquiry) === 1),
   };
 }
 
@@ -193,4 +193,10 @@ export function resolveDocuments(
     note: null,
   }));
   return out;
+}
+
+export function selectServiceVariant<T extends { id: number }>(
+  variants: T[], selected?: number | null, requested?: number,
+) {
+  return variants.find(v => v.id === selected) ?? variants.find(v => v.id === requested) ?? variants[0] ?? null;
 }

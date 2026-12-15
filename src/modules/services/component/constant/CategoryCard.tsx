@@ -97,8 +97,8 @@ function CategoryCard({
   const handleLoadEnd = useCallback(() => setImageLoading(false), []);
 
   const display = pricing ? getServicePriceDisplay(pricing) : null;
-  const isEnquiry = enquiryOnly || display?.kind === 'enquiry';
-  const ctaText = isEnquiry ? 'Enquire' : 'Get Started';
+  const isEnquiry = pricing?.enquiry_only ?? enquiryOnly;
+  const ctaText = isEnquiry ? 'Enquire Now' : 'Get Started';
   // Older servers without customer_pricing keep the plain formatted price.
   const fallbackPrice = !pricing && !enquiryOnly && priceText ? priceText : null;
   const a11yPrice = display?.kind === 'price' ? `${fromPrice ? 'from ' : ''}${display.payable}` : fallbackPrice;
@@ -183,7 +183,7 @@ function CategoryCard({
           </View>
 
           <View style={[styles.ctaButton, { backgroundColor: theme.badgeBg }]}>
-            <Text style={[styles.ctaText, { color: theme.badgeText }]} numberOfLines={1}>
+            <Text style={[styles.ctaText, { color: theme.badgeText }]}>
               {ctaText}
             </Text>
             <MaterialIcons name="arrow-forward" size={14} color={theme.badgeText} />

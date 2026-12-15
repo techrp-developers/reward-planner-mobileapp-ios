@@ -1,5 +1,5 @@
 import React, { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 
 import { useServicesTheme } from '../../utils/useServicesTheme';
@@ -30,6 +30,8 @@ const DOT = 22;
 function BookingProgress({ step, showDocuments = true, onStepPress, canNavigateToStep }: Props) {
   const { colors } = useServicesTheme();
   const theme = useCategoryTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = showDocuments && width / fontScale < 380;
   const steps = showDocuments ? STEPS : STEPS.slice(0, 2);
   const accent = theme.button;
   const upcoming = theme.isDark ? '#5B5B66' : '#C9CDD6';
@@ -50,10 +52,10 @@ function BookingProgress({ step, showDocuments = true, onStepPress, canNavigateT
         return (
           <React.Fragment key={label}>
             {index > 0 ? (
-              <View style={[styles.line, { backgroundColor: number <= step ? accent : upcoming }]} />
+              <View style={[styles.line, stacked && styles.shortLine, { backgroundColor: number <= step ? accent : upcoming }]} />
             ) : null}
             <Pressable
-              style={({ pressed }) => [styles.step, pressed && canNavigate && styles.stepPressed]}
+              style={({ pressed }) => [styles.step, stacked && styles.stacked, pressed && canNavigate && styles.stepPressed]}
               disabled={!canNavigate}
               onPress={() => onStepPress?.(destinationStep)}
               hitSlop={{ top: 2, bottom: 2 }}
@@ -84,9 +86,9 @@ function BookingProgress({ step, showDocuments = true, onStepPress, canNavigateT
                 style={[
                   styles.label,
                   { color: active ? colors.text : done ? theme.accentText : colors.muted },
+                  stacked && styles.stackedLabel,
                   active && styles.labelActive,
                 ]}
-                numberOfLines={1}
                 maxFontSizeMultiplier={1.3}
               >
                 {label}
@@ -121,7 +123,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dotText: { fontSize: 11.5, fontWeight: '800' },
-  label: { fontSize: 12.5, fontWeight: '500', flexShrink: 1 },
+  shortLine: { flex: 0, width: 6, minWidth: 0 },
+  stacked: { flexDirection: 'column', width: '30%', gap: 3 },
+  label: { textAlign: 'center', fontSize: 12.5, fontWeight: '500', flexShrink: 1 },
+  stackedLabel: { alignSelf: 'stretch', flexShrink: 0 },
   labelActive: { fontWeight: '800' },
   line: { flex: 1, minWidth: 10, height: 2, borderRadius: 1 },
 });

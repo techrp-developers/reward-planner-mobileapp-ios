@@ -7,7 +7,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../common/ServiceGradient';
 
 import type { ServiceItem } from '../../navigation/type';
 import { useServiceHome } from '../../hooks/useServiceHome';
@@ -16,7 +16,7 @@ import { RpPriceTag } from '../common/ServicePriceDisplay';
 import CachedImage from '../../../common/components/CachedImage';
 import { useServiceHomeNavigation } from '../../hooks/useServiceHomeNavigation';
 import type { SectionOf } from '../../types/ServiceHomeTypes';
-import { legacyServiceToCardItem, type HomeCardItem } from '../../utils/legacyHomeItems';
+import { serviceCardAction, legacyServiceToCardItem, type HomeCardItem } from '../../utils/legacyHomeItems';
 import { getServicePriceDisplay } from '../../utils/servicePriceDisplay';
 import { prefersLightText } from '../../utils/colorContrast';
 import { useServicesTheme } from '../../utils/useServicesTheme';
@@ -57,7 +57,7 @@ const ExclusiveOfferCard = memo(function ExclusiveOfferCard({ item, index, width
   const titleColor = lightCopy ? '#F9FAFB' : HOME_COLORS.text;
   const mutedColor = lightCopy ? colors.muted : '#475467';
   const isEnquiry = price ? price.kind === 'enquiry' : item.cta_label === 'Enquire Now';
-  const ctaLabel = item.cta_label || (isEnquiry ? 'Enquire Now' : 'Book Now');
+  const ctaLabel = serviceCardAction(item);
   const ctaColor = lightCopy ? '#F9FAFB' : accent;
 
   const body = (
@@ -76,7 +76,7 @@ const ExclusiveOfferCard = memo(function ExclusiveOfferCard({ item, index, width
           {price?.kind === 'price' ? (
             <>
               {price.regular ? <Text style={[styles.regular, { color: mutedColor }]}>{price.regular}</Text> : null}
-              <Text style={[styles.payable, { color: titleColor }]} numberOfLines={1}>{price.payable}</Text>
+              <Text style={[styles.payable, { color: titleColor }]}>{price.payable}</Text>
               {price.rp ? <RpPriceTag rp={price.rp} size="sm" mutedColor={mutedColor} /> : null}
             </>
           ) : isEnquiry ? (
@@ -85,7 +85,7 @@ const ExclusiveOfferCard = memo(function ExclusiveOfferCard({ item, index, width
         </View>
         <CachedImage uri={item.image_url} style={styles.art} resizeMode="contain" />
       </View>
-      <Text style={[styles.cta, { color: ctaColor }]} numberOfLines={1}>{`${ctaLabel} ›`}</Text>
+      <Text style={[styles.cta, { color: ctaColor }]}>{`${ctaLabel} ›`}</Text>
     </>
   );
 
@@ -123,9 +123,9 @@ function DynamicExclusiveOffers({ section }: DynamicProps) {
 
 /** The horizontal swipe of offer cards (about two on screen). */
 function ExclusiveOfferList({ items }: { items: HomeCardItem[] }) {
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const openDestination = useServiceHomeNavigation();
-  const cardWidth = Math.floor((width - HOME_PAGE_MARGIN - HOME_GRID_GAP * 2) / CARDS_VISIBLE);
+  const cardWidth = Math.min(width - HOME_PAGE_MARGIN * 2, Math.max(184 * fontScale, Math.floor((width - HOME_PAGE_MARGIN - HOME_GRID_GAP * 2) / CARDS_VISIBLE)));
   const onOpen = useCallback(
     (item: HomeCardItem) => openDestination(item.navigation, item.title, { displayed: item }),
     [openDestination],
@@ -186,9 +186,9 @@ const styles = StyleSheet.create({
   dynamicList: { paddingHorizontal: HOME_PAGE_MARGIN },
   loadingBox: { height: 150, justifyContent: 'center', alignItems: 'center' },
   cardGap: { width: GRID_GAP },
-  cardOuter: { borderRadius: 16 },
+  cardOuter: { flexGrow: 1, borderRadius: 16 },
   // One height for the row (two-line titles and one-line titles line up); grows if needed.
-  card: { flex: 1, minHeight: 192, borderRadius: 16, padding: 12 },
+  card: { flexGrow: 1, minHeight: 192, borderRadius: 16, padding: 12 },
   badge: {
     alignSelf: 'flex-start',
     backgroundColor: HOME_COLORS.discount,
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
   badgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   title: { fontSize: 15, lineHeight: 19, fontWeight: '700' },
   subtitle: { fontSize: 12, lineHeight: 16, marginTop: 3 },
-  bottomRow: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 12, paddingTop: 8, gap: 6 },
+  bottomRow: { flexGrow: 1, flexDirection: 'row', alignItems: 'flex-end', marginTop: 12, paddingTop: 8, gap: 6 },
   priceCol: { flex: 1 },
   regular: { fontSize: 12, textDecorationLine: 'line-through' },
   payable: { fontSize: 16.5, fontWeight: '800', fontVariant: ['tabular-nums'] },

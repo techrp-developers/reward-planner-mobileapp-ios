@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../../common/ServiceGradient';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { useServicesTheme } from '../../../utils/useServicesTheme';
 interface PackItemCardProps {

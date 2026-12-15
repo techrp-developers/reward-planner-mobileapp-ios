@@ -512,8 +512,8 @@ export default function ServiceCheckoutScreen({
   const alert = useAlert();
   // Identifies this checkout for the unresolved-order guard.
   const checkoutIdentity = mode === 'cart'
-    ? `cart:${user?.user_id ?? 0}`
-    : `bn:${user?.user_id ?? 0}:${service_id ?? ''}:${variant_id ?? ''}:${bundle_id ?? ''}:${bookingRefsKey}`;
+    ? `cart:${user?.userId ?? user?.user_id ?? 0}`
+    : `bn:${user?.userId ?? user?.user_id ?? 0}:${service_id ?? ''}:${variant_id ?? ''}:${bundle_id ?? ''}:${bookingRefsKey}`;
   // Place Order got no response (network): the booking may exist. Never retry blindly.
   const [outcomeUnknown, setOutcomeUnknown] = useState(false);
 

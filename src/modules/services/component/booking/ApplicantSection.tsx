@@ -83,7 +83,7 @@ function ApplicantSection({
     value ? (
       <View style={styles.readOnlyRow}>
         <MaterialIcons name={icon} size={18} color={theme.iconColor} />
-        <Text style={[styles.readOnlyText, { color: colors.text }]} numberOfLines={2}>{value}</Text>
+        <Text style={[styles.readOnlyText, { color: colors.text }]}>{value}</Text>
       </View>
     ) : (
       fallback
@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     borderRadius: 13,
     borderWidth: 1.4,
   },
-  optionText: { fontSize: 14.5, fontWeight: '600' },
+  optionText: { flexShrink: 1, textAlign: 'center', fontSize: 14.5, fontWeight: '600' },
   selfBox: { marginTop: 10, borderRadius: 12, borderWidth: 1, padding: 12, gap: 8 },
   selfNote: { fontSize: 12 },
   readOnlyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 22 },
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
   relationshipLabel: { marginTop: 14 },
   star: { color: '#E11D48', fontWeight: '600' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
-  chip: { borderWidth: 1.2, borderRadius: 18, paddingHorizontal: 14, minHeight: 36, justifyContent: 'center' },
+  chip: { maxWidth: '100%', borderWidth: 1.2, borderRadius: 22, paddingHorizontal: 14, minHeight: 44, justifyContent: 'center' },
   chipText: { fontSize: 13, fontWeight: '500' },
   chipTextSelected: { fontWeight: '700' },
   errorText: { marginTop: 5, fontSize: 12, color: '#DC2626', fontWeight: '500' },

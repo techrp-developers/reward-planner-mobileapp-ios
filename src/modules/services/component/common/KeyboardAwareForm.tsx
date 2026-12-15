@@ -303,6 +303,8 @@ const KeyboardAwareForm = forwardRef<KeyboardAwareFormHandle, Props>(function Ke
         ref={scrollRef}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
+        automaticallyAdjustContentInsets={false}
+        contentInsetAdjustmentBehavior="never"
         automaticallyAdjustKeyboardInsets={false}
         scrollEventThrottle={16}
         {...rest}

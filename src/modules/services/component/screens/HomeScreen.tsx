@@ -29,7 +29,7 @@ import ModuleSkeleton from '../../../common/components/ModuleSkeleton';
 import DynamicServiceHome from '../home/DynamicServiceHome';
 import { HOME_COLORS, HOME_SECTION_GAP } from '../home/HomeSectionHeader';
 import { TAB_BAR_HEIGHT } from '../../../../bottombar/BottomTabs';
-import { useBottomTabsInset } from '../../../../bottombar/BottomTabsInsetContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SERVICE_HOME_QUERY_KEY, useServiceHomeLayout } from '../../hooks/useServiceHome';
 
 type ServiceSectionKey =
@@ -111,8 +111,8 @@ const useHomeCanvas = () => {
 function LegacyServiceHome() {
   const canvas = useHomeCanvas();
   // Last bundle price and CTA scroll fully clear of the floating tab bar and its RP button.
-  const tabsInset = useBottomTabsInset();
-  const listContent = useMemo(() => ({ paddingBottom: Math.max(tabsInset, TAB_BAR_HEIGHT) + 24 }), [tabsInset]);
+  const { bottom } = useSafeAreaInsets();
+  const listContent = useMemo(() => ({ paddingBottom: bottom + TAB_BAR_HEIGHT + 24 }), [bottom]);
   const { onScroll } = useNavbarScroll();
   const { refetch: refetchModuleContent } = useModuleContent('service');
   useFocusEffect(useCallback(() => {

@@ -122,33 +122,29 @@ export const getServiceBundles = async (): Promise<ServiceBundle[]> => {
 };
 
 export const getBundleDetail = async (bundleId: number): Promise<BundleDetail | null> => {
-  try {
-    const res = await axios.get<BundleDetailResponse>(
-      `${BASE_API_URL}/service-bundle/bundle-detail/${bundleId}`
-    );
+  const res = await axios.get<BundleDetailResponse>(
+    `${BASE_API_URL}/service-bundle/bundle-detail/${bundleId}`,
+    { timeout: 20000 },
+  );
 
-    if (res.data?.success && res.data?.data?.bundle) {
-      const data = res.data.data;
-      const safeItems = Array.isArray(data.items) ? data.items : [];
+  if (res.data?.success && res.data?.data?.bundle) {
+    const data = res.data.data;
+    const safeItems = Array.isArray(data.items) ? data.items : [];
 
-      return {
-        ...data,
-        bundle: {
-          ...data.bundle,
-          banner_image: data.bundle.banner_image || '',
-        },
-        items: safeItems.map((item) => ({
-          ...item,
-          image_url: item.image_url ?? null,
-        })),
-      };
-    }
-
-    return null;
-  } catch (error) {
-    console.error('Bundle Detail API Error:', error);
-    return null;
+    return {
+      ...data,
+      bundle: {
+        ...data.bundle,
+        banner_image: data.bundle.banner_image || '',
+      },
+      items: safeItems.map((item) => ({
+        ...item,
+        image_url: item.image_url ?? null,
+      })),
+    };
   }
+
+  return null;
 };
 
 export const sendBundleEnquiry = async (
