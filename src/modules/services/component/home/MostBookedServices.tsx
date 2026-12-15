@@ -174,7 +174,7 @@ const offerStyles = StyleSheet.create({
     paddingTop: 16,
     paddingHorizontal: 16,
     paddingBottom: 14,
-    overflow: 'hidden',
+    overflow: 'visible',
   },
   badge: {
     position: 'absolute',

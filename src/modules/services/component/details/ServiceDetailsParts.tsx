@@ -611,7 +611,9 @@ export const BookingBar = memo(function BookingBar({
     >
       {isEnquiryOnly ? (
         <ServiceCardPressable containerStyle={styles.barFull} style={[styles.barPrimary, { backgroundColor: theme.button }]} onPress={onEnquire}>
-          <Text style={[styles.barPrimaryText, { color: theme.buttonText }]}>Enquire Now</Text>
+          <View style={styles.barButtonContent}>
+            <Text style={[styles.barPrimaryText, { color: theme.buttonText }]}>Enquire Now</Text>
+          </View>
         </ServiceCardPressable>
       ) : (
         <>
@@ -647,7 +649,9 @@ export const BookingBar = memo(function BookingBar({
             disabled={!bookable}
             accessibilityState={{ disabled: !bookable }}
           >
-            <Text style={[styles.barPrimaryText, { color: theme.buttonText }]}>Book Now</Text>
+            <View style={styles.barButtonContent}>
+              <Text style={[styles.barPrimaryText, { color: theme.buttonText }]}>Book Now</Text>
+            </View>
           </ServiceCardPressable>
         </>
       )}
@@ -759,7 +763,8 @@ const styles = StyleSheet.create({
   barPriceLabel: { fontSize: 11.5, marginTop: 1 },
   barPriceValue: { fontSize: 19, fontWeight: '800', fontVariant: ['tabular-nums'] },
   barCart: { width: 48, height: 48, borderRadius: SERVICE_RADIUS.button, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  barPrimary: { minHeight: 48, borderRadius: SERVICE_RADIUS.button, paddingHorizontal: 20, paddingVertical: 4, alignItems: 'center', justifyContent: 'center' },
+  barPrimary: { minHeight: 48, borderRadius: SERVICE_RADIUS.button, alignItems: 'stretch', justifyContent: 'center' },
+  barButtonContent: { minHeight: 48, paddingHorizontal: 20, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
   barAction: { maxWidth: '48%', flexShrink: 1 },
   barFull: { flex: 1 },
   barDisabled: { opacity: 0.45 },

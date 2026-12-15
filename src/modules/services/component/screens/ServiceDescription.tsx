@@ -77,7 +77,7 @@ function ServiceDescription() {
   const navigation = useNavigation<Nav>();
   const { colors } = useServicesTheme();
   // The booking bar hides while typing (enquiry form), so it never rides the keyboard.
-  const stickyCTA = useStickyBottomCTA({ keyboardAware: false });
+  const stickyCTA = useStickyBottomCTA({ keyboardAware: false, tabBarAware: false });
   const queryClient = useQueryClient();
   const { isAuthenticated, user } = useAuth();
   const serviceId = Number(route?.params?.serviceId ?? 0);

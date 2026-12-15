@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   cardGap: { width: GRID_GAP },
   cardOuter: { borderRadius: 16 },
   // One height for the row (two-line titles and one-line titles line up); grows if needed.
-  card: { flex: 1, minHeight: 192, borderRadius: 16, padding: 12, overflow: 'hidden' },
+  card: { flex: 1, minHeight: 192, borderRadius: 16, padding: 12 },
   badge: {
     alignSelf: 'flex-start',
     backgroundColor: HOME_COLORS.discount,
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
   badgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   title: { fontSize: 15, lineHeight: 19, fontWeight: '700' },
   subtitle: { fontSize: 12, lineHeight: 16, marginTop: 3 },
-  bottomRow: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 'auto', paddingTop: 8, gap: 6 },
+  bottomRow: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 12, paddingTop: 8, gap: 6 },
   priceCol: { flex: 1 },
   regular: { fontSize: 12, textDecorationLine: 'line-through' },
   payable: { fontSize: 16.5, fontWeight: '800', fontVariant: ['tabular-nums'] },

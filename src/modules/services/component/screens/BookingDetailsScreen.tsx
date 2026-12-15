@@ -212,7 +212,7 @@ function BookingFlow() {
   const queryClient = useQueryClient();
   // One keyboard strategy: the form makes room for the keyboard and the sticky
   // button hides while it's open, so the button never adds the keyboard height too.
-  const stickyCTA = useStickyBottomCTA({ keyboardAware: false });
+  const stickyCTA = useStickyBottomCTA({ keyboardAware: false, tabBarAware: false });
   const reducedMotion = useReducedMotion();
   const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
   const [paidOrder, setPaidOrder] = useState<CheckoutPaymentCompletion | null>(null);

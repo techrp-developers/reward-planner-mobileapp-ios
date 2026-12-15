@@ -490,7 +490,7 @@ export default function ServiceCheckoutScreen({
   const navigation = useNavigation<NavProps>();
   const servicesTheme = useServicesTheme();
   // The sticky CTA uses the safe area after MainLayout hides tabs on checkout.
-  const stickyCTA = useStickyBottomCTA({ keyboardAware: false }); // ServiceBottomBar hides while typing
+  const stickyCTA = useStickyBottomCTA({ keyboardAware: false, tabBarAware: false }); // ServiceBottomBar hides while typing
   const queryClient = useQueryClient();
   const route = useRoute<RouteT>();
   const params = routeParams ?? route.params ?? {};

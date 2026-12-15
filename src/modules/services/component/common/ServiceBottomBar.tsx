@@ -52,10 +52,10 @@ function ServiceBottomBar({ price, caption, label, onPress, disabled, loading, b
         accessibilityState={{ disabled: inactive, busy: Boolean(loading) }}
       >
         {loading ? <ActivityIndicator size="small" color="#FFFFFF" /> : (
-          <>
-            <Text style={[styles.buttonText, { color: theme.buttonText }]}>{label}</Text>
+          <View style={styles.buttonContent}>
+            <Text style={[styles.buttonText, { color: theme.buttonText }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>{label}</Text>
             {!inactive ? <MaterialIcons name="arrow-forward" size={17} color={theme.buttonText} /> : null}
-          </>
+          </View>
         )}
       </ServiceCardPressable>
     </Animated.View>
@@ -72,7 +72,8 @@ const styles = StyleSheet.create({
   priceBlock: { flex: 1 },
   caption: { fontSize: 12 },
   price: { fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  button: { minHeight: 48, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
+  button: { minHeight: 48, borderRadius: 12, alignItems: 'stretch', justifyContent: 'center' },
+  buttonContent: { minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
   buttonWithPrice: { maxWidth: '66%', flexShrink: 1 },
   buttonFull: { flex: 1 },
   disabled: { opacity: 0.5 },

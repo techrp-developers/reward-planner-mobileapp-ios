@@ -187,7 +187,7 @@ const dynamicStyles = StyleSheet.create({
   list: { paddingHorizontal: HOME_PAGE_MARGIN, gap: HOME_GRID_GAP },
   cardOuter: { borderRadius: SERVICE_RADIUS.card },
   // No border: colour and spacing carry the card (Figma).
-  card: { flex: 1, minHeight: 172, borderRadius: SERVICE_RADIUS.card, padding: 14, overflow: 'hidden' },
+  card: { flex: 1, minHeight: 172, borderRadius: SERVICE_RADIUS.card, padding: 14 },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   copy: { flex: 1 },
   label: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4, marginBottom: 2 },
@@ -199,7 +199,7 @@ const dynamicStyles = StyleSheet.create({
   chipDark: { backgroundColor: 'rgba(255,255,255,0.08)' },
   chipText: { fontSize: 11.5, fontWeight: '600' },
   more: { fontSize: 11.5, fontWeight: '600' },
-  footer: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 'auto', paddingTop: 10, gap: 8 },
+  footer: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 10, paddingTop: 10, gap: 8 },
   priceCol: { flex: 1 },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   individual: { fontSize: 12.5, textDecorationLine: 'line-through' },
@@ -456,7 +456,6 @@ const styles = StyleSheet.create({
     borderRadius: SERVICE_RADIUS.card,
     borderWidth: 1,
     padding: 12,
-    overflow: 'hidden',
   },
   cardTop: {
     flexDirection: 'row',
@@ -484,12 +483,13 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   serviceChip: {
-    height: 26,
+    minHeight: 26,
     maxWidth: 120,
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 8,
     paddingHorizontal: 7,
+    paddingVertical: 4,
   },
   serviceChipText: {
     flexShrink: 1,
@@ -503,6 +503,7 @@ const styles = StyleSheet.create({
   },
   footerRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
@@ -526,8 +527,10 @@ const styles = StyleSheet.create({
   },
   cta: {
     minHeight: 36,
+    maxWidth: '52%',
     borderRadius: SERVICE_RADIUS.button,
     paddingHorizontal: 12,
+    paddingVertical: 8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
