@@ -718,6 +718,8 @@ const DocumentUpload = ({ embedded = false, routeParams }: DocumentUploadProps =
                 enquiryId: refs.length ? refs.join(', ') : parentOrderId,
                 referenceLabel: 'Booking ID',
                 redirectToHome: false,
+                parentOrderId,
+                documentStatus: 'Under Review',
               },
             },
           ],

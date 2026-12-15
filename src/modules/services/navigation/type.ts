@@ -76,6 +76,10 @@ export type HomeStackParamList = {
     /** When true, auto-navigates to the Services home screen after redirectDelayMs. */
     redirectToHome?: boolean;
     redirectDelayMs?: number;
+    /** Service order (documents submitted): shows its details card and Track Booking / Back to Home. */
+    parentOrderId?: string;
+    /** Document status line on that card (default "Under Review"). */
+    documentStatus?: string;
   };
   CartScreen: undefined;
   Profile: { context?: 'services' } | undefined;
