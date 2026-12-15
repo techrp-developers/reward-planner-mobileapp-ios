@@ -39,8 +39,8 @@ export function QuickPicksGrid({ items, columns = GRID_COLUMNS }: { items: HomeC
   const servicesTheme = useServicesTheme();
   const openDestination = useServiceHomeNavigation();
   const cellWidth = Math.floor((width - HORIZONTAL_PADDING * 2 - GRID_GAP * (columns - 1)) / columns);
-  // Figma: 54-60 dp circles with a ~36 dp illustration.
-  const circle = Math.round(Math.min(Math.max(cellWidth * 0.52, 54), 60));
+  // Figma: compact circles with a ~32 dp illustration.
+  const circle = Math.round(Math.min(Math.max(cellWidth * 0.42, 44), 52));
   const palette = servicesTheme.isDark ? QUICK_PALETTE_DARK : QUICK_PALETTE;
   // The backend picks the items; a repeated key would only be an accidental duplicate.
   const unique = useMemo(() => {
@@ -123,13 +123,13 @@ const dynamicStyles = StyleSheet.create({
     flexWrap: 'wrap',
     paddingHorizontal: HORIZONTAL_PADDING,
     columnGap: GRID_GAP,
-    rowGap: 18,
+    rowGap: 16,
   },
   cell: { alignItems: 'center', borderRadius: 14, paddingHorizontal: 2 },
   // Flat pastel circle: no ring, no shadow.
   circle: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  label: { marginTop: 7, fontSize: 13, lineHeight: 17, fontWeight: '500', textAlign: 'center' },
-  price: { marginTop: 2, fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  label: { marginTop: 8, fontSize: 12, lineHeight: 16, fontWeight: '500', textAlign: 'center' },
+  price: { marginTop: 2, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
 });
 
 /** No published layout: the legacy rows drawn as the same circular shortcuts. */

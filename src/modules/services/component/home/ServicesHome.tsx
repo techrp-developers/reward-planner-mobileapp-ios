@@ -51,8 +51,8 @@ export function CategoryTile({ title, subtitle, image, category, tileColor, widt
 }) {
   const { colors, isDark } = useServicesTheme();
   const theme = useThemeFor(category);
-  const tileHeight = Math.round(Math.min(Math.max(width * 0.68, 70), 80));
-  const art = Math.round(Math.min(Math.max(tileHeight * 0.64, 44), 52));
+  const tileHeight = Math.round(Math.min(Math.max(width * 0.56, 64), 72));
+  const art = Math.round(Math.min(Math.max(tileHeight * 0.66, 40), 48));
   const fill = isDark ? theme.iconBg : homeTilePastel(theme, tileColor);
   return (
     <ServiceCardPressable
@@ -128,10 +128,10 @@ const dynamicStyles = StyleSheet.create({
     rowGap: 16,
   },
   tileWrap: { alignItems: 'center', borderRadius: 14 },
-  tile: { width: '100%', borderRadius: 15, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  label: { marginTop: 7, fontSize: 13.5, lineHeight: 18, fontWeight: '600', textAlign: 'center' },
+  tile: { width: '100%', borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  label: { marginTop: 8, fontSize: 12.5, lineHeight: 16, fontWeight: '600', textAlign: 'center' },
   sublabel: { fontSize: 11.5, lineHeight: 15, textAlign: 'center', marginTop: 1 },
-  legacyTitle: { paddingHorizontal: HOME_PAGE_MARGIN, marginBottom: 12, fontSize: 17.5, lineHeight: 23, fontWeight: '700', letterSpacing: -0.2 },
+  legacyTitle: { paddingHorizontal: HOME_PAGE_MARGIN, marginBottom: 16, fontSize: 18, lineHeight: 22, fontWeight: '700', letterSpacing: -0.2 },
 });
 
 export const prefetchServiceCategories = () => queryClient.prefetchQuery({

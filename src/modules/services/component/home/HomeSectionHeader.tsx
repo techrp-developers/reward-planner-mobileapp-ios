@@ -77,11 +77,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: HOME_PAGE_MARGIN,
-    marginBottom: 12,
+    marginBottom: 16,
     gap: 10,
   },
   copy: { flex: 1 },
-  title: { fontSize: 17.5, lineHeight: 23, fontWeight: '700', letterSpacing: -0.2 },
+  title: { fontSize: 18, lineHeight: 22, fontWeight: '700', letterSpacing: -0.2 },
   subtitle: { fontSize: 12.5, lineHeight: 17, marginTop: 2 },
   // Plain text link (no pill); the touch area comes from padding + hitSlop.
   seeAllButton: { minHeight: 32, justifyContent: 'center', paddingLeft: 8 },

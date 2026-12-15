@@ -105,6 +105,16 @@ export type SubmitDocumentsResponse = {
   data?: any;
 };
 
+/**
+ * True when a submission may have been saved even though it failed here: no response at all
+ * (network drop, timeout) or a gateway error (502/503/504). Any other status is the API's own
+ * answer. Check the order's documents before asking the customer to upload again.
+ */
+export const isSubmissionOutcomeUnknown = (err: any): boolean => {
+  const status = err?.response?.status;
+  return !err?.response || status === 502 || status === 503 || status === 504;
+};
+
 // ─── GET ──────────────────────────────────────────────────────────────────────
 
 /**

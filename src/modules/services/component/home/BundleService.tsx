@@ -150,7 +150,7 @@ const BundlePackCard = ({
 function DynamicBundleService({ section }: BundleSectionProps) {
   const { width } = useWindowDimensions();
   const openDestination = useServiceHomeNavigation();
-  const cardWidth = Math.round(Math.min(width * 0.76, 310));
+  const cardWidth = Math.round(Math.min(width * 0.82, 340));
   const onOpen = (item: HomeBundleItem) => openDestination(item.navigation, item.title);
 
   return (
@@ -187,25 +187,25 @@ const dynamicStyles = StyleSheet.create({
   list: { paddingHorizontal: HOME_PAGE_MARGIN, gap: HOME_GRID_GAP },
   cardOuter: { flexGrow: 1, borderRadius: SERVICE_RADIUS.card },
   // No border: colour and spacing carry the card (Figma).
-  card: { flexGrow: 1, minHeight: 172, borderRadius: SERVICE_RADIUS.card, padding: 14 },
+  card: { flexGrow: 1, minHeight: 185, borderRadius: SERVICE_RADIUS.card, padding: 12 },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   copy: { flex: 1 },
   label: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4, marginBottom: 2 },
-  title: { fontSize: 16.5, lineHeight: 21, fontWeight: '800' },
+  title: { fontSize: 16, lineHeight: 20, fontWeight: '700' },
   count: { fontSize: 12.5, lineHeight: 17, marginTop: 3 },
   art: { width: 72, height: 64 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 8 },
-  chip: { backgroundColor: 'rgba(255,255,255,0.7)', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, maxWidth: '48%' },
+  chip: { backgroundColor: 'rgba(255,255,255,0.7)', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, maxWidth: '48%' },
   chipDark: { backgroundColor: 'rgba(255,255,255,0.08)' },
   chipText: { fontSize: 11.5, fontWeight: '600' },
   more: { fontSize: 11.5, fontWeight: '600' },
-  footer: { flexGrow: 1, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 10, paddingTop: 10, gap: 8 },
+  footer: { flexGrow: 1, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 8, gap: 8 },
   priceCol: { flex: 1 },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   individual: { fontSize: 12.5, textDecorationLine: 'line-through' },
-  badge: { backgroundColor: HOME_COLORS.discount, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 1 },
+  badge: { backgroundColor: HOME_COLORS.discount, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 1 },
   badgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
-  price: { fontSize: 18.5, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  price: { fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
   pricePrefix: { fontSize: 12.5, fontWeight: '600' },
   basis: { fontSize: 11, marginTop: 1 },
   enquiry: { fontSize: 14, fontWeight: '700' },
@@ -438,11 +438,11 @@ const styles = StyleSheet.create({
     marginTop: HOME_SECTION_GAP,
   },
   mainHeading: {
-    fontSize: 17,
+    fontSize: 18,
     lineHeight: 22,
     fontWeight: '700',
     letterSpacing: -0.2,
-    marginBottom: 10,
+    marginBottom: 16,
     paddingHorizontal: HOME_PAGE_MARGIN,
   },
   legacyList: {
@@ -455,6 +455,7 @@ const styles = StyleSheet.create({
   },
   card: {
     flexGrow: 1,
+    minHeight: 185,
     borderRadius: SERVICE_RADIUS.card,
     borderWidth: 1,
     padding: 12,
@@ -470,7 +471,7 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 16,
     lineHeight: 20,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   cardDesc: {
     fontSize: 12.5,
@@ -482,15 +483,15 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: 6,
-    marginTop: 10,
+    marginTop: 8,
   },
   serviceChip: {
-    minHeight: 26,
+    minHeight: 22,
     maxWidth: 120,
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 8,
-    paddingHorizontal: 7,
+    paddingHorizontal: 8,
     paddingVertical: 4,
   },
   serviceChipText: {
@@ -509,7 +510,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    marginTop: 12,
+    marginTop: 8,
   },
   priceRow: {
     flexDirection: 'row',
@@ -519,7 +520,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   bundlePrice: {
-    fontSize: 19,
+    fontSize: 20,
     fontWeight: '800',
   },
   bundleOldPrice: {
@@ -539,12 +540,14 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   ctaText: {
+    flexShrink: 1,
+    textAlign: 'center',
     fontSize: 13,
     fontWeight: '700',
   },
   imageContainer: {
-    width: 76,
-    height: 76,
+    width: 64,
+    height: 64,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',

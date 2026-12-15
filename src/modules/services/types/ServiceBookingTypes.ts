@@ -254,6 +254,12 @@ export interface DocumentSubmissionResponse {
     /** slot_refs saved by this request (applicant_slots mode). */
     saved_slots?: string[];
     missing_documents?: Array<{ document_key: string; document_name: string; slot_ref?: string; applicant?: DocumentApplicant | null }>;
+    /** Sent again unchanged (a retry): already on the server, not re-uploaded. */
+    already_saved_documents?: string[];
+    already_saved_slots?: string[];
+    parent_order_id?: string;
+    /** Customer-facing order references (order_ref of each item). */
+    booking_references?: string[];
   };
 }
 

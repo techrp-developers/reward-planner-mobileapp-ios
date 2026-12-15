@@ -20,11 +20,10 @@ import { serviceCardAction, legacyServiceToCardItem, type HomeCardItem } from '.
 import { getServicePriceDisplay } from '../../utils/servicePriceDisplay';
 import { prefersLightText } from '../../utils/colorContrast';
 import { useServicesTheme } from '../../utils/useServicesTheme';
-import HomeSectionHeader, { HOME_COLORS, HOME_GRID_GAP, HOME_PAGE_MARGIN, HOME_SECTION_GAP, useHomeAccent } from './HomeSectionHeader';
+import HomeSectionHeader, { HOME_COLORS, HOME_PAGE_MARGIN, HOME_SECTION_GAP, useHomeAccent } from './HomeSectionHeader';
 
 const GRID_GAP = 10;
-/** About two cards on screen, the next one peeking in (Figma). */
-const CARDS_VISIBLE = 2.1;
+
 
 /** Figma pastel pairs (blush, peach, sky, lilac, mint), cycled when the manager set no colour. */
 const OFFER_GRADIENTS: Array<[string, string]> = [
@@ -125,7 +124,8 @@ function DynamicExclusiveOffers({ section }: DynamicProps) {
 function ExclusiveOfferList({ items }: { items: HomeCardItem[] }) {
   const { width, fontScale } = useWindowDimensions();
   const openDestination = useServiceHomeNavigation();
-  const cardWidth = Math.min(width - HOME_PAGE_MARGIN * 2, Math.max(184 * fontScale, Math.floor((width - HOME_PAGE_MARGIN - HOME_GRID_GAP * 2) / CARDS_VISIBLE)));
+  const available = width - HOME_PAGE_MARGIN * 2;
+  const cardWidth = Math.min(available, Math.max(184 * fontScale, Math.floor((available - GRID_GAP) / 2)));
   const onOpen = useCallback(
     (item: HomeCardItem) => openDestination(item.navigation, item.title, { displayed: item }),
     [openDestination],
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   cardGap: { width: GRID_GAP },
   cardOuter: { flexGrow: 1, borderRadius: 16 },
   // One height for the row (two-line titles and one-line titles line up); grows if needed.
-  card: { flexGrow: 1, minHeight: 192, borderRadius: 16, padding: 12 },
+  card: { flexGrow: 1, minHeight: 160, borderRadius: 16, padding: 12 },
   badge: {
     alignSelf: 'flex-start',
     backgroundColor: HOME_COLORS.discount,
@@ -200,11 +200,11 @@ const styles = StyleSheet.create({
   badgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   title: { fontSize: 15, lineHeight: 19, fontWeight: '700' },
   subtitle: { fontSize: 12, lineHeight: 16, marginTop: 3 },
-  bottomRow: { flexGrow: 1, flexDirection: 'row', alignItems: 'flex-end', marginTop: 12, paddingTop: 8, gap: 6 },
+  bottomRow: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 'auto', paddingTop: 4, gap: 6 },
   priceCol: { flex: 1 },
   regular: { fontSize: 12, textDecorationLine: 'line-through' },
-  payable: { fontSize: 16.5, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  payable: { fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
   enquiry: { fontSize: 13, fontWeight: '700' },
   art: { width: 56, height: 56 },
-  cta: { marginTop: 8, fontSize: 13, fontWeight: '700' },
+  cta: { marginTop: 4, fontSize: 13, fontWeight: '700' },
 });

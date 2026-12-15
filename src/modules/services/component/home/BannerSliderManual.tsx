@@ -2,8 +2,8 @@ import React, { useEffect, useState, useMemo } from 'react';
 import {
   View,
   ScrollView,
+  Platform,
   StyleSheet,
-  Dimensions,
   NativeSyntheticEvent,
   NativeScrollEvent,
   Image,
@@ -23,9 +23,30 @@ import { HOME_PAGE_MARGIN, useHomeAccent } from './HomeSectionHeader';
 
 const BANNER_FALLBACK_RATIO = 16 / 7;
 
+const BANNER_GAP = 12;
+
+function bannerLayout(width: number, ratio: number, count: number) {
+  const peek = Platform.OS === 'ios' && count > 1;
+  const available = Math.max(width - HOME_PAGE_MARGIN * 2, 1);
+  const cardWidth = peek ? Math.floor((width - HOME_PAGE_MARGIN - BANNER_GAP) / 1.5) : available;
+  const naturalHeight = Math.round(cardWidth / ratio);
+  const height = peek ? naturalHeight : Math.min(180, naturalHeight);
+  const frame = { width: peek ? cardWidth : Math.min(available, Math.round(height * ratio)), height };
+
+  // The last card stops at the right margin, so its scroll distance is shorter.
+  const stride = cardWidth + BANNER_GAP;
+  const end = count * stride - BANNER_GAP - available;
+  const offsets = peek ? Array.from({ length: count }, (_, i) => Math.min(i * stride, end)) : undefined;
+  function indexAt(x: number, interval: number) {
+    if (!offsets) return Math.max(0, Math.min(count - 1, Math.round(x / interval)));
+    const next = offsets.findIndex((offset, i) => i > 0 && x < (offsets[i - 1] + offset) / 2);
+    return next < 0 ? count - 1 : next - 1;
+  }
+  return { frame, cardWidth, offsets, indexAt };
+}
+
 type DynamicProps = { section: SectionOf<'banner_carousel'> };
 
-/** Figma 01: full-width artwork (16:7 by spec), one per page, dots below. */
 function DynamicBannerSlider({ section }: DynamicProps) {
   const { width: windowWidth } = useWindowDimensions();
   const [pageWidth, setPageWidth] = useState(windowWidth);
@@ -50,21 +71,22 @@ function DynamicBannerSlider({ section }: DynamicProps) {
     }
     return () => { active = false; };
   }, [firstUrl]);
-  const ratio = naturalRatio ?? section.aspect_ratio ?? BANNER_FALLBACK_RATIO;
+  const { frame, offsets, indexAt } = bannerLayout(
+    pageWidth, naturalRatio ?? section.aspect_ratio ?? BANNER_FALLBACK_RATIO, banners.length,
+  );
   const multiple = banners.length > 1;
 
-  const onMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const index = Math.round(e.nativeEvent.contentOffset.x / Math.max(pageWidth, 1));
-    setActiveIndex(Math.min(Math.max(index, 0), banners.length - 1));
+  const updatePage = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    setActiveIndex(indexAt(e.nativeEvent.contentOffset.x, pageWidth));
   };
 
   const renderBanner = (banner: HomeBannerItem) => (
-    <View key={banner.key} style={[dynamicStyles.page, { width: pageWidth }]}>
+    <View key={banner.key} style={offsets ? { width: frame.width } : [dynamicStyles.page, { width: pageWidth }]}>
       <TouchableOpacity
         activeOpacity={0.9}
         disabled={!banner.navigation}
         onPress={() => openDestination(banner.navigation, banner.title)}
-        style={[dynamicStyles.banner, { aspectRatio: ratio }]}
+        style={[dynamicStyles.banner, banner.text_in_artwork ? frame : { minHeight: frame.height }]}
         accessibilityRole={banner.navigation ? 'button' : 'image'}
         accessibilityLabel={banner.title || 'Service banner'}
       >
@@ -84,7 +106,7 @@ function DynamicBannerSlider({ section }: DynamicProps) {
             ) : null}
             {banner.cta_label ? (
               <View style={[dynamicStyles.copyCta, { backgroundColor: accent }]}>
-                <Text style={dynamicStyles.copyCtaText} numberOfLines={1}>{`${banner.cta_label} →`}</Text>
+                <Text style={dynamicStyles.copyCtaText}>{`${banner.cta_label} →`}</Text>
               </View>
             ) : null}
           </View>
@@ -104,9 +126,14 @@ function DynamicBannerSlider({ section }: DynamicProps) {
       {multiple ? (
         <ScrollView
           horizontal
-          pagingEnabled
+          pagingEnabled={!offsets}
+          snapToOffsets={offsets}
+          decelerationRate={offsets ? 'fast' : 'normal'}
+          contentContainerStyle={offsets ? styles.preview : undefined}
+          onScroll={offsets ? updatePage : undefined}
+          scrollEventThrottle={16}
           showsHorizontalScrollIndicator={false}
-          onMomentumScrollEnd={onMomentumEnd}
+          onMomentumScrollEnd={updatePage}
         >
           {banners.map(renderBanner)}
         </ScrollView>
@@ -135,32 +162,24 @@ export default function BannerSliderManual({ section }: Partial<DynamicProps> = 
 }
 
 const dynamicStyles = StyleSheet.create({
-  container: { marginTop: 12 },
-  page: { paddingHorizontal: HOME_PAGE_MARGIN },
+  container: { marginTop: 8 },
+  page: { paddingHorizontal: HOME_PAGE_MARGIN, alignItems: 'center' },
   // No tinted wrapper behind the artwork (Figma): the image itself fills the rounded frame.
-  banner: { width: '100%', borderRadius: 18, overflow: 'hidden', backgroundColor: 'transparent' },
-  copy: { position: 'absolute', left: 16, top: 14, bottom: 14, width: '58%', justifyContent: 'center' },
-  copyTitle: { fontSize: 19, fontWeight: '800', color: '#1E1B4B' },
+  banner: { width: '100%', justifyContent: 'center', borderRadius: 16, overflow: 'hidden', backgroundColor: 'transparent' },
+  copy: { marginHorizontal: 12, marginVertical: 12, width: '58%' },
+  copyTitle: { fontSize: 16, fontWeight: '700', color: '#1E1B4B' },
   copySubtitle: { fontSize: 12.5, color: '#374151', marginTop: 4 },
-  copyCta: { alignSelf: 'flex-start', marginTop: 10, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 7 },
+  copyCta: { alignSelf: 'flex-start', marginTop: 8, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 7 },
   copyCtaText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
-  dots: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 10, gap: 5 },
+  dots: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 8, gap: 5 },
   dot: { height: 6, borderRadius: 3 },
   dotIdle: { width: 6, backgroundColor: '#D0D5DD' },
   dotActive: { width: 18 },
 });
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-
-// Figma: one full-width banner per page (16 dp margins), dots below.
-const CARD_WIDTH = SCREEN_WIDTH - HOME_PAGE_MARGIN * 2;
-const SPACING = HOME_PAGE_MARGIN;
-const SNAP_OFFSET = CARD_WIDTH + SPACING;
-const LEGACY_BANNER_MIN = 120;
-// Full-width slides follow the artwork's own proportions (no letterbox, no crop) up to this height.
-const LEGACY_BANNER_MAX = 230;
-
 function LegacyBannerSliderManual() {
+  const { width } = useWindowDimensions();
+  const snapOffset = width - HOME_PAGE_MARGIN;
   const navigation = useNavigation<NavigationProp<HomeStackParamList>>();
   const { data: homeData, isLoading, error } = useServiceHome();
   const [activeIndex, setActiveIndex] = useState(0);
@@ -177,9 +196,6 @@ function LegacyBannerSliderManual() {
     return (bannerSection?.items || []) as BannerItem[];
   }, [homeData]);
 
-  // Full-width slides: height follows the artwork's own proportions,
-  // kept within 120-230 dp. When the clamp changes the shape, the artwork is
-  // letterboxed instead of cropped so text baked into it stays readable.
   const firstUrl = banners[0]?.image_url;
   const [naturalRatio, setNaturalRatio] = useState<number | null>(null);
   useEffect(() => {
@@ -189,13 +205,13 @@ function LegacyBannerSliderManual() {
     }
     return () => { active = false; };
   }, [firstUrl]);
-  const naturalHeight = naturalRatio ? CARD_WIDTH / naturalRatio : LEGACY_BANNER_MAX;
-  const slideHeight = Math.round(Math.min(Math.max(naturalHeight, LEGACY_BANNER_MIN), LEGACY_BANNER_MAX));
-  const fitsExactly = naturalRatio != null && Math.abs(slideHeight - naturalHeight) < 2;
+  const { frame, cardWidth, offsets, indexAt } = bannerLayout(
+    width, naturalRatio ?? BANNER_FALLBACK_RATIO, banners.length,
+  );
 
   const handleScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const xOffset = e.nativeEvent.contentOffset.x;
-    const index = Math.round(xOffset / SNAP_OFFSET);
+    const index = indexAt(xOffset, snapOffset);
     if (index !== activeIndex) {
       setActiveIndex(index);
     }
@@ -251,16 +267,17 @@ function LegacyBannerSliderManual() {
         horizontal
         showsHorizontalScrollIndicator={false}
         decelerationRate="fast"
-        snapToInterval={SNAP_OFFSET}
+        snapToInterval={offsets ? undefined : snapOffset}
+        snapToOffsets={offsets}
         snapToAlignment="start"
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={offsets ? styles.preview : styles.scrollContent}
         onScroll={handleScroll}
         scrollEventThrottle={16}
       >
         {banners.map((banner) => (
           <TouchableOpacity
             key={banner.banner_id}
-            style={[styles.slide, { height: slideHeight }]}
+            style={[styles.slide, { width: cardWidth }]}
             activeOpacity={0.85}
             onPress={() => handleBannerPress(banner)}
             accessibilityRole="button"
@@ -268,8 +285,8 @@ function LegacyBannerSliderManual() {
           >
             <Image
               source={{ uri: banner.image_url }}
-              style={styles.bannerImage}
-              resizeMode={fitsExactly ? 'cover' : 'contain'}
+              style={[styles.bannerImage, frame]}
+              resizeMode="contain"
             />
           </TouchableOpacity>
         ))}
@@ -295,32 +312,30 @@ function LegacyBannerSliderManual() {
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: 12,
+    marginTop: 8,
   },
   loadingContainer: {
     marginTop: 14,
-    height: LEGACY_BANNER_MIN,
+    height: 160,
     justifyContent: 'center',
     alignItems: 'center',
   },
+  preview: { gap: BANNER_GAP, paddingHorizontal: HOME_PAGE_MARGIN },
   scrollContent: {
+    gap: HOME_PAGE_MARGIN,
     paddingHorizontal: HOME_PAGE_MARGIN,
   },
   slide: {
-    width: CARD_WIDTH,
-    marginRight: SPACING,
-    borderRadius: 18,
-    overflow: 'hidden',
+    alignItems: 'center',
   },
   bannerImage: {
-    width: '100%',
-    height: '100%',
+    borderRadius: 16,
   },
   dots: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 10,
+    marginTop: 8,
     gap: 5,
   },
   dot: {

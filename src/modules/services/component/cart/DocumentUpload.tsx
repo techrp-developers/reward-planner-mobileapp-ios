@@ -25,6 +25,7 @@ import type { HomeStackParamList } from '../../navigation/type';
 import ReturnHomeButton from '../../../common/order/ReturnHomeButton';
 import {
   fetchParentOrderDocuments,
+  isSubmissionOutcomeUnknown,
   submitParentOrderDocuments,
   type ServiceDocument,
   type SubmitDocumentPayload,
@@ -90,6 +91,14 @@ const metadataError = (doc: LocalDoc): string | null => {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const getReadableError = (err: any, fallback: string) =>
   String(err?.response?.data?.message || err?.message || err?.error || fallback);
+
+/** A document's server state; a change after a failed submit means that submit was saved. */
+const serverFingerprint = (doc: ServiceDocument) =>
+  `${doc.uploaded ? 1 : 0}|${doc.verification_status ?? ''}|${doc.uploaded_at ?? ''}`;
+
+/** Customer-facing order references listed on slot documents (legacy lists carry none). */
+const orderRefsOf = (documents: ServiceDocument[]) =>
+  [...new Set(documents.flatMap(doc => (doc.service_orders ?? []).map(o => o.order_ref)).filter(Boolean) as string[])];
 
 // True only when already submitted to server — used for card visuals (green bg, X button)
 const isDocReady = (doc: LocalDoc) =>
@@ -431,6 +440,8 @@ const DocumentUpload = ({ embedded = false, routeParams }: DocumentUploadProps =
   const [filePickerDoc, setFilePickerDoc] = useState<LocalDoc | null>(null);
   const [uploadFraction, setUploadFraction] = useState(0);
   const submitLock = useRef(false);
+  // Server state of each document when the list was loaded (documentId -> fingerprint).
+  const loadedState = useRef(new Map<string, string>());
 
   // ── Load docs ──
   const loadDocs = useCallback(async () => {
@@ -445,6 +456,7 @@ const DocumentUpload = ({ embedded = false, routeParams }: DocumentUploadProps =
       const res = await fetchParentOrderDocuments(parentOrderId);
       setCanSubmit(res.data.can_submit);
       setSlotMode(isSlotMode(res.data));
+      loadedState.current = new Map(res.data.documents.map(doc => [documentId(doc), serverFingerprint(doc)]));
       setDocs(
         res.data.documents.map(doc => ({
           ...doc,
@@ -684,17 +696,8 @@ const DocumentUpload = ({ embedded = false, routeParams }: DocumentUploadProps =
       file: { uri: d.localUri!, name: d.localName!, type: d.localType! },
     }));
 
-    submitLock.current = true;
-    try {
-      setSubmitting(true);
-      setUploadFraction(0);
-      setDocs(prev => prev.map(d => (d.localUri ? { ...d, uploadState: 'uploading', message: undefined } : d)));
-
-      const res = toUpload.length
-        ? await submitParentOrderDocuments(parentOrderId, toUpload, { partial, onProgress: setUploadFraction })
-        : { success: true, data: { status: 'documents_uploaded' } };
-      const status = String(res?.data?.status ?? '');
-
+    // Saved on the server: final submission -> success screen; otherwise continue from the order.
+    const finish = (status: string, message: string | undefined, refs: string[]) => {
       setDocs(prev => prev.map(d => (d.uploadState === 'uploading'
         ? { ...d, uploadState: 'done', uploaded: true, verification_status: 'pending', localUri: undefined }
         : d)));
@@ -711,7 +714,8 @@ const DocumentUpload = ({ embedded = false, routeParams }: DocumentUploadProps =
                 statusText: 'Documents Submitted',
                 title: 'Documents Submitted Successfully',
                 description: 'Our team will review your documents and update your booking. We\u2019ll let you know if anything else is needed.',
-                enquiryId: parentOrderId,
+                // The customer-facing order reference(s); the internal id only as a fallback.
+                enquiryId: refs.length ? refs.join(', ') : parentOrderId,
                 referenceLabel: 'Booking ID',
                 redirectToHome: false,
               },
@@ -724,10 +728,45 @@ const DocumentUpload = ({ embedded = false, routeParams }: DocumentUploadProps =
       // Partial save (or the server still needs something): continue from the order.
       Alert.alert(
         'Documents saved',
-        res?.message || 'Upload the remaining required documents to start your service.',
+        message || 'Upload the remaining required documents to start your service.',
       );
       navigation.navigate('ServiceOrderDetail', { parent_order_id: parentOrderId });
+    };
+
+    /**
+     * The request failed without a reliable answer (gateway error, timeout, lost connection),
+     * but the server may have saved it. Read the order's documents: when every file sent now
+     * shows a new server state, the submission went through. Returns true when handled.
+     */
+    const recoverSavedSubmission = async (): Promise<boolean> => {
+      try {
+        const { data } = await fetchParentOrderDocuments(parentOrderId);
+        const byId = new Map(data.documents.map(doc => [documentId(doc), doc]));
+        const allSaved = picked.every(d => {
+          const server = byId.get(documentId(d));
+          return !!server && server.uploaded && !isRejected(server)
+            && serverFingerprint(server) !== loadedState.current.get(documentId(d));
+        });
+        if (!allSaved) return false;
+        finish(data.can_submit ? 'documents_uploaded' : 'documents_pending', undefined, orderRefsOf(data.documents));
+        return true;
+      } catch {
+        return false; // Still unreachable: let the customer retry (the server ignores duplicates).
+      }
+    };
+
+    submitLock.current = true;
+    try {
+      setSubmitting(true);
+      setUploadFraction(0);
+      setDocs(prev => prev.map(d => (d.localUri ? { ...d, uploadState: 'uploading', message: undefined } : d)));
+
+      const res = toUpload.length
+        ? await submitParentOrderDocuments(parentOrderId, toUpload, { partial, onProgress: setUploadFraction })
+        : { success: true, data: { status: 'documents_uploaded' } };
+      finish(String(res?.data?.status ?? ''), res?.message, res?.data?.booking_references ?? []);
     } catch (err: any) {
+      if (isSubmissionOutcomeUnknown(err) && (await recoverSavedSubmission())) return;
       const body = err?.response?.data ?? {};
       const failedSlot = body.slot_ref as string | undefined;
       const failedKey = body.document_key as string | undefined;
@@ -735,7 +774,7 @@ const DocumentUpload = ({ embedded = false, routeParams }: DocumentUploadProps =
       const message = getReadableError(err, 'Could not submit documents. Please try again.');
       const isFailed = (d: LocalDoc) =>
         failedSlot ? d.slot_ref === failedSlot : failedKey ? d.document_key === failedKey : true;
-      // Nothing from this request was saved; keep every picked file for a retry.
+      // Not confirmed as saved: keep every picked file for a retry (an identical retry is a no-op on the server).
       setDocs(prev => prev.map(d => (d.uploadState === 'uploading'
         ? { ...d, uploadState: 'error', message: isFailed(d) ? message : undefined }
         : d)));
