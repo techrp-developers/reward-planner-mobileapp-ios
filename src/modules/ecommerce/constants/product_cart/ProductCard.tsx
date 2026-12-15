@@ -123,8 +123,10 @@ const ProductCardComponent = ({
   const calculations = useMemo(() => ({
     imageDynamicSize: Math.round(Math.min(Math.max(usedCardWidth * 0.88, 56), 104)),
     borderRadius: Math.round(usedCardWidth * 0.06),
-    imageWrapHeight: Math.round(Math.min(Math.max(usedCardWidth * 1.02, 104), 132)),
-    cardMinHeight: Math.round(Math.min(Math.max(usedCardWidth * 2.18, 238), 286)),
+    // Narrow rail cards (about a third of the screen) get a shorter image and card; wider
+    // grid cards still reach the same caps as before.
+    imageWrapHeight: Math.round(Math.min(Math.max(usedCardWidth * 0.92, 96), 132)),
+    cardMinHeight: Math.round(Math.min(Math.max(usedCardWidth * 1.86, 206), 286)),
     fontSizeLabel: Math.max(11, Math.round(usedCardWidth * 0.07)),
     fontSizeReview: Math.max(9, Math.round(usedCardWidth * 0.066)),
     fontSizePrice: 12,
