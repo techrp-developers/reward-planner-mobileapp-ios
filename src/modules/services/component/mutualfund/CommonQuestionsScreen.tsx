@@ -20,6 +20,10 @@ import SkeletonBox from '../constant/SkeletonBox';
 import { getMutualFundCategories, type MFCategory } from '../../api/MutualFundAPI';
 import { useServicesTheme } from '../../utils/useServicesTheme';
 import { RetryState } from './UIComponents';
+import ScreenHeader from '../constant/navbar/ScreenHeaderColor';
+
+// ScreenHeader owns the top inset.
+const HEADER_SAFE_EDGES = ['left', 'right'] as const;
 
 const { width } = Dimensions.get('window');
 const CARD_GAP = 12;
@@ -171,30 +175,10 @@ const CommonQuestionsScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]} edges={['top']}>
-      <StatusBar barStyle="light-content" backgroundColor="#080B26" />
+    <SafeAreaView style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]} edges={HEADER_SAFE_EDGES}>
+      <StatusBar barStyle={servicesTheme.isDark ? 'light-content' : 'dark-content'} />
 
-      <LinearGradient
-        colors={['#3545A3', '#080B26']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 0 }}
-        style={styles.header}
-      >
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          style={styles.backBtn}
-          activeOpacity={0.7}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Text style={styles.backIcon}>‹</Text>
-        </TouchableOpacity>
-        <View style={styles.headerText}>
-          <Text style={styles.headerTitle}>{translateUi('common:mutualFund.faq')}</Text>
-          <Text style={styles.headerSubtitle}>Your guide to investing smarter</Text>
-        </View>
-      </LinearGradient>
+      <ScreenHeader title={translateUi('common:mutualFund.faq')} subtitle="Your guide to investing smarter" />
 
       {loading ? (
         <View style={styles.scrollPad}>
@@ -234,37 +218,6 @@ export default CommonQuestionsScreen;
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#F7F8FA' },
 
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: H_PAD,
-    paddingTop: 10,
-    paddingBottom: 18,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    gap: 12,
-    ...Platform.select({
-      ios: {
-        shadowColor: '#080B26',
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.28,
-        shadowRadius: 12,
-      },
-      android: { elevation: 8 },
-    }),
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backIcon: { fontSize: 26, color: '#fff', lineHeight: 30, marginTop: -2 },
-  headerText: { flex: 1 },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#fff', letterSpacing: -0.3 },
-  headerSubtitle: { fontSize: 12, color: 'rgba(255,255,255,0.75)', marginTop: 3 },
 
   scrollPad: { padding: H_PAD },
   sectionLabel: {

@@ -91,6 +91,8 @@ function ServiceDescription() {
   const [addingToCart, setAddingToCart] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [formValues, setFormValues] = useState<Record<string, string>>({});
+  // Account contact details: the enquiry falls back to them when the configured form has no such field.
+  const [profileContact, setProfileContact] = useState({ name: '', email: '', mobile: '' });
 
   const activeVariant: NormalizedVariant | null = selectServiceVariant(
     serviceData?.variants ?? [], selectedId, route.params.variantId,
@@ -134,15 +136,19 @@ function ServiceDescription() {
   const knownCategory = useMemo<CategoryDescriptor>(() => (categoryName ? { name: categoryName } : null), [categoryName]);
   const themeCategory = useCategoryDescriptor(serviceData?.service?.category_id ?? route.params.categoryId, knownCategory);
 
-  // Enquiry form is only for enquiry-only services: prefill it from the profile.
+  // Every service with a dashboard-configured enquiry form shows it (fixed price and
+  // enquiry only alike); prefill it from the profile.
+  const enquiryFields = useMemo(() => (insurance ? [] : serviceData?.enquiry_fields ?? []), [insurance, serviceData?.enquiry_fields]);
   useEffect(() => {
-    const fields = serviceData?.enquiry_fields;
-    if (!isEnquiryOnly || !fields?.length) return;
+    const fields = enquiryFields;
+    if (!fields.length || !isAuthenticated) return;
+    let active = true;
     fetchUserInfo().then((info) => {
-      if (!info) return;
+      if (!info || !active) return;
       const u = info.user ?? {};
       const values: Record<string, string> = {};
       const name = String(info.name || u.name || u.full_name || '').trim();
+      setProfileContact({ name, email: String(u.email || '').trim(), mobile: String(u.phone || '').trim() });
       for (const field of fields) {
         const fn = field.field_name;
         if (NAME_FIELDS.includes(fn) && name) values[fn] = name;
@@ -154,7 +160,10 @@ function ServiceDescription() {
       }
       if (Object.keys(values).length) setFormValues(prev => ({ ...values, ...prev }));
     }).catch(() => undefined);
-  }, [isEnquiryOnly, serviceData?.enquiry_fields]);
+    return () => {
+      active = false;
+    };
+  }, [enquiryFields, isAuthenticated]);
 
   const tapLocked = () => {
     const now = Date.now();
@@ -213,15 +222,17 @@ function ServiceDescription() {
   }, [activeVariant?.id, addingToCart, currentServiceId, navigation, queryClient]);
 
   const submitEnquiry = useCallback(async () => {
-    if (!serviceData) return;
-    const email = findFieldValue(formValues, EMAIL_FIELDS);
-    const mobile = findFieldValue(formValues, CONTACT_FIELDS);
-    if (!email || !mobile) {
-      Alert.alert('Missing Info', 'Please fill in all required fields.');
+    if (!serviceData || submitting) return;
+    // The enquiry API needs a name and mobile; email is optional. Forms without
+    // those fields use the account's details.
+    const email = findFieldValue(formValues, EMAIL_FIELDS) || profileContact.email;
+    const mobile = findFieldValue(formValues, CONTACT_FIELDS) || profileContact.mobile;
+    if (!mobile) {
+      Alert.alert('Missing Info', 'Please add a mobile number so our team can reach you.');
       return;
     }
     const enquiryData: Record<string, unknown> = {};
-    (serviceData.enquiry_fields || []).forEach((field) => {
+    enquiryFields.forEach((field) => {
       enquiryData[field.field_name] = formValues[field.field_name] ?? '';
     });
     const city = findFieldValue(formValues, CITY_FIELDS);
@@ -230,7 +241,7 @@ function ServiceDescription() {
       const response = await createServiceEnquiry({
         service_id: currentServiceId,
         variant_id: Number(activeVariant?.id || 0),
-        name: findFieldValue(formValues, NAME_FIELDS) || 'User',
+        name: findFieldValue(formValues, NAME_FIELDS) || profileContact.name || 'User',
         ...(city ? { city } : {}),
         mobile,
         email,
@@ -254,7 +265,7 @@ function ServiceDescription() {
     } finally {
       setSubmitting(false);
     }
-  }, [activeVariant?.id, currentServiceId, formValues, navigation, serviceData]);
+  }, [activeVariant?.id, currentServiceId, enquiryFields, formValues, navigation, profileContact, serviceData, submitting]);
 
   const header = (
     <ScreenHeader
@@ -342,13 +353,17 @@ function ServiceDescription() {
           </DetailsSection>
         ) : null}
 
-        {/* Enquiry-only services keep the dedicated enquiry form; paid services book instead. */}
-        {isEnquiryOnly && !insurance && serviceData.enquiry_fields.length ? (
+        {/* The dashboard-configured enquiry form, before Need Assistance. Fixed-price
+            services keep Book Now / Add to Cart alongside it; enquiry-only services
+            enquire instead of booking. */}
+        {enquiryFields.length ? (
           <View style={styles.enquiry} onLayout={event => { enquiryFormY.current = event.nativeEvent.layout.y; }}>
             <DynamicEnquiryForm
-              title="Send an Enquiry"
-              description="Share your details and our team will get back to you."
-              fields={serviceData.enquiry_fields}
+              title={isEnquiryOnly ? 'Send an Enquiry' : 'Have a question? Enquire'}
+              description={isEnquiryOnly
+                ? 'Share your details and our team will get back to you.'
+                : 'Not ready to book? Share your details and our team will call you back.'}
+              fields={enquiryFields}
               values={formValues}
               onChange={(field, value) => setFormValues(prev => ({ ...prev, [field]: value }))}
               onSubmit={submitEnquiry}

@@ -5,22 +5,23 @@ import {
     Text,
     Image,
     ScrollView,
-    TouchableOpacity,
     StyleSheet,
     StatusBar,
     ActivityIndicator,
     Dimensions,
-    Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRoute, useNavigation } from '@react-navigation/native';
+import { useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import RenderHtml from 'react-native-render-html';
 import { getSectionContent, type MFArticleDetails } from '../../api/MutualFundAPI';
 import type { HomeStackParamList } from '../../navigation/type';
 import { useServicesTheme } from '../../utils/useServicesTheme';
 import { RetryState } from './UIComponents';
+import ScreenHeader from '../constant/navbar/ScreenHeaderColor';
+
+// ScreenHeader owns the top inset.
+const HEADER_SAFE_EDGES = ['left', 'right'] as const;
 
 const { width } = Dimensions.get('window');
 
@@ -28,7 +29,6 @@ type ArticleDetailsRouteProp = RouteProp<HomeStackParamList, 'ArticleDetails'>;
 
 function ArticleDetails() {
     const route = useRoute<ArticleDetailsRouteProp>();
-    const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
     const { t: translateUi } = useTranslation('common');
     const servicesTheme = useServicesTheme();
     const { bottom } = useSafeAreaInsets();
@@ -68,24 +68,10 @@ function ArticleDetails() {
     }), [servicesTheme.colors.muted, servicesTheme.colors.subtle, servicesTheme.colors.text, servicesTheme.colors.textStrong]);
 
     return (
-        <SafeAreaView style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]} edges={['top']}>
-            <StatusBar barStyle={servicesTheme.isDark ? "light-content" : "dark-content"} backgroundColor={servicesTheme.colors.surface} />
+        <SafeAreaView style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]} edges={HEADER_SAFE_EDGES}>
+            <StatusBar barStyle={servicesTheme.isDark ? "light-content" : "dark-content"} />
 
-            <View style={[styles.header, { backgroundColor: servicesTheme.colors.surface, borderBottomColor: servicesTheme.colors.divider, shadowColor: servicesTheme.colors.shadow }]}>
-                <TouchableOpacity
-                    onPress={() => navigation.goBack()}
-                    accessibilityRole="button"
-                    accessibilityLabel="Go back"
-                    style={[styles.backBtn, { backgroundColor: servicesTheme.colors.surfaceAlt }]}
-                    activeOpacity={0.7}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
-                    <Text style={[styles.backIcon, { color: servicesTheme.colors.text }]}>‹</Text>
-                </TouchableOpacity>
-                <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]} numberOfLines={1}>
-                    {article ? article.title : 'Article'}
-                </Text>
-            </View>
+            <ScreenHeader title={article ? article.title : 'Article'} />
 
             {loading ? (
                 <View style={styles.center}>
@@ -182,45 +168,6 @@ const styles = StyleSheet.create({
     safe: {
         flex: 1,
         backgroundColor: '#FFFFFF',
-    },
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        backgroundColor: '#FFFFFF',
-        borderBottomWidth: 1,
-        borderBottomColor: '#F0F0F0',
-        ...Platform.select({
-            ios: {
-                shadowColor: '#000',
-                shadowOffset: { width: 0, height: 1 },
-                shadowOpacity: 0.06,
-                shadowRadius: 4,
-            },
-            android: { elevation: 2 },
-        }),
-    },
-    backBtn: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        backgroundColor: '#F5F5F5',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginRight: 12,
-    },
-    backIcon: {
-        fontSize: 26,
-        color: '#1F2937',
-        lineHeight: 30,
-        marginTop: -2,
-    },
-    headerTitle: {
-        flex: 1,
-        fontSize: 15,
-        fontWeight: '700',
-        color: '#1F2937',
     },
     center: {
         flex: 1,

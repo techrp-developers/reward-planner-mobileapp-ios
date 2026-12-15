@@ -28,6 +28,13 @@ describe('Mutual Fund bottom navigation', () => {
     for (const route of MUTUAL_FUND_DETAIL_ROUTES) expect(stack).toContain(`name="${route}"`);
   });
 
+  test('service action screens hide the bar even if the mode is stale', () => {
+    for (const route of ['ServiceDescription', 'BookingDetails', 'CartScreen']) {
+      expect(shouldShowBottomTabs('Product', ['ServicesModule', route])).toBe(false);
+    }
+    expect(shouldShowBottomTabs('Product', ['ServicesModule', 'Home'])).toBe(true);
+  });
+
   test('other modules are unaffected', () => {
     expect(shouldShowBottomTabs('Product', ['ProductModule', 'Home'])).toBe(true);
   });

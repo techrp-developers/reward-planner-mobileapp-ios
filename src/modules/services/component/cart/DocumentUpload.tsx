@@ -219,7 +219,7 @@ const DocCard = ({ doc, index, onPick, onRemove, onMetaChange, disabled }: DocCa
           </Text>
           {isMandatory(doc) && (
             <View style={[styles.mandatoryBadge, { backgroundColor: accentSoft }]}>
-              <Text style={[styles.mandatoryText, { color: accent }]}>{translateUi('common:required')}</Text>
+              <Text style={[styles.mandatoryText, { color: accent }]}>{translateUi('common:services.required')}</Text>
             </View>
           )}
         </View>
@@ -824,7 +824,7 @@ const DocumentUpload = ({ embedded = false, routeParams }: DocumentUploadProps =
           <MaterialCommunityIcons name="alert-circle-outline" size={48} color="#DC2626" />
           <Text style={[styles.errorText, { color: '#F87171' }]}>{error}</Text>
           <TouchableOpacity style={[styles.retryBtn, { backgroundColor: categoryTheme.button }]} onPress={loadDocs}>
-            <Text style={styles.retryBtnText}>{translateUi('common:tryAgain')}</Text>
+            <Text style={styles.retryBtnText}>{translateUi('common:actions.tryAgain')}</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -884,7 +884,7 @@ const DocumentUpload = ({ embedded = false, routeParams }: DocumentUploadProps =
                     <>
                       <View style={styles.sectionHeader}>
                         <View style={[styles.sectionDot, { backgroundColor: servicesTheme.colors.primary }]} />
-                        <Text style={[styles.sectionTitle, { color: servicesTheme.colors.textStrong }]}>{translateUi('common:requiredDocuments')}</Text>
+                        <Text style={[styles.sectionTitle, { color: servicesTheme.colors.textStrong }]}>{translateUi('common:services.requiredDocuments')}</Text>
                       </View>
                       {required.map((doc, i) => (
                         <DocCard

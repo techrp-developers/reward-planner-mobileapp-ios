@@ -31,6 +31,7 @@ import MFBeginners from './MFBeginners';
 import MFInformedInvestors from './MFInformedInvestors';
 import { useServicesTheme } from '../../utils/useServicesTheme';
 import { TAB_BAR_HEIGHT } from '../../../../bottombar/BottomTabs';
+import ScreenHeader from '../constant/navbar/ScreenHeaderColor';
 
 import SIP_Calculator from '../../assete/mutualfund/SIPCalculator.png';
 import Goal_SIP_Calculator from '../../assete/mutualfund/Goal_SIP_Calculator.png';
@@ -51,6 +52,8 @@ const COLUMN_GAP = 12;
 const SCREEN_PADDING = 16;
 const CARD_WIDTH = (width - SCREEN_PADDING * 2 - COLUMN_GAP) / 2;
 const INITIAL_VISIBLE = 4;
+// ScreenHeader owns the top inset; the list reserves the bottom bar.
+const HEADER_SAFE_EDGES = ['left', 'right'] as const;
 
 export const CALCULATORS: CalculatorItem[] = [
   {
@@ -317,35 +320,20 @@ const MFScreen: React.FC<Props> = ({ navigation }) => {
   );
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]} edges={HEADER_SAFE_EDGES}>
       <StatusBar barStyle={servicesTheme.isDark ? 'light-content' : 'dark-content'} backgroundColor={servicesTheme.colors.background} />
 
-      {/* ── Top Header ──────────────────────────────────────── */}
-      <LinearGradient
-        colors={servicesTheme.isDark ? ['#111113', '#18181B'] : ['#FFFFFF', '#F7F4FF']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[styles.header, { borderBottomColor: servicesTheme.colors.divider }]}
-      >
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={[styles.backBtn, { backgroundColor: servicesTheme.colors.surfaceAlt, borderColor: servicesTheme.colors.border }]}
-          activeOpacity={0.7}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <MaterialCommunityIcons name="chevron-left" size={24} color={servicesTheme.colors.text} />
-        </TouchableOpacity>
-
-        <View style={styles.headerTextBlock}>
-          <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]}>Mutual Funds</Text>
-          <Text style={[styles.headerSubtitle, { color: servicesTheme.colors.muted }]}>Calculators · Learn · Grow</Text>
-        </View>
-
-        <View style={[styles.badge, { backgroundColor: servicesTheme.colors.surfaceAlt, borderColor: servicesTheme.colors.border }]}>
-          <Text style={styles.badgeCount}>{CALCULATORS.length}</Text>
-          <Text style={[styles.badgeLabel, { color: servicesTheme.colors.primaryDark }]}>Tools</Text>
-        </View>
-      </LinearGradient>
+      {/* Shared Service header: back, title, subtitle and the tools count. */}
+      <ScreenHeader
+        title="Mutual Funds"
+        subtitle="Calculators · Learn · Grow"
+        rightAction={
+          <View style={[styles.badge, { backgroundColor: servicesTheme.colors.surfaceAlt, borderColor: servicesTheme.colors.border }]}>
+            <Text style={styles.badgeCount}>{CALCULATORS.length}</Text>
+            <Text style={[styles.badgeLabel, { color: servicesTheme.colors.primaryDark }]}>Tools</Text>
+          </View>
+        }
+      />
 
       {/* ── Content ─────────────────────────────────────────── */}
       <FlatList
@@ -376,56 +364,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#F7F4FF',
   },
 
-  // ── Header ──────────────────────────────────────────────────
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: SCREEN_PADDING,
-    paddingTop: 10,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(124,58,237,0.08)',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#5B47A3',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.06,
-        shadowRadius: 4,
-      },
-      android: { elevation: 3 },
-    }),
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(124,58,237,0.08)',
-  },
-  headerTextBlock: { flex: 1 },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#241C3B',
-    letterSpacing: -0.3,
-  },
-  headerSubtitle: {
-    fontSize: 11,
-    color: '#7A718A',
-    marginTop: 1,
-    fontWeight: '500',
-  },
-
   // ── Badge ────────────────────────────────────────────────────
   badge: {
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
     paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingVertical: 4,
     alignItems: 'center',
     minWidth: 48,
     borderWidth: 1,

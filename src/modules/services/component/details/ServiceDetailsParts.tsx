@@ -610,11 +610,17 @@ export const BookingBar = memo(function BookingBar({
       style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.divider, paddingBottom: 8 + bottomOffset, opacity: footer.opacity }, footer.hidden && styles.barHidden]}
     >
       {isEnquiryOnly ? (
-        <ServiceCardPressable containerStyle={styles.barFull} style={[styles.barPrimary, { backgroundColor: theme.button }]} onPress={onEnquire}>
-          <View style={styles.barButtonContent}>
-            <Text style={[styles.barPrimaryText, { color: theme.buttonText }]}>Enquire Now</Text>
+        <>
+          <View style={styles.barPrice}>
+            <Text style={[styles.barEnquiryValue, { color: colors.text }]}>Price on Enquiry</Text>
+            <Text style={[styles.barPriceLabel, { color: colors.muted }]}>No payment needed now</Text>
           </View>
-        </ServiceCardPressable>
+          <ServiceCardPressable containerStyle={styles.barAction} style={[styles.barPrimary, { backgroundColor: theme.button }]} onPress={onEnquire}>
+            <View style={styles.barButtonContent}>
+              <Text style={[styles.barPrimaryText, { color: theme.buttonText }]}>Enquire Now</Text>
+            </View>
+          </ServiceCardPressable>
+        </>
       ) : (
         <>
           <View style={styles.barPrice}>
@@ -761,11 +767,11 @@ const styles = StyleSheet.create({
   barPrice: { flex: 1 },
   barPriceLabel: { fontSize: 11.5, marginTop: 1 },
   barPriceValue: { fontSize: 19, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  barEnquiryValue: { fontSize: 16, lineHeight: 21, fontWeight: '800' },
   barCart: { width: 48, height: 48, borderRadius: SERVICE_RADIUS.button, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   barPrimary: { minHeight: 48, borderRadius: SERVICE_RADIUS.button, alignItems: 'stretch', justifyContent: 'center' },
   barButtonContent: { minHeight: 48, paddingHorizontal: 20, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
   barAction: { maxWidth: '48%', flexShrink: 1 },
-  barFull: { flex: 1 },
   barDisabled: { opacity: 0.45 },
   barPrimaryText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700', textAlign: 'center' },
 });

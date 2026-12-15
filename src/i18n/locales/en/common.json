@@ -173,5 +173,28 @@
     "parameters": "Parameters",
     "annualReturn": "Expected Annual Return",
     "investmentDuration": "Investment Duration"
+  },
+  "services": {
+    "myOrders": "My Orders",
+    "orderDetails": "Order Details",
+    "cart": "Cart",
+    "help": "Help",
+    "wallet": "Wallet",
+    "filters": "Filters",
+    "filterOrders": "Filter Orders",
+    "reset": "Reset",
+    "orderTime": "Order Time",
+    "orderStatus": "Order Status",
+    "applyFilters": "Apply Filters",
+    "searchOrders": "Search orders",
+    "noOrders": "No orders yet",
+    "saveOrderCopy": "Save Order Copy",
+    "downloadInvoice": "Download Invoice",
+    "requestFailed": "Request failed",
+    "documents": "Documents",
+    "required": "Required",
+    "requiredDocuments": "Required Documents",
+    "enquireNow": "Enquire Now",
+    "error": "Error"
   }
 }

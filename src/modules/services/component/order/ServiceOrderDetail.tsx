@@ -26,8 +26,13 @@ import DeliveryDetailsCard from '../../../../modules/common/order/DeliveryDetail
 import ServiceBillCard from '../common/ServiceBillCard';
 import type { TaxBreakdown } from '../../types/ServiceBookingTypes';
 import OrderItemCard from '../../../../modules/common/order/OrderItemCard';
-import OrderHeading from '../../../../modules/ecommerce/constants/heading/OrderHeading';
+import ScreenHeader from '../constant/navbar/ScreenHeaderColor';
+import HeaderHelpButton from '../common/HeaderHelpButton';
 import { ORDER_PAYMENT_FLOW_ROUTES } from '../../../../modules/common/order/returnToModuleHome';
+
+const ORDER_BACK_FALLBACK = ['MyOrder', 'Home'];
+// Finished steps back must not reopen: payment, and a document upload that led here.
+const ORDER_BACK_BLOCKED = [...ORDER_PAYMENT_FLOW_ROUTES, 'DocumentUpload'];
 
 // ── Service-specific components ──────────────────────────────────────────────
 import ServiceOrderItemCard from './ServiceOrderItemCard';
@@ -318,19 +323,21 @@ export default function ServiceOrderDetail() {
     }
   }, [fetchOrder, order?.total_amount, parent_order_id, paymentLoading]);
 
+  // Back skips any paid checkout still under this screen (arrow and iOS swipe alike).
+  const orderHeader = (
+    <ScreenHeader
+      title={translateUi('common:services.orderDetails')}
+      fallbackRouteNames={ORDER_BACK_FALLBACK}
+      blockedPreviousRouteNames={ORDER_BACK_BLOCKED}
+      rightAction={<HeaderHelpButton onPress={() => navigation.navigate('HelpForm', { context: 'services' })} />}
+    />
+  );
+
   // ── Loading / error states ────────────────────────────────────────────────
   if (loading) {
     return (
       <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
-        <OrderHeading
-          title={translateUi('common:orderDetails')}
-          showHomeButton
-          interceptSystemBack
-          isDark={servicesTheme.isDark}
-          fallbackRouteNames={['MyOrder', 'Home']}
-          blockedPreviousRouteNames={ORDER_PAYMENT_FLOW_ROUTES}
-          onHelpPress={() => navigation.navigate('HelpForm', { context: 'services' })}
-        />
+        {orderHeader}
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={servicesTheme.colors.primary} />
           <Text style={[styles.loadingText, { color: servicesTheme.colors.muted }]}>Loading order details…</Text>
@@ -342,20 +349,12 @@ export default function ServiceOrderDetail() {
   if (error || !order) {
     return (
       <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
-        <OrderHeading
-          title={translateUi('common:orderDetails')}
-          showHomeButton
-          interceptSystemBack
-          isDark={servicesTheme.isDark}
-          fallbackRouteNames={['MyOrder', 'Home']}
-          blockedPreviousRouteNames={ORDER_PAYMENT_FLOW_ROUTES}
-          onHelpPress={() => navigation.navigate('HelpForm', { context: 'services' })}
-        />
+        {orderHeader}
         <View style={styles.centered}>
           <MaterialCommunityIcons name="alert-circle-outline" size={52} color="#DC2626" />
           <Text style={styles.errorText}>{error || 'Order not found.'}</Text>
           <TouchableOpacity style={styles.retryBtn} onPress={() => fetchOrder()}>
-            <Text style={styles.retryText}>{translateUi('common:tryAgain')}</Text>
+            <Text style={styles.retryText}>{translateUi('common:actions.tryAgain')}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -449,15 +448,7 @@ export default function ServiceOrderDetail() {
 
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
-      <OrderHeading
-        title={translateUi('common:orderDetails')}
-        showHomeButton
-        interceptSystemBack
-        isDark={servicesTheme.isDark}
-        fallbackRouteNames={['MyOrder', 'Home']}
-        blockedPreviousRouteNames={ORDER_PAYMENT_FLOW_ROUTES}
-        onHelpPress={() => navigation.navigate('HelpForm', { context: 'services' })}
-      />
+      {orderHeader}
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -681,7 +672,7 @@ function OrderDocumentsCard({
         />
       </View>
       <View style={styles.documentsCopy}>
-        <Text style={[styles.documentsTitle, { color: servicesTheme.colors.textStrong }]}>{translateUi('common:documents')}</Text>
+        <Text style={[styles.documentsTitle, { color: servicesTheme.colors.textStrong }]}>{translateUi('common:services.documents')}</Text>
         <Text style={[styles.documentsText, { color: servicesTheme.colors.muted }]}>
           {complete
             ? `${uploaded} of ${total} documents uploaded`
@@ -716,7 +707,7 @@ function OrderDocumentsCard({
         </View>
       ) : canUpload ? (
         <TouchableOpacity style={styles.uploadDocumentsButton} onPress={onUpload}>
-          <Text style={styles.uploadDocumentsText}>{translateUi('common:upload')}</Text>
+          <Text style={styles.uploadDocumentsText}>{translateUi('common:actions.upload')}</Text>
           <MaterialCommunityIcons name="arrow-right" size={15} color="#FFF" />
         </TouchableOpacity>
       ) : null}
@@ -739,7 +730,7 @@ function InvoiceDownloadRow({
 
   return (
     <View style={[styles.invoiceRow, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border }]}>
-      <Text style={[styles.invoiceText, { color: servicesTheme.colors.text }]}>{translateUi('common:saveOrderCopy')}</Text>
+      <Text style={[styles.invoiceText, { color: servicesTheme.colors.text }]}>{translateUi('common:services.saveOrderCopy')}</Text>
 
       <TouchableOpacity
         style={[styles.invoiceButton, downloading && styles.invoiceButtonDisabled]}
@@ -750,7 +741,7 @@ function InvoiceDownloadRow({
         {downloading ? (
           <ActivityIndicator size="small" color={servicesTheme.colors.primary} />
         ) : (
-          <Text style={[styles.invoiceButtonText, { color: servicesTheme.colors.primary }]}>{translateUi('common:downloadInvoice')}</Text>
+          <Text style={[styles.invoiceButtonText, { color: servicesTheme.colors.primary }]}>{translateUi('common:services.downloadInvoice')}</Text>
         )}
       </TouchableOpacity>
     </View>

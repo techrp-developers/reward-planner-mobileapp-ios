@@ -18,6 +18,10 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import LinearGradient from '../common/ServiceGradient';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import ScreenHeader from '../constant/navbar/ScreenHeaderColor';
+
+// ScreenHeader owns the top inset.
+const HEADER_SAFE_EDGES = ['left', 'right', 'bottom'] as const;
 
 import OrderItemCard from '../../../../modules/common/order/OrderItemCard';
 import { submitServiceFeedback } from '../../api/OrderAPI';
@@ -106,7 +110,7 @@ export default function ServiceFeedback() {
       if (res?.success) {
         Alert.alert('Thank you!', 'Your feedback has been submitted successfully.', [
           {
-            text: translateUi('common:ok'),
+            text: translateUi('common:actions.ok'),
             onPress: () => navigation.navigate('ServiceOrderDetail', { parent_order_id }),
           },
         ]);
@@ -122,7 +126,7 @@ export default function ServiceFeedback() {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
+    <SafeAreaView edges={HEADER_SAFE_EDGES} style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
       <Header
         title="Service Feedback"
         onBack={() => navigation.goBack()}
@@ -213,7 +217,7 @@ export default function ServiceFeedback() {
             {submitting ? (
               <ActivityIndicator color="#FFF" />
             ) : (
-              <Text style={styles.submitText}>{translateUi('common:submit')}</Text>
+              <Text style={styles.submitText}>{translateUi('common:actions.submit')}</Text>
             )}
           </LinearGradient>
         </TouchableOpacity>
@@ -222,27 +226,8 @@ export default function ServiceFeedback() {
   );
 }
 
-function Header({
-  title,
-  onBack,
-}: {
-  title: string;
-  onBack: () => void;
-}) {
-  const servicesTheme = useServicesTheme();
-
-  return (
-    <View style={[styles.header, { backgroundColor: servicesTheme.colors.surface, borderBottomColor: servicesTheme.colors.divider }]}>
-      <TouchableOpacity
-        style={styles.backButton}
-        onPress={onBack}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-      >
-        <MaterialCommunityIcons name="chevron-left" size={30} color={servicesTheme.colors.text} />
-      </TouchableOpacity>
-      <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]}>{title}</Text>
-    </View>
-  );
+function Header({ title, onBack }: { title: string; onBack: () => void }) {
+  return <ScreenHeader title={title} onBackPress={onBack} />;
 }
 
 function StarRatingCard({
@@ -392,28 +377,6 @@ function OptionCard({
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#FFFFFF' },
-  header: {
-    height: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E4E4E4',
-    backgroundColor: '#FFFFFF',
-  },
-  backButton: {
-    width: 34,
-    height: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    flex: 1,
-    marginLeft: 8,
-    fontSize: 16,
-    color: '#374151',
-    fontWeight: '600',
-  },
   scroll: {
     padding: 16,
     paddingBottom: 34,

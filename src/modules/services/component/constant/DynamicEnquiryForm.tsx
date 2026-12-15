@@ -156,7 +156,7 @@ const DynamicEnquiryForm: React.FC<Props> = ({
           {isSubmitting ? (
             <ActivityIndicator color="#FFF" size="small" />
           ) : (
-            <Text style={styles.submitText}>{translateUi('common:submit')}</Text>
+            <Text style={styles.submitText}>{translateUi('common:actions.submit')}</Text>
           )}
         </LinearGradient>
       </TouchableOpacity>

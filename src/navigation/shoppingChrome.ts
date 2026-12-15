@@ -31,7 +31,9 @@ const FULL_SCREEN_SERVICES_ROUTES = new Set([
 export function shouldShowBottomTabs(activeMode: string, routeChain: string[]): boolean {
   if (routeChain.some(name => FULL_SCREEN_SUPPORT_ROUTES.has(name))) return false;
   if (activeMode === 'DineOut') return false;
-  if (activeMode === 'Services')
+  // Decided by the route itself too: a stale mode (e.g. still "Product" while a
+  // Services screen is focused) must not leave the bar over Book Now / Enquire Now.
+  if (activeMode === 'Services' || routeChain.includes('ServicesModule'))
     return !routeChain.some(name => FULL_SCREEN_SERVICES_ROUTES.has(name));
   if (activeMode !== 'Product') return true;
   return !routeChain.some(name => FULL_SCREEN_SHOPPING_ROUTES.has(name));

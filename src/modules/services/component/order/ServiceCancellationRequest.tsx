@@ -16,6 +16,10 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import LinearGradient from '../common/ServiceGradient';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import ScreenHeader from '../constant/navbar/ScreenHeaderColor';
+
+// ScreenHeader owns the top inset.
+const HEADER_SAFE_EDGES = ['left', 'right', 'bottom'] as const;
 
 import OrderItemCard from '../../../../modules/common/order/OrderItemCard';
 import {
@@ -97,10 +101,10 @@ export default function ServiceCancellationRequest() {
         return;
       }
 
-      Alert.alert(translateUi('common:requestFailed'), res?.message || 'Unable to submit cancellation request.');
+      Alert.alert(translateUi('common:services.requestFailed'), res?.message || 'Unable to submit cancellation request.');
     } catch (err: any) {
       Alert.alert(
-        translateUi('common:requestFailed'),
+        translateUi('common:services.requestFailed'),
         err?.message || 'Unable to submit cancellation request.'
       );
     } finally {
@@ -197,7 +201,7 @@ export default function ServiceCancellationRequest() {
   }
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
+    <SafeAreaView edges={HEADER_SAFE_EDGES} style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
       <Header title="Request Cancellation" onBack={() => navigation.goBack()} />
 
       <ScrollView
@@ -247,7 +251,7 @@ export default function ServiceCancellationRequest() {
                 No cancellation reasons are available right now.
               </Text>
               <TouchableOpacity onPress={loadReasons} style={styles.retryReasonsButton}>
-                <Text style={[styles.retryReasonsText, { color: servicesTheme.colors.primary }]}>{translateUi('common:retry')}</Text>
+                <Text style={[styles.retryReasonsText, { color: servicesTheme.colors.primary }]}>{translateUi('common:actions.retry')}</Text>
               </TouchableOpacity>
             </View>
           ) : null}
@@ -309,48 +313,13 @@ export default function ServiceCancellationRequest() {
 }
 
 function Header({ title, onBack }: { title: string; onBack: () => void }) {
-  const servicesTheme = useServicesTheme();
-
-  return (
-    <View style={[styles.header, { backgroundColor: servicesTheme.colors.surface, borderBottomColor: servicesTheme.colors.divider }]}>
-      <TouchableOpacity
-        style={styles.headerBack}
-        onPress={onBack}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-      >
-        <MaterialCommunityIcons name="chevron-left" size={34} color={servicesTheme.colors.text} />
-      </TouchableOpacity>
-      <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]}>{title}</Text>
-    </View>
-  );
+  return <ScreenHeader title={title} onBackPress={onBack} />;
 }
 
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-  },
-  header: {
-    height: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E4E4E4',
-    backgroundColor: '#FFFFFF',
-  },
-  headerBack: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    flex: 1,
-    marginLeft: 8,
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#374151',
   },
   scroll: {
     padding: 16,

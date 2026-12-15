@@ -20,6 +20,15 @@ export const getSearchSuggestions = async (q: string): Promise<SearchSuggestion[
   }
 };
 
+/**
+ * Same endpoint as getSearchSuggestions, but a failure throws (so the screen can show an
+ * error state instead of "no results") and a superseded request is cancelled via `signal`.
+ */
+export const fetchSearchSuggestions = async (q: string, signal?: AbortSignal): Promise<SearchSuggestion[]> => {
+  const res = await axios.get(`${BASE_API_URL}/service/search/suggestions`, { params: { q }, signal });
+  return Array.isArray(res.data?.suggestions) ? res.data.suggestions : [];
+};
+
 // ─── History ─────────────────────────────────────────────────────────────────
 
 export const getSearchHistory = async (): Promise<string[]> => {

@@ -30,6 +30,8 @@ import {
   type ServiceOrder,
 } from "../../api/OrderAPI";
 import { useServicesTheme } from "../../utils/useServicesTheme";
+import ScreenHeader from "../constant/navbar/ScreenHeaderColor";
+import HeaderHelpButton from "../common/HeaderHelpButton";
 
 type Nav = NativeStackNavigationProp<HomeStackParamList>;
 
@@ -316,18 +318,18 @@ function FilterBottomSheet({
         <View style={[styles.handle, { backgroundColor: servicesTheme.colors.divider }]} />
 
         <View style={styles.sheetHeader}>
-          <Text style={[styles.sheetTitle, { color: servicesTheme.colors.textStrong }]}>{translateUi('common:filterOrders')}</Text>
+          <Text style={[styles.sheetTitle, { color: servicesTheme.colors.textStrong }]}>{translateUi('common:services.filterOrders')}</Text>
           <TouchableOpacity
             onPress={() => {
               setSelectedTime("");
               setSelectedStatus("");
             }}
           >
-            <Text style={styles.resetText}>{translateUi('common:reset')}</Text>
+            <Text style={styles.resetText}>{translateUi('common:services.reset')}</Text>
           </TouchableOpacity>
         </View>
 
-        <Text style={[styles.sectionLabel, { color: servicesTheme.colors.muted }]}>{translateUi('common:orderTime')}</Text>
+        <Text style={[styles.sectionLabel, { color: servicesTheme.colors.muted }]}>{translateUi('common:services.orderTime')}</Text>
         <View style={styles.chipGrid}>
           {TIME_FILTERS.map(item => (
             <TouchableOpacity
@@ -353,7 +355,7 @@ function FilterBottomSheet({
           ))}
         </View>
 
-        <Text style={[styles.sectionLabel, { color: servicesTheme.colors.muted }]}>{translateUi('common:orderStatus')}</Text>
+        <Text style={[styles.sectionLabel, { color: servicesTheme.colors.muted }]}>{translateUi('common:services.orderStatus')}</Text>
         <View style={styles.chipGrid}>
           {STATUS_FILTERS.map(item => (
             <TouchableOpacity
@@ -389,7 +391,7 @@ function FilterBottomSheet({
             end={{ x: 1, y: 0 }}
             style={styles.applyBtn}
           >
-            <Text style={styles.applyBtnText}>{translateUi('common:applyFilters')}</Text>
+            <Text style={styles.applyBtnText}>{translateUi('common:services.applyFilters')}</Text>
           </LinearGradient>
         </TouchableOpacity>
       </View>
@@ -505,7 +507,7 @@ export default function MyOrder() {
         <View style={[styles.searchBox, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border }]}>
           <MaterialCommunityIcons name="magnify" size={20} color={servicesTheme.colors.muted} />
           <TextInput
-            placeholder={translateUi('common:searchOrders')}
+            placeholder={translateUi('common:services.searchOrders')}
             placeholderTextColor={servicesTheme.colors.subtle}
             style={[styles.searchInput, { color: servicesTheme.colors.text }]}
             value={searchQuery}
@@ -524,7 +526,7 @@ export default function MyOrder() {
           activeOpacity={0.78}
         >
           <MaterialCommunityIcons name="tune-variant" size={20} color={servicesTheme.colors.muted} />
-          <Text style={[styles.filterText, { color: servicesTheme.colors.muted }]}>{translateUi('common:filters')}</Text>
+          <Text style={[styles.filterText, { color: servicesTheme.colors.muted }]}>{translateUi('common:services.filters')}</Text>
         </TouchableOpacity>
       </View>
 
@@ -561,40 +563,21 @@ export default function MyOrder() {
         <View style={styles.stateWrap}>
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity style={styles.retryBtn} onPress={() => loadOrders(1)}>
-            <Text style={styles.retryText}>{translateUi('common:tryAgain')}</Text>
+            <Text style={styles.retryText}>{translateUi('common:actions.tryAgain')}</Text>
           </TouchableOpacity>
         </View>
       );
     }
 
-    return <Text style={[styles.emptyText, { color: servicesTheme.colors.muted }]}>{translateUi('common:noOrders')}</Text>;
+    return <Text style={[styles.emptyText, { color: servicesTheme.colors.muted }]}>{translateUi('common:services.noOrders')}</Text>;
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
-      <View style={[styles.heading, { backgroundColor: servicesTheme.colors.surface, borderBottomColor: servicesTheme.colors.divider }]}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          activeOpacity={0.7}
-          style={styles.backBtn}
-        >
-          <MaterialCommunityIcons name="chevron-left" size={28} color={servicesTheme.colors.text} />
-        </TouchableOpacity>
-        <Text style={[styles.headingTitle, { color: servicesTheme.colors.textStrong }]}>{translateUi('common:myOrders')}</Text>
-        <TouchableOpacity
-          activeOpacity={0.85}
-          style={[styles.helpBtn, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border }]}
-          onPress={() => navigation.navigate("HelpForm")}
-        >
-          <MaterialCommunityIcons
-            name="chat-outline"
-            size={16}
-            color="#EC4899"
-            style={styles.helpIcon}
-          />
-          <Text style={styles.helpText}>{translateUi('common:help')}</Text>
-        </TouchableOpacity>
-      </View>
+    <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
+      <ScreenHeader
+        title={translateUi('common:services.myOrders')}
+        rightAction={<HeaderHelpButton onPress={() => navigation.navigate('HelpForm', { context: 'services' })} />}
+      />
 
       <FlatList
         data={loading || error ? [] : orders}
@@ -645,46 +628,6 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: "#FFFFFF",
-  },
-  heading: {
-    height: 56,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
-    backgroundColor: "#FFFFFF",
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headingTitle: {
-    flex: 1,
-    marginLeft: 8,
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#374151",
-  },
-  helpBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    backgroundColor: "#FFFFFF",
-  },
-  helpIcon: {
-    marginRight: 4,
-  },
-  helpText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#EC4899",
   },
   listContent: {
     paddingHorizontal: 16,

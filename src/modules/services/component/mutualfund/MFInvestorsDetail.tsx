@@ -24,6 +24,10 @@ import {
 } from '../../api/MutualFundAPI';
 import { useServicesTheme } from '../../utils/useServicesTheme';
 import { RetryState } from './UIComponents';
+import ScreenHeader from '../constant/navbar/ScreenHeaderColor';
+
+// ScreenHeader owns the top inset.
+const HEADER_SAFE_EDGES = ['left', 'right'] as const;
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_WIDTH = SCREEN_WIDTH * 0.42;
@@ -225,25 +229,10 @@ const MFInvestorsDetail: React.FC<Props> = ({ navigation, route }) => {
     };
 
     return (
-        <SafeAreaView style={[styles.safeArea, { backgroundColor: servicesTheme.colors.background }]} edges={['top']}>
-            <StatusBar barStyle={servicesTheme.isDark ? "light-content" : "dark-content"} backgroundColor={servicesTheme.colors.surface} />
+        <SafeAreaView style={[styles.safeArea, { backgroundColor: servicesTheme.colors.background }]} edges={HEADER_SAFE_EDGES}>
+            <StatusBar barStyle={servicesTheme.isDark ? "light-content" : "dark-content"} />
 
-            {/* Header */}
-            <View style={[styles.header, { backgroundColor: servicesTheme.colors.surface, borderBottomColor: servicesTheme.colors.divider, shadowColor: servicesTheme.colors.shadow }]}>
-                <TouchableOpacity
-                    onPress={() => navigation.goBack()}
-                    style={styles.backBtn}
-                    accessibilityRole="button"
-                    accessibilityLabel="Go back"
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                >
-                    <Text style={[styles.backIcon, { color: theme.accent }]}>‹</Text>
-                </TouchableOpacity>
-                <View style={styles.headerTextWrap}>
-                    <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]}>{theme.headerTitle}</Text>
-                    <Text style={[styles.headerSubtitle, { color: servicesTheme.colors.muted }]}>{theme.headerSubtitle}</Text>
-                </View>
-            </View>
+            <ScreenHeader title={theme.headerTitle} subtitle={theme.headerSubtitle} />
 
             {loading ? (
                 <View style={styles.loaderContainer}>
@@ -339,30 +328,6 @@ const toggle = StyleSheet.create({
 const styles = StyleSheet.create({
     safeArea: { flex: 1 },
 
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 16,
-        paddingTop: 10,
-        paddingBottom: 10,
-        backgroundColor: '#FFFFFF',
-        borderBottomWidth: 1,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.05,
-        shadowRadius: 4,
-        elevation: 2,
-    },
-    backBtn: { marginRight: 10, paddingRight: 4 },
-    backIcon: { fontSize: 28, fontWeight: '600', lineHeight: 30 },
-    headerTextWrap: { flex: 1 },
-    headerTitle: {
-        fontSize: 15,
-        fontWeight: '800',
-        color: '#1F2937',
-        letterSpacing: -0.3,
-    },
-    headerSubtitle: { fontSize: 11, color: '#9CA3AF', marginTop: 2 },
 
     loaderContainer: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 

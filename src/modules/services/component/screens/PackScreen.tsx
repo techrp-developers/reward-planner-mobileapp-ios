@@ -383,7 +383,7 @@ function PackScreen() {
       const finalBundleId = Number(resolvedBundleId);
 
       if (!finalBundleId) {
-        Alert.alert(translateUi('common:error'), 'Bundle ID missing');
+        Alert.alert(translateUi('common:services.error'), 'Bundle ID missing');
         return;
       }
 
@@ -402,7 +402,7 @@ function PackScreen() {
       });
     } catch (error: any) {
       console.error("❌ Buy Now Bundle Error:", error);
-      Alert.alert(translateUi('common:error'), error?.message || "Failed to proceed");
+      Alert.alert(translateUi('common:services.error'), error?.message || "Failed to proceed");
     }
   };
 

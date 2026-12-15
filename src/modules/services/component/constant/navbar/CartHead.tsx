@@ -107,7 +107,7 @@ const handleWalletPress = () => {
           </View>
           <View style={[styles.walletDivider, { backgroundColor: servicesTheme.colors.borderSoft }]} />
           <View style={styles.walletTextCol}>
-            <Text style={[styles.walletLabel, { color: servicesTheme.colors.muted }]}>{translateUi('common:wallet')}</Text>
+            <Text style={[styles.walletLabel, { color: servicesTheme.colors.muted }]}>{translateUi('common:services.wallet')}</Text>
             <Text style={[styles.walletAmount, { color: servicesTheme.colors.textStrong }]} numberOfLines={1}>
               {"\u20B9"}{Number(rewardPoints || 0).toLocaleString('en-IN')}
             </Text>

@@ -5,13 +5,16 @@ import type { RouteProp } from '@react-navigation/native';
 import type { HomeStackParamList } from '../../navigation/type';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import Successfully from '../constant/Successfully';
-import OrderHeading from '../../../ecommerce/constants/heading/OrderHeading';
+import ScreenHeader from '../constant/navbar/ScreenHeaderColor';
 import { returnToModuleHome } from '../../../common/order/returnToModuleHome';
 import { useServicesTheme } from '../../utils/useServicesTheme';
 
 type SubmittedSuccessfulRoute = RouteProp<HomeStackParamList, 'SubmittedSuccessful'>;
 
 const DEFAULT_REDIRECT_DELAY_MS = 3000;
+// A finished form is never reopened by back (arrow or iOS swipe); back goes to what came before it.
+const COMPLETED_FORM_ROUTES = ['PackEnquiryForm', 'DocumentUpload', 'BookingDetails', 'ServiceCheckoutScreen'];
+const AFTER_FORM_FALLBACK = ['ServiceDescription', 'PackScreen', 'Home'];
 
 function SubmittedSuccessful({ navigation }: any) {
   const route = useRoute<SubmittedSuccessfulRoute>();
@@ -61,12 +64,10 @@ function SubmittedSuccessful({ navigation }: any) {
 
   return (
     <View style={{ flex: 1, backgroundColor: servicesTheme.colors.background }}>
-      <OrderHeading
-        title={title}
-        showHelp={false}
-        showHomeButton
-        interceptSystemBack
-        fallbackRouteNames={['Home']}
+      <ScreenHeader
+        title={statusText}
+        fallbackRouteNames={AFTER_FORM_FALLBACK}
+        blockedPreviousRouteNames={COMPLETED_FORM_ROUTES}
       />
 
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} bounces={false}>

@@ -10,7 +10,6 @@ import {
     StatusBar,
     ActivityIndicator,
     Dimensions,
-    Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRoute, useNavigation } from '@react-navigation/native';
@@ -20,6 +19,10 @@ import { getSectionContent, type MFArticleDetails } from '../../api/MutualFundAP
 import type { HomeStackParamList } from '../../navigation/type';
 import { useServicesTheme } from '../../utils/useServicesTheme';
 import { RetryState } from './UIComponents';
+import ScreenHeader from '../constant/navbar/ScreenHeaderColor';
+
+// ScreenHeader owns the top inset.
+const HEADER_SAFE_EDGES = ['left', 'right'] as const;
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const COLUMN_GAP = 12;
@@ -93,22 +96,10 @@ function MFSectionArticles() {
     );
 
     return (
-        <SafeAreaView style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]} edges={['top']}>
-            <StatusBar barStyle={servicesTheme.isDark ? "light-content" : "dark-content"} backgroundColor={servicesTheme.colors.surface} />
+        <SafeAreaView style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]} edges={HEADER_SAFE_EDGES}>
+            <StatusBar barStyle={servicesTheme.isDark ? "light-content" : "dark-content"} />
 
-            <View style={[styles.header, { backgroundColor: servicesTheme.colors.surface, borderBottomColor: servicesTheme.colors.divider, shadowColor: servicesTheme.colors.shadow }]}>
-                <TouchableOpacity
-                    onPress={() => navigation.goBack()}
-                    accessibilityRole="button"
-                    accessibilityLabel="Go back"
-                    style={[styles.backBtn, { backgroundColor: servicesTheme.colors.surfaceAlt }]}
-                    activeOpacity={0.7}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
-                    <Text style={[styles.backIcon, { color: accent }]}>‹</Text>
-                </TouchableOpacity>
-                <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]} numberOfLines={2}>{sectionTitle}</Text>
-            </View>
+            <ScreenHeader title={sectionTitle} subtitle={articles.length ? `${articles.length} articles` : undefined} />
 
             {loading ? (
                 <View style={styles.center}>
@@ -147,45 +138,6 @@ const styles = StyleSheet.create({
     safe: {
         flex: 1,
         backgroundColor: '#FFFFFF',
-    },
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        backgroundColor: '#FFFFFF',
-        borderBottomWidth: 1,
-        ...Platform.select({
-            ios: {
-                shadowColor: '#000',
-                shadowOffset: { width: 0, height: 1 },
-                shadowOpacity: 0.06,
-                shadowRadius: 4,
-            },
-            android: { elevation: 2 },
-        }),
-    },
-    backBtn: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        backgroundColor: '#F5F5F5',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginRight: 12,
-    },
-    backIcon: {
-        fontSize: 26,
-        lineHeight: 30,
-        marginTop: -2,
-        fontWeight: '600',
-    },
-    headerTitle: {
-        flex: 1,
-        fontSize: 15,
-        fontWeight: '800',
-        color: '#1F2937',
-        letterSpacing: -0.2,
     },
     center: {
         flex: 1,

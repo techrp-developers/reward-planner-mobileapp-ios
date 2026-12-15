@@ -390,7 +390,7 @@ function CartScreen() {
   if (!loading && !error && !refreshing && items.length === 0) {
     return (
       <View style={[styles.container, { backgroundColor: servicesTheme.colors.background }]}>
-        <ScreenHeader title={translateUi('common:cart')} onBackPress={() => navigation.goBack()} />
+        <ScreenHeader title={translateUi('common:services.cart')} onBackPress={() => navigation.goBack()} />
         <EmptyCart
           variant="services"
           onBrowse={() => navigation.goBack()}
@@ -403,7 +403,7 @@ function CartScreen() {
   if (showInitialSkeleton) {
     return (
       <View style={[styles.container, { backgroundColor: servicesTheme.colors.background }]}>
-        <ScreenHeader title={translateUi('common:cart')} onBackPress={() => navigation.goBack()} />
+        <ScreenHeader title={translateUi('common:services.cart')} onBackPress={() => navigation.goBack()} />
         <ScrollView contentContainerStyle={[styles.skeletonScrollContent, { paddingBottom: stickyCTA.scrollContentPaddingBottom }]}>
           <SkeletonBox pulse={pulse} width="100%" height={98} borderRadius={14} />
           <SkeletonBox pulse={pulse} width="100%" height={118} borderRadius={14} style={styles.skeletonGap} />
@@ -418,11 +418,11 @@ function CartScreen() {
   if (error) {
     return (
       <View style={[styles.container, { backgroundColor: servicesTheme.colors.background }]}>
-        <ScreenHeader title={translateUi('common:cart')} onBackPress={() => navigation.goBack()} />
+        <ScreenHeader title={translateUi('common:services.cart')} onBackPress={() => navigation.goBack()} />
         <View style={styles.centeredWrap}>
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity style={[styles.retryButton, { backgroundColor: servicesTheme.colors.textStrong }]} onPress={() => loadCart()}>
-            <Text style={styles.retryText}>{translateUi('common:retry')}</Text>
+            <Text style={styles.retryText}>{translateUi('common:actions.retry')}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -431,7 +431,7 @@ function CartScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: servicesTheme.colors.background }]}>
-      <ScreenHeader title={translateUi('common:cart')} onBackPress={() => navigation.goBack()} compact />
+      <ScreenHeader title={translateUi('common:services.cart')} onBackPress={() => navigation.goBack()} compact />
 
       <FlatList
         data={items}

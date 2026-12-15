@@ -59,7 +59,7 @@ const PackFooterCTA: React.FC<Props> = ({
 
         <ServiceCardPressable style={[styles.outlineBorder, { borderColor: servicesTheme.colors.primary }]} onPress={onEnquirePress}>
           <View style={[styles.outlineInner, { backgroundColor: servicesTheme.colors.surface }]}>
-            <Text style={[styles.outlineText, { color: servicesTheme.colors.primary }]}>{translateUi('common:enquireNow', { defaultValue: 'Enquire Now' })}</Text>
+            <Text style={[styles.outlineText, { color: servicesTheme.colors.primary }]}>{translateUi('common:services.enquireNow', { defaultValue: 'Enquire Now' })}</Text>
           </View>
         </ServiceCardPressable>
 

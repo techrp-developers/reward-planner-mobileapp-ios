@@ -22,6 +22,10 @@ import SkeletonBox from '../constant/SkeletonBox';
 import { getSectionContent, type MFArticleDetails } from '../../api/MutualFundAPI';
 import { useServicesTheme } from '../../utils/useServicesTheme';
 import { RetryState } from './UIComponents';
+import ScreenHeader from '../constant/navbar/ScreenHeaderColor';
+
+// ScreenHeader owns the top inset.
+const HEADER_SAFE_EDGES = ['left', 'right'] as const;
 
 // ─── Types ────────────────────────────────────────────────────────
 
@@ -187,39 +191,13 @@ const FAQListingScreen: React.FC<Props> = ({ navigation, route }) => {
   );
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]} edges={['top']}>
-      <StatusBar barStyle="light-content" backgroundColor="#080B26" />
+    <SafeAreaView style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]} edges={HEADER_SAFE_EDGES}>
+      <StatusBar barStyle={servicesTheme.isDark ? 'light-content' : 'dark-content'} />
 
-      {/* ── Header ─────────────────────────────────────────── */}
-      <LinearGradient
-        colors={['#3545A3', '#080B26']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 0 }}
-        style={styles.header}
-      >
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          style={styles.backBtn}
-          activeOpacity={0.7}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Text style={styles.backIcon}>‹</Text>
-        </TouchableOpacity>
-
-        <View style={styles.headerTextBlock}>
-          <Text style={styles.headerCategory}>{translateUi('common:mutualFund.faq')}</Text>
-          <Text style={styles.headerTitle} numberOfLines={1}>{categoryTitle}</Text>
-        </View>
-
-        {articles.length > 0 && (
-          <View style={styles.headerBadge}>
-            <Text style={styles.headerBadgeNum}>{articles.length}</Text>
-            <Text style={styles.headerBadgeLabel}>articles</Text>
-          </View>
-        )}
-      </LinearGradient>
+      <ScreenHeader
+        title={categoryTitle}
+        subtitle={articles.length > 0 ? `${translateUi('common:mutualFund.faq')} · ${articles.length} articles` : translateUi('common:mutualFund.faq')}
+      />
 
       {/* ── Content ────────────────────────────────────────── */}
       {loading ? (
@@ -271,54 +249,6 @@ export default FAQListingScreen;
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#F7F8FA' },
 
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 18,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    gap: 12,
-    ...Platform.select({
-      ios: {
-        shadowColor: '#080B26',
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.28,
-        shadowRadius: 12,
-      },
-      android: { elevation: 8 },
-    }),
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backIcon: { fontSize: 26, color: '#fff', lineHeight: 30, marginTop: -2 },
-  headerTextBlock: { flex: 1 },
-  headerCategory: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: 'rgba(255,255,255,0.7)',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    marginBottom: 2,
-  },
-  headerTitle: { fontSize: 17, fontWeight: '800', color: '#fff', letterSpacing: -0.2 },
-  headerBadge: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    alignItems: 'center',
-    minWidth: 50,
-  },
-  headerBadgeNum: { fontSize: 18, fontWeight: '800', color: '#fff', lineHeight: 22 },
-  headerBadgeLabel: { fontSize: 9, fontWeight: '600', color: 'rgba(255,255,255,0.8)' },
 
   listContent: { paddingHorizontal: 16 },
   separator: { height: 12 },

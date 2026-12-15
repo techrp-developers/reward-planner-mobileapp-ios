@@ -333,7 +333,8 @@ function BundleEnquiryForm() {
       statusText: 'Enquiry Confirmed',
       title: 'Enquiry Submitted Successfully',
       description: 'Our team will contact you shortly.',
-      enquiryId: enquiryRef || '#ENQ',
+      // Only a real server reference is shown.
+      enquiryId: enquiryRef || undefined,
     });
 
   } catch (error: any) {
@@ -437,7 +438,7 @@ function BundleEnquiryForm() {
               <MaterialIcons name="chat-bubble-outline" size={18} color={servicesTheme.colors.primary} />
             </View>
             <View style={styles.headerTextCol}>
-              <Text style={[styles.heading, { color: servicesTheme.colors.textStrong }]}>{translateUi('common:enquireNow')}</Text>
+              <Text style={[styles.heading, { color: servicesTheme.colors.textStrong }]}>{translateUi('common:services.enquireNow')}</Text>
               <Text style={[styles.desc, { color: servicesTheme.colors.muted }]}>
                 Fill out the form below and our team will get in touch with you shortly.
               </Text>
@@ -472,7 +473,7 @@ function BundleEnquiryForm() {
             >
               {isSubmitting
                 ? <ActivityIndicator size="small" color="#FFFFFF" />
-                : <Text style={styles.submitText}>{translateUi('common:submit')}</Text>
+                : <Text style={styles.submitText}>{translateUi('common:actions.submit')}</Text>
               }
             </LinearGradient>
           </TouchableOpacity>

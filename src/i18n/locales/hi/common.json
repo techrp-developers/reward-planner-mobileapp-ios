@@ -173,5 +173,28 @@
     "parameters": "पैरामीटर",
     "annualReturn": "अपेक्षित वार्षिक रिटर्न",
     "investmentDuration": "निवेश अवधि"
+  },
+  "services": {
+    "myOrders": "मेरे ऑर्डर",
+    "orderDetails": "ऑर्डर विवरण",
+    "cart": "कार्ट",
+    "help": "सहायता",
+    "wallet": "वॉलेट",
+    "filters": "फ़िल्टर",
+    "filterOrders": "ऑर्डर फ़िल्टर करें",
+    "reset": "रीसेट",
+    "orderTime": "ऑर्डर का समय",
+    "orderStatus": "ऑर्डर स्थिति",
+    "applyFilters": "फ़िल्टर लागू करें",
+    "searchOrders": "ऑर्डर खोजें",
+    "noOrders": "अभी कोई ऑर्डर नहीं",
+    "saveOrderCopy": "ऑर्डर कॉपी सहेजें",
+    "downloadInvoice": "इनवॉइस डाउनलोड करें",
+    "requestFailed": "अनुरोध विफल रहा",
+    "documents": "दस्तावेज़",
+    "required": "आवश्यक",
+    "requiredDocuments": "आवश्यक दस्तावेज़",
+    "enquireNow": "अभी पूछताछ करें",
+    "error": "त्रुटि"
   }
 }

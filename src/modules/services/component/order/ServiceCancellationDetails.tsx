@@ -16,6 +16,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import ScreenHeader from '../constant/navbar/ScreenHeaderColor';
+import HeaderHelpButton from '../common/HeaderHelpButton';
+
+// ScreenHeader owns the top inset.
+const HEADER_SAFE_EDGES = ['left', 'right', 'bottom'] as const;
 import Share from 'react-native-share';
 
 import OrderItemCard from '../../../../modules/common/order/OrderItemCard';
@@ -171,9 +176,9 @@ export default function ServiceCancellationDetails() {
 
   if (loading) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
+      <SafeAreaView edges={HEADER_SAFE_EDGES} style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
         <Header
-          title={translateUi('common:orderDetails')}
+          title={translateUi('common:services.orderDetails')}
           onBack={() => navigation.goBack()}
           onHelp={() => navigation.navigate('HelpForm')}
         />
@@ -187,9 +192,9 @@ export default function ServiceCancellationDetails() {
 
   if (error || !details) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
+      <SafeAreaView edges={HEADER_SAFE_EDGES} style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
         <Header
-          title={translateUi('common:orderDetails')}
+          title={translateUi('common:services.orderDetails')}
           onBack={() => navigation.goBack()}
           onHelp={() => navigation.navigate('HelpForm')}
         />
@@ -197,7 +202,7 @@ export default function ServiceCancellationDetails() {
           <MaterialCommunityIcons name="alert-circle-outline" size={46} color="#DC2626" />
           <Text style={[styles.errorText, { color: servicesTheme.colors.muted }]}>{error || 'Cancellation details not found.'}</Text>
           <TouchableOpacity style={[styles.retryBtn, { backgroundColor: servicesTheme.colors.primary }]} onPress={() => fetchDetails()}>
-            <Text style={styles.retryText}>{translateUi('common:tryAgain')}</Text>
+            <Text style={styles.retryText}>{translateUi('common:actions.tryAgain')}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -245,9 +250,9 @@ export default function ServiceCancellationDetails() {
   const cardTitleColor = isRejected ? '#D97706' : isApproved ? '#EF4444' : '#2563EB';
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
+    <SafeAreaView edges={HEADER_SAFE_EDGES} style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]}>
       <Header
-        title={translateUi('common:orderDetails')}
+        title={translateUi('common:services.orderDetails')}
         onBack={() => navigation.goBack()}
         onHelp={() => navigation.navigate('HelpForm')}
       />
@@ -401,39 +406,8 @@ export default function ServiceCancellationDetails() {
   );
 }
 
-function Header({
-  title,
-  onBack,
-  onHelp,
-}: {
-  title: string;
-  onBack: () => void;
-  onHelp: () => void;
-}) {
-  const { t: translateUi } = useTranslation('common');
-  const servicesTheme = useServicesTheme();
-
-  return (
-    <View style={[styles.header, { backgroundColor: servicesTheme.colors.surface, borderBottomColor: servicesTheme.colors.divider }]}>
-      <TouchableOpacity
-        style={styles.headerBack}
-        onPress={onBack}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-      >
-        <MaterialCommunityIcons name="chevron-left" size={30} color={servicesTheme.colors.text} />
-      </TouchableOpacity>
-      <Text style={[styles.headerTitle, { color: servicesTheme.colors.textStrong }]}>{title}</Text>
-      <TouchableOpacity activeOpacity={0.85} onPress={onHelp} style={[styles.helpBtn, { backgroundColor: servicesTheme.colors.surfaceAlt, borderColor: servicesTheme.colors.border }]}>
-        <MaterialCommunityIcons
-          name="chat-outline"
-          size={16}
-          color="#EC4899"
-          style={styles.helpIcon}
-        />
-        <Text style={styles.helpText}>{translateUi('common:help')}</Text>
-      </TouchableOpacity>
-    </View>
-  );
+function Header({ title, onBack, onHelp }: { title: string; onBack: () => void; onHelp: () => void }) {
+  return <ScreenHeader title={title} onBackPress={onBack} rightAction={<HeaderHelpButton onPress={onHelp} />} />;
 }
 
 function RefundStatusRow({
@@ -482,7 +456,7 @@ function InvoiceDownloadRow({
 
   return (
     <View style={[styles.invoiceRow, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border }]}>
-      <Text style={[styles.invoiceText, { color: servicesTheme.colors.text }]}>{translateUi('common:saveOrderCopy')}</Text>
+      <Text style={[styles.invoiceText, { color: servicesTheme.colors.text }]}>{translateUi('common:services.saveOrderCopy')}</Text>
       <TouchableOpacity
         style={styles.invoiceAction}
         activeOpacity={0.75}
@@ -492,7 +466,7 @@ function InvoiceDownloadRow({
         {downloading ? (
           <ActivityIndicator size="small" color={servicesTheme.colors.primary} />
         ) : (
-          <Text style={[styles.invoiceActionText, { color: servicesTheme.colors.primary }]}>{translateUi('common:downloadInvoice')}</Text>
+          <Text style={[styles.invoiceActionText, { color: servicesTheme.colors.primary }]}>{translateUi('common:services.downloadInvoice')}</Text>
         )}
       </TouchableOpacity>
     </View>
@@ -503,46 +477,6 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-  },
-  header: {
-    height: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E4E4E4',
-    backgroundColor: '#FFFFFF',
-  },
-  headerBack: {
-    width: 34,
-    height: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    flex: 1,
-    marginLeft: 8,
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#374151',
-  },
-  helpBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    backgroundColor: '#FFFFFF',
-  },
-  helpIcon: {
-    marginRight: 4,
-  },
-  helpText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#EC4899',
   },
   billCard: { marginHorizontal: 0, marginVertical: 12 },
   scroll: {
