@@ -128,7 +128,8 @@ const dynamicStyles = StyleSheet.create({
   cell: { alignItems: 'center', borderRadius: 14, paddingHorizontal: 2 },
   // Flat pastel circle: no ring, no shadow.
   circle: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  label: { marginTop: 8, fontSize: 12, lineHeight: 16, fontWeight: '500', textAlign: 'center' },
+  // Always two lines tall (titles wrap at most twice), so every price in a row sits on one line.
+  label: { marginTop: 8, fontSize: 12, lineHeight: 16, minHeight: 32, fontWeight: '500', textAlign: 'center' },
   price: { marginTop: 2, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
 });
 
