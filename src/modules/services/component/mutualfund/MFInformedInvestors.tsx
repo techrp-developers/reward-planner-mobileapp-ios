@@ -20,7 +20,8 @@ import {
 import { useServicesTheme } from '../../utils/useServicesTheme';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const CARD_WIDTH = SCREEN_WIDTH - 48;
+// Narrower than the screen so the next article peeks in; thumbnails are 4:3 artwork.
+const CARD_WIDTH = Math.round(SCREEN_WIDTH * 0.74);
 const CARD_GAP = 12;
 const SNAP_INTERVAL = CARD_WIDTH + CARD_GAP;
 
@@ -30,11 +31,12 @@ type SliderArticle = MFArticleSummary & { sectionId: number; sectionTitle: strin
 
 interface Props {
     navigation: NativeStackNavigationProp<HomeStackParamList, 'MutualFundCalculators'>;
+    reloadKey?: number;
 }
 
 const ArticleSeparator = () => <View style={styles.separator} />;
 
-const MFInformedInvestors: React.FC<Props> = ({ navigation }) => {
+const MFInformedInvestors: React.FC<Props> = ({ navigation, reloadKey = 0 }) => {
   const { t: translateUi } = useTranslation('common');
     const servicesTheme = useServicesTheme();
     const [articles, setArticles] = useState<SliderArticle[]>([]);
@@ -43,8 +45,11 @@ const MFInformedInvestors: React.FC<Props> = ({ navigation }) => {
     const flatRef = useRef<FlatList<SliderArticle>>(null);
 
     useEffect(() => {
+        let active = true;
+        setLoading(true);
         getMutualFundCategories()
             .then(cats => {
+                if (!active) return;
                 const target = cats.find(c => c.id === INFORMED_CATEGORY_ID);
                 if (!target) return;
                 const flat: SliderArticle[] = [];
@@ -55,12 +60,16 @@ const MFInformedInvestors: React.FC<Props> = ({ navigation }) => {
                 }
                 setArticles(flat);
             })
-            .catch(err => {
-                console.error('[MFInformedInvestors] fetch error:', err);
-                setArticles([]);
+            .catch(() => {
+                if (active) setArticles([]);
             })
-            .finally(() => setLoading(false));
-    }, []);
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, [reloadKey]);
 
     const onViewableItemsChanged = useCallback(
         ({ viewableItems }: { viewableItems: ViewToken[] }) => {
@@ -82,17 +91,16 @@ const MFInformedInvestors: React.FC<Props> = ({ navigation }) => {
         <View style={[styles.card, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border, shadowColor: servicesTheme.colors.shadow }]}>
             <View style={styles.thumbContainer}>
                 <Image source={{ uri: item.thumbnail }} style={styles.thumb} resizeMode="cover" />
-                <View style={styles.thumbOverlay} />
-                <View style={styles.tagRow}>
-                    <View style={styles.tagBadge}>
-                        <Text style={styles.tagText}>INFORMED INVESTING</Text>
-                        <Text style={styles.tagSep}> · </Text>
-                        <Text style={styles.tagSection} numberOfLines={1}>{item.sectionTitle}</Text>
-                    </View>
-                </View>
             </View>
             <View style={styles.body}>
-                <Text style={[styles.title, { color: servicesTheme.colors.textStrong }]} numberOfLines={3}>{item.title}</Text>
+                <View style={styles.tagRow}>
+                    <View style={[styles.tagBadge, { backgroundColor: servicesTheme.isDark ? '#111831' : '#EEF1FF' }]}>
+                        <Text style={styles.tagText}>INFORMED INVESTING</Text>
+                        <Text style={styles.tagSep}> · </Text>
+                        <Text style={[styles.tagSection, { color: servicesTheme.colors.text }]} numberOfLines={1}>{item.sectionTitle}</Text>
+                    </View>
+                </View>
+                <Text style={[styles.title, { color: servicesTheme.colors.textStrong }]} numberOfLines={2}>{item.title}</Text>
                 <Text style={[styles.excerpt, { color: servicesTheme.colors.muted }]} numberOfLines={2}>{item.short_description}</Text>
                 <TouchableOpacity
                     style={[styles.readMoreRow, { backgroundColor: servicesTheme.isDark ? '#111831' : '#EEF1FF' }]}
@@ -101,7 +109,7 @@ const MFInformedInvestors: React.FC<Props> = ({ navigation }) => {
                         sectionId: item.sectionId,
                     })}
                 >
-                    <Text style={styles.readMore}>{translateUi('common:readMore')}</Text>
+                    <Text style={styles.readMore}>{translateUi('common:mutualFund.readMore')}</Text>
                     <Text style={styles.readMoreArrow}> ›</Text>
                 </TouchableOpacity>
             </View>
@@ -157,7 +165,7 @@ const MFInformedInvestors: React.FC<Props> = ({ navigation }) => {
                 onPress={() => navigation.navigate('MFInvestorsDetail', { categoryId: INFORMED_CATEGORY_ID })}
                 activeOpacity={0.8}
             >
-                <Text style={styles.viewAllText}>{translateUi('common:viewAll')}</Text>
+                <Text style={styles.viewAllText}>{translateUi('common:actions.viewAll')}</Text>
             </TouchableOpacity>
         </View>
     );
@@ -169,16 +177,16 @@ const PURPLE = '#3545A3';
 
 const styles = StyleSheet.create({
     loaderContainer: { height: 80, alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
-    section: { marginBottom: 28 },
+    section: { marginBottom: 24 },
     separator: { width: CARD_GAP },
-    header: { paddingHorizontal: 4, marginBottom: 16 },
-    sectionTitle: { fontSize: 20, fontWeight: '900', color: '#241C3B', letterSpacing: -0.4, marginBottom: 6 },
-    sectionSubtitle: { fontSize: 13, color: '#746B86', lineHeight: 20 },
+    header: { paddingHorizontal: 4, marginBottom: 12 },
+    sectionTitle: { fontSize: 18, fontWeight: '800', color: '#241C3B', letterSpacing: -0.3, marginBottom: 4 },
+    sectionSubtitle: { fontSize: 13, color: '#746B86', lineHeight: 18 },
     listContent: { paddingLeft: 0, paddingRight: 8 },
     card: {
         width: CARD_WIDTH,
         backgroundColor: '#FFFFFF',
-        borderRadius: 24,
+        borderRadius: 16,
         overflow: 'hidden',
         borderWidth: 1,
         borderColor: 'rgba(134,101,255,0.12)',
@@ -188,26 +196,26 @@ const styles = StyleSheet.create({
         shadowRadius: 18,
         elevation: 5,
     },
-    thumbContainer: { height: 190, backgroundColor: '#E8ECFF', position: 'relative' },
+    thumbContainer: { width: '100%', aspectRatio: 4 / 3, backgroundColor: '#E8ECFF' },
     thumb: { width: '100%', height: '100%' },
-    thumbOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(36,23,78,0.24)' },
-    tagRow: { position: 'absolute', top: 12, left: 12, right: 12 },
+    tagRow: { flexDirection: 'row', marginBottom: 8 },
     tagBadge: {
         flexDirection: 'row',
         alignItems: 'center',
         alignSelf: 'flex-start',
-        backgroundColor: 'rgba(255,255,255,0.92)',
+        backgroundColor: '#EEF1FF',
         borderRadius: 999,
         paddingHorizontal: 10,
-        paddingVertical: 6,
+        paddingVertical: 4,
         maxWidth: '100%',
     },
     tagText: { fontSize: 9, fontWeight: '800', color: PURPLE, letterSpacing: 0.4 },
     tagSep: { fontSize: 9, color: '#9CA3AF', fontWeight: '600' },
     tagSection: { fontSize: 9, fontWeight: '600', color: '#374151', flexShrink: 1 },
-    body: { padding: 16 },
-    title: { fontSize: 16, fontWeight: '900', color: '#241C3B', lineHeight: 22, marginBottom: 8 },
-    excerpt: { fontSize: 12, color: '#746B86', lineHeight: 18, marginBottom: 14 },
+    body: { padding: 12 },
+    // Two reserved lines each keep carousel cards the same height without trailing blank space.
+    title: { fontSize: 15, fontWeight: '800', color: '#241C3B', lineHeight: 20, minHeight: 40, marginBottom: 4 },
+    excerpt: { fontSize: 12, color: '#746B86', lineHeight: 17, minHeight: 34, marginBottom: 10 },
     readMoreRow: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -215,21 +223,24 @@ const styles = StyleSheet.create({
         backgroundColor: '#EEF1FF',
         borderRadius: 999,
         paddingHorizontal: 12,
-        paddingVertical: 8,
+        paddingVertical: 6,
+        minHeight: 32,
     },
-    readMore: { fontSize: 13, fontWeight: '900', color: PURPLE },
-    readMoreArrow: { fontSize: 15, color: PURPLE, fontWeight: '900' },
+    readMore: { fontSize: 13, fontWeight: '800', color: PURPLE },
+    readMoreArrow: { fontSize: 15, color: PURPLE, fontWeight: '800' },
     dots: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 14, gap: 6 },
     dot: { borderRadius: 4, height: 6 },
     dotActive: { width: 20, backgroundColor: PURPLE },
     dotInactive: { width: 6, backgroundColor: '#D1D5DB' },
     viewAllBtn: {
         alignSelf: 'flex-start',
-        marginTop: 16,
+        marginTop: 14,
+        minHeight: 40,
+        justifyContent: 'center',
         backgroundColor: PURPLE,
         paddingHorizontal: 20,
         paddingVertical: 10,
         borderRadius: 999,
     },
-    viewAllText: { fontSize: 13, fontWeight: '900', color: '#FFFFFF', letterSpacing: 0.2 },
+    viewAllText: { fontSize: 13, fontWeight: '800', color: '#FFFFFF', letterSpacing: 0.2 },
 });

@@ -166,5 +166,12 @@
   "r2": {
     "weAreHoldingYourPlaceReconnect": "We are holding your place. Reconnect to continue shopping, booking, and redeeming rewards.",
     "checkWiFiMobileDataOr": "Check Wi-Fi, mobile data, or airplane mode."
+  },
+  "mutualFund": {
+    "faq": "FAQ",
+    "readMore": "Read more",
+    "parameters": "Parameters",
+    "annualReturn": "Expected Annual Return",
+    "investmentDuration": "Investment Duration"
   }
 }

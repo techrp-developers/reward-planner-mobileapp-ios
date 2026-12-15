@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
     View,
@@ -11,7 +12,7 @@ import {
     Dimensions,
     Platform,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -19,6 +20,7 @@ import RenderHtml from 'react-native-render-html';
 import { getSectionContent, type MFArticleDetails } from '../../api/MutualFundAPI';
 import type { HomeStackParamList } from '../../navigation/type';
 import { useServicesTheme } from '../../utils/useServicesTheme';
+import { RetryState } from './UIComponents';
 
 const { width } = Dimensions.get('window');
 
@@ -27,21 +29,34 @@ type ArticleDetailsRouteProp = RouteProp<HomeStackParamList, 'ArticleDetails'>;
 function ArticleDetails() {
     const route = useRoute<ArticleDetailsRouteProp>();
     const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
+    const { t: translateUi } = useTranslation('common');
     const servicesTheme = useServicesTheme();
+    const { bottom } = useSafeAreaInsets();
     const { articleId, sectionId } = route.params;
 
     const [article, setArticle] = useState<MFArticleDetails | null>(null);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);
 
     useEffect(() => {
+        let active = true;
+        setLoading(true);
+        setFailed(false);
         getSectionContent(sectionId)
             .then(content => {
-                const found = content.articles.find(a => a.id === articleId);
-                setArticle(found ?? null);
+                if (active) setArticle(content.articles.find(a => a.id === articleId) ?? null);
             })
-            .catch(() => setArticle(null))
-            .finally(() => setLoading(false));
-    }, [articleId, sectionId]);
+            .catch(() => {
+                if (active) setFailed(true);
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, [articleId, sectionId, reloadKey]);
 
     const themedHtmlStyles = useMemo(() => ({
         h2: { ...htmlTagStyles.h2, color: servicesTheme.colors.textStrong },
@@ -59,6 +74,8 @@ function ArticleDetails() {
             <View style={[styles.header, { backgroundColor: servicesTheme.colors.surface, borderBottomColor: servicesTheme.colors.divider, shadowColor: servicesTheme.colors.shadow }]}>
                 <TouchableOpacity
                     onPress={() => navigation.goBack()}
+                    accessibilityRole="button"
+                    accessibilityLabel="Go back"
                     style={[styles.backBtn, { backgroundColor: servicesTheme.colors.surfaceAlt }]}
                     activeOpacity={0.7}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -74,18 +91,26 @@ function ArticleDetails() {
                 <View style={styles.center}>
                     <ActivityIndicator size="large" color={servicesTheme.colors.primary} />
                 </View>
+            ) : failed ? (
+                <View style={styles.errorWrap}>
+                    <RetryState
+                        message={translateUi('common:errors.network')}
+                        retryLabel={translateUi('common:actions.retry')}
+                        onRetry={() => setReloadKey(key => key + 1)}
+                    />
+                </View>
             ) : !article ? (
                 <View style={styles.center}>
                     <Text style={[styles.errorText, { color: servicesTheme.colors.muted }]}>Article not found.</Text>
                 </View>
             ) : (
                 <ScrollView
-                    contentContainerStyle={styles.scroll}
+                    contentContainerStyle={{ paddingBottom: bottom + 24 }}
                     showsVerticalScrollIndicator={false}
                 >
                     <Image
                         source={{ uri: article.banner_image }}
-                        style={styles.banner}
+                        style={[styles.banner, { backgroundColor: servicesTheme.colors.surfaceAlt }]}
                         resizeMode="contain"
                     />
 
@@ -103,7 +128,11 @@ function ArticleDetails() {
                             }}
                         />
 
-                        {!!article.cta_text && <Text style={styles.ctaText}>{article.cta_text}</Text>}
+                        {!!article.cta_text && (
+                            <View style={[styles.ctaNote, { backgroundColor: servicesTheme.colors.surfaceAlt, borderColor: servicesTheme.colors.border }]}>
+                                <Text style={[styles.ctaText, { color: servicesTheme.colors.primary }]}>{article.cta_text}</Text>
+                            </View>
+                        )}
                     </View>
                 </ScrollView>
             )}
@@ -158,7 +187,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         paddingHorizontal: 16,
-        paddingVertical: 14,
+        paddingVertical: 10,
         backgroundColor: '#FFFFFF',
         borderBottomWidth: 1,
         borderBottomColor: '#F0F0F0',
@@ -202,22 +231,22 @@ const styles = StyleSheet.create({
         fontSize: 14,
         color: '#6B7280',
     },
-    scroll: {
-        paddingBottom: 48,
+    errorWrap: {
+        padding: 16,
     },
+    // CMS banners are 16:9; a flexible frame avoids grey letterbox bands.
     banner: {
         width: '100%',
-        height: 240,
-        backgroundColor: '#E5E7EB',
+        aspectRatio: 16 / 9,
     },
     content: {
         padding: 16,
     },
     title: {
-        fontSize: 20,
+        fontSize: 19,
         fontWeight: '800',
         color: '#111827',
-        lineHeight: 28,
+        lineHeight: 26,
         marginBottom: 10,
     },
     shortDesc: {
@@ -231,17 +260,18 @@ const styles = StyleSheet.create({
         backgroundColor: '#F0F0F0',
         marginBottom: 16,
     },
-    ctaBtn: {
-        marginTop: 28,
-        backgroundColor: '#3545A3',
-        borderRadius: 14,
-        paddingVertical: 16,
-        alignItems: 'center',
+    // cta_text has no destination in the API, so it is shown as a note, not a button.
+    ctaNote: {
+        marginTop: 16,
+        borderRadius: 12,
+        borderWidth: 1,
+        paddingHorizontal: 16,
+        paddingVertical: 12,
     },
     ctaText: {
         fontSize: 15,
+        lineHeight: 20,
         fontWeight: '700',
-        color: '#FFFFFF',
-        letterSpacing: 0.2,
+        textAlign: 'center',
     },
 });

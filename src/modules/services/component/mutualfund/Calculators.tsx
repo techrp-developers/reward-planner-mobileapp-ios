@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React, { useState, useMemo } from 'react';
 import { View, Text, StyleSheet, Platform } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../common/ServiceGradient';
 import { CalculatorScreen } from './CalculatorScreen';
 import { SliderRow, ResultCard, SectionHeader } from './UIComponents';
 import { useServicesTheme } from '../../utils/useServicesTheme';
@@ -39,8 +39,8 @@ const Card: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 const cardStyle = StyleSheet.create({
   card: {
     backgroundColor: '#fff',
-    borderRadius: 22,
-    padding: 18,
+    borderRadius: 16,
+    padding: 14,
     borderWidth: 1,
     borderColor: 'rgba(134,101,255,0.12)',
     ...Platform.select({
@@ -63,15 +63,15 @@ const MaturityBanner: React.FC<{ label: string; value: string }> = ({ label, val
     end={{ x: 1, y: 0 }}
     style={bannerStyle.banner}
   >
-    <Text style={bannerStyle.label}>{label}</Text>
-    <Text style={bannerStyle.value}>{value}</Text>
+    <Text style={bannerStyle.label} numberOfLines={2}>{label}</Text>
+    <Text style={bannerStyle.value} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{value}</Text>
   </LinearGradient>
 );
 
 const bannerStyle = StyleSheet.create({
   banner: {
-    borderRadius: 24,
-    padding: 18,
+    borderRadius: 16,
+    padding: 14,
     alignItems: 'center',
     ...Platform.select({
       ios: {
@@ -85,11 +85,12 @@ const bannerStyle = StyleSheet.create({
   },
   label: {
     color: 'rgba(255,255,255,0.8)',
+    textAlign: 'center',
     fontSize: 13,
     fontWeight: '600',
     marginBottom: 4,
   },
-  value: { color: '#fff', fontSize: 30, fontWeight: '900', letterSpacing: -0.5 },
+  value: { color: '#fff', fontSize: 24, lineHeight: 30, fontWeight: '800', letterSpacing: -0.4, textAlign: 'center', alignSelf: 'stretch' },
 });
 
 // ═══════════════════════════════════════════════════════════════════
@@ -112,12 +113,12 @@ export const SIPCalculator: React.FC<{ navigation: any }> = ({ navigation }) => 
     >
       <MaturityBanner label="Estimated Maturity Value" value={formatCurrency(result.maturity)} />
       <Card>
-        <SectionHeader title={translateUi('common:parameters')} subtitle="Adjust to see projections" />
+        <SectionHeader title={translateUi('common:mutualFund.parameters')} subtitle="Adjust to see projections" />
         <SliderRow label="Monthly Investment" value={monthly} min={500} max={100000} step={500}
           onChange={setMonthly} prefix="₹" />
-        <SliderRow label={translateUi('common:annualReturn')} value={rate} min={1} max={30} step={0.5}
+        <SliderRow label={translateUi('common:mutualFund.annualReturn')} value={rate} min={1} max={30} step={0.5}
           onChange={setRate} suffix="%" />
-        <SliderRow label={translateUi('common:investmentDuration')} value={years} min={1} max={40} step={1}
+        <SliderRow label={translateUi('common:mutualFund.investmentDuration')} value={years} min={1} max={40} step={1}
           onChange={setYears} suffix=" yr" />
       </Card>
       <Card>
@@ -155,7 +156,7 @@ export const GoalSIPCalculator: React.FC<{ navigation: any }> = ({ navigation })
         <SectionHeader title="Goal Details" />
         <SliderRow label="Target Goal Amount" value={goal} min={10000} max={50000000} step={10000}
           onChange={setGoal} prefix="₹" />
-        <SliderRow label={translateUi('common:annualReturn')} value={rate} min={1} max={30} step={0.5}
+        <SliderRow label={translateUi('common:mutualFund.annualReturn')} value={rate} min={1} max={30} step={0.5}
           onChange={setRate} suffix="%" />
         <SliderRow label="Time to Achieve Goal" value={years} min={1} max={40} step={1}
           onChange={setYears} suffix=" yr" />
@@ -202,7 +203,7 @@ export const SmartGoalCalculator: React.FC<{ navigation: any }> = ({ navigation 
           onChange={setGoal} prefix="₹" />
         <SliderRow label="Current Savings / Investments" value={currentSavings} min={0} max={5000000} step={10000}
           onChange={setCurrentSavings} prefix="₹" />
-        <SliderRow label={translateUi('common:annualReturn')} value={rate} min={1} max={30} step={0.5}
+        <SliderRow label={translateUi('common:mutualFund.annualReturn')} value={rate} min={1} max={30} step={0.5}
           onChange={setRate} suffix="%" />
         <SliderRow label="Time Horizon" value={years} min={1} max={40} step={1}
           onChange={setYears} suffix=" yr" />
@@ -243,7 +244,7 @@ export const InflationCalculator: React.FC<{ navigation: any }> = ({ navigation 
     >
       <MaturityBanner label="Future Value of Expenses" value={formatCurrency(result.futureValue)} />
       <Card>
-        <SectionHeader title={translateUi('common:parameters')} />
+        <SectionHeader title={translateUi('common:mutualFund.parameters')} />
         <SliderRow label="Current Monthly Expense" value={expense} min={1000} max={500000} step={1000}
           onChange={setExpense} prefix="₹" />
         <SliderRow label="Expected Inflation Rate" value={inflation} min={1} max={20} step={0.5}
@@ -287,12 +288,12 @@ export const CostOfDelayCalculator: React.FC<{ navigation: any }> = ({ navigatio
     >
       <MaturityBanner label="Wealth Lost Due to Delay" value={formatCurrency(result.loss)} />
       <Card>
-        <SectionHeader title={translateUi('common:parameters')} />
+        <SectionHeader title={translateUi('common:mutualFund.parameters')} />
         <SliderRow label="Monthly Investment" value={monthly} min={500} max={100000} step={500}
           onChange={setMonthly} prefix="₹" />
-        <SliderRow label={translateUi('common:annualReturn')} value={rate} min={1} max={30} step={0.5}
+        <SliderRow label={translateUi('common:mutualFund.annualReturn')} value={rate} min={1} max={30} step={0.5}
           onChange={setRate} suffix="%" />
-        <SliderRow label={translateUi('common:investmentDuration')} value={years} min={5} max={40} step={1}
+        <SliderRow label={translateUi('common:mutualFund.investmentDuration')} value={years} min={5} max={40} step={1}
           onChange={setYears} suffix=" yr" />
         <SliderRow label="Delay Period" value={delay} min={1} max={60} step={1}
           onChange={setDelay} suffix=" mo" />
@@ -335,9 +336,9 @@ export const LumpsumCalculator: React.FC<{ navigation: any }> = ({ navigation })
         <SectionHeader title="Investment Details" />
         <SliderRow label="One-Time Investment Amount" value={principal} min={1000} max={10000000} step={1000}
           onChange={setPrincipal} prefix="₹" />
-        <SliderRow label={translateUi('common:annualReturn')} value={rate} min={1} max={30} step={0.5}
+        <SliderRow label={translateUi('common:mutualFund.annualReturn')} value={rate} min={1} max={30} step={0.5}
           onChange={setRate} suffix="%" />
-        <SliderRow label={translateUi('common:investmentDuration')} value={years} min={1} max={40} step={1}
+        <SliderRow label={translateUi('common:mutualFund.investmentDuration')} value={years} min={1} max={40} step={1}
           onChange={setYears} suffix=" yr" />
       </Card>
       <Card>
@@ -445,14 +446,14 @@ export const StepUpSIPCalculator: React.FC<{ navigation: any }> = ({ navigation 
     >
       <MaturityBanner label="Maturity with Step-Up" value={formatCurrency(result.maturity)} />
       <Card>
-        <SectionHeader title={translateUi('common:parameters')} />
+        <SectionHeader title={translateUi('common:mutualFund.parameters')} />
         <SliderRow label="Initial Monthly SIP" value={monthly} min={500} max={100000} step={500}
           onChange={setMonthly} prefix="₹" />
         <SliderRow label="Annual Step-Up Percentage" value={stepUp} min={1} max={50} step={1}
           onChange={setStepUp} suffix="%" />
-        <SliderRow label={translateUi('common:annualReturn')} value={rate} min={1} max={30} step={0.5}
+        <SliderRow label={translateUi('common:mutualFund.annualReturn')} value={rate} min={1} max={30} step={0.5}
           onChange={setRate} suffix="%" />
-        <SliderRow label={translateUi('common:investmentDuration')} value={years} min={1} max={40} step={1}
+        <SliderRow label={translateUi('common:mutualFund.investmentDuration')} value={years} min={1} max={40} step={1}
           onChange={setYears} suffix=" yr" />
       </Card>
       <Card>
@@ -493,12 +494,12 @@ export const SWPCalculator: React.FC<{ navigation: any }> = ({ navigation }) => 
     >
       <MaturityBanner label="Remaining Balance" value={formatCurrency(result.finalBalance)} />
       <Card>
-        <SectionHeader title={translateUi('common:parameters')} />
+        <SectionHeader title={translateUi('common:mutualFund.parameters')} />
         <SliderRow label="Total Investment" value={principal} min={10000} max={50000000} step={10000}
           onChange={setPrincipal} prefix="₹" />
         <SliderRow label="Monthly Withdrawal" value={withdrawal} min={1000} max={500000} step={1000}
           onChange={setWithdrawal} prefix="₹" />
-        <SliderRow label={translateUi('common:annualReturn')} value={rate} min={1} max={30} step={0.5}
+        <SliderRow label={translateUi('common:mutualFund.annualReturn')} value={rate} min={1} max={30} step={0.5}
           onChange={setRate} suffix="%" />
         <SliderRow label="Withdrawal Duration" value={years} min={1} max={40} step={1}
           onChange={setYears} suffix=" yr" />

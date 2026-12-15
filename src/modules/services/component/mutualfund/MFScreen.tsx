@@ -18,8 +18,8 @@ import {
   Animated,
   StatusBar,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import LinearGradient from 'react-native-linear-gradient';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import LinearGradient from '../common/ServiceGradient';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -30,6 +30,7 @@ import FAQSection from './FAQSection';
 import MFBeginners from './MFBeginners';
 import MFInformedInvestors from './MFInformedInvestors';
 import { useServicesTheme } from '../../utils/useServicesTheme';
+import { TAB_BAR_HEIGHT } from '../../../../bottombar/BottomTabs';
 
 import SIP_Calculator from '../../assete/mutualfund/SIPCalculator.png';
 import Goal_SIP_Calculator from '../../assete/mutualfund/Goal_SIP_Calculator.png';
@@ -125,7 +126,15 @@ interface Props {
   navigation: NativeStackNavigationProp<HomeStackParamList, 'MutualFundCalculators'>;
 }
 
-interface FooterProps extends Props {
+interface SectionProps extends Props {
+  reloadKey: number;
+}
+
+interface HeaderProps extends SectionProps {
+  onRetry: () => void;
+}
+
+interface FooterProps extends SectionProps {
   expanded: boolean;
   hiddenCount: number;
   chevronRotate: Animated.AnimatedInterpolation<string>;
@@ -136,7 +145,7 @@ interface FooterProps extends Props {
 // LIST HEADER
 // ─────────────────────────────────────────────────────────────────────────────
 
-const ListHeader = memo<Props>(({ navigation }) => {
+const ListHeader = memo<HeaderProps>(({ navigation, reloadKey, onRetry }) => {
   const servicesTheme = useServicesTheme();
 
   return (
@@ -175,7 +184,7 @@ const ListHeader = memo<Props>(({ navigation }) => {
       </View>
     </LinearGradient>
 
-    <FAQSection navigation={navigation} />
+    <FAQSection navigation={navigation} reloadKey={reloadKey} onRetry={onRetry} />
 
     <View style={styles.sectionHeadingRow}>
       <View style={styles.sectionHeadingLeft}>
@@ -195,7 +204,7 @@ const ListHeader = memo<Props>(({ navigation }) => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const ListFooter = memo<FooterProps>(
-  ({ navigation, expanded, hiddenCount, chevronRotate, onToggle }) => (
+  ({ navigation, reloadKey, expanded, hiddenCount, chevronRotate, onToggle }) => (
     <View>
       {/* View More / Less button */}
       <TouchableOpacity
@@ -232,10 +241,9 @@ const ListFooter = memo<FooterProps>(
 
       {/* Learn Section Divider */}
       <View style={styles.learnSection}>
-        <MFBeginners navigation={navigation} />
-        <MFInformedInvestors navigation={navigation} />
-      </View>     
-      <View style={styles.bottomPad} />
+        <MFBeginners navigation={navigation} reloadKey={reloadKey} />
+        <MFInformedInvestors navigation={navigation} reloadKey={reloadKey} />
+      </View>
     </View>
   ),
 );
@@ -245,8 +253,11 @@ const ListFooter = memo<FooterProps>(
 // ─────────────────────────────────────────────────────────────────────────────
 
 const MFScreen: React.FC<Props> = ({ navigation }) => {
+  const { bottom } = useSafeAreaInsets();
   const servicesTheme = useServicesTheme();
   const [expanded, setExpanded] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const handleRetry = useCallback(() => setReloadKey(key => key + 1), []);
   const chevronAnim = useRef(new Animated.Value(0)).current;
   const hiddenCount = CALCULATORS.length - INITIAL_VISIBLE;
 
@@ -287,21 +298,22 @@ const MFScreen: React.FC<Props> = ({ navigation }) => {
   );
 
   const listHeader = useMemo(
-    () => <ListHeader navigation={navigation} />,
-    [navigation],
+    () => <ListHeader navigation={navigation} reloadKey={reloadKey} onRetry={handleRetry} />,
+    [navigation, reloadKey, handleRetry],
   );
 
   const listFooter = useMemo(
     () => (
       <ListFooter
         navigation={navigation}
+        reloadKey={reloadKey}
         expanded={expanded}
         hiddenCount={hiddenCount}
         chevronRotate={chevronRotate}
         onToggle={handleToggle}
       />
     ),
-    [navigation, expanded, hiddenCount, chevronRotate, handleToggle],
+    [navigation, reloadKey, expanded, hiddenCount, chevronRotate, handleToggle],
   );
 
   return (
@@ -342,7 +354,7 @@ const MFScreen: React.FC<Props> = ({ navigation }) => {
         keyExtractor={item => item.id}
         numColumns={2}
         columnWrapperStyle={styles.columnWrapper}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, { paddingBottom: bottom + TAB_BAR_HEIGHT + 16 }]}
         showsVerticalScrollIndicator={false}
         removeClippedSubviews={Platform.OS === 'android'}
         ListHeaderComponent={listHeader}
@@ -369,8 +381,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: SCREEN_PADDING,
-    paddingTop: 12,
-    paddingBottom: 14,
+    paddingTop: 10,
+    paddingBottom: 10,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(124,58,237,0.08)',
     ...Platform.select({
@@ -435,11 +447,11 @@ const styles = StyleSheet.create({
 
   // ── Hero ─────────────────────────────────────────────────────
   heroSection: {
-    borderRadius: 28,
-    paddingHorizontal: 22,
-    paddingTop: 20,
-    paddingBottom: 22,
-    marginBottom: 18,
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 16,
+    marginBottom: 20,
     overflow: 'hidden',
     ...Platform.select({
       ios: {
@@ -477,7 +489,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 11,
     paddingVertical: 6,
-    marginBottom: 12,
+    marginBottom: 10,
     gap: 6,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.16)',
@@ -489,16 +501,16 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
   },
   heroTitle: {
-    fontSize: 30,
-    fontWeight: '900',
+    fontSize: 24,
+    fontWeight: '800',
     color: '#FFFFFF',
     letterSpacing: -0.5,
-    lineHeight: 35,
-    marginBottom: 10,
+    lineHeight: 29,
+    marginBottom: 6,
   },
   heroSubtitle: {
     fontSize: 13,
-    lineHeight: 20,
+    lineHeight: 18,
     color: 'rgba(255,255,255,0.82)',
     fontWeight: '400',
     paddingRight: 16,
@@ -507,10 +519,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.12)',
-    borderRadius: 18,
-    paddingVertical: 12,
+    borderRadius: 14,
+    paddingVertical: 10,
     paddingHorizontal: 12,
-    marginTop: 18,
+    marginTop: 14,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.14)',
   },
@@ -521,7 +533,7 @@ const styles = StyleSheet.create({
   heroStatValue: {
     color: '#FFFFFF',
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   heroStatLabel: {
     color: 'rgba(255,255,255,0.68)',
@@ -539,8 +551,8 @@ const styles = StyleSheet.create({
   sectionHeadingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 14,
-    paddingTop: 12,
+    marginBottom: 12,
+    paddingTop: 4,
   },
   sectionHeadingLeft: {
     flexDirection: 'row',
@@ -571,7 +583,7 @@ const styles = StyleSheet.create({
   // ── List ─────────────────────────────────────────────────────
   listContent: {
     paddingHorizontal: SCREEN_PADDING,
-    paddingTop: 16,
+    paddingTop: 12,
     paddingBottom: 24,
   },
   columnWrapper: {
@@ -585,7 +597,7 @@ const styles = StyleSheet.create({
 
   // ── View More ─────────────────────────────────────────────────
   viewMoreOuter: {
-    borderRadius: 20,
+    borderRadius: 14,
     overflow: 'hidden',
     marginBottom: 4,
     ...Platform.select({
@@ -601,7 +613,7 @@ const styles = StyleSheet.create({
   viewMoreGradient: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 15,
+    paddingVertical: 12,
     paddingHorizontal: 16,
     gap: 10,
   },
@@ -628,14 +640,7 @@ const styles = StyleSheet.create({
 
   // ── Learn Section ─────────────────────────────────────────────
   learnSection: {
-    paddingTop: 28,
-    paddingBottom: 16,
+    paddingTop: 24,
+    paddingBottom: 0,
   },
-  learnSubtitle: {
-    fontSize: 13,
-    color: '#9CA3AF',
-    marginTop: 4,
-    marginLeft: 26,
-  },
-  bottomPad: { height: 40 },
 });

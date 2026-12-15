@@ -8,7 +8,7 @@ import {
   Platform,
   ImageSourcePropType,
 } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../common/ServiceGradient';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useServicesTheme } from '../../utils/useServicesTheme';
 
@@ -73,8 +73,8 @@ export default CalculatorCard;
 const styles = StyleSheet.create({
   card: {
     flex: 1,
-    borderRadius: 22,
-    minHeight: 170,
+    borderRadius: 16,
+    minHeight: 150,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: 'rgba(124,58,237,0.10)',
@@ -90,19 +90,19 @@ const styles = StyleSheet.create({
   },
   cardInner: {
     flex: 1,
-    padding: 14,
+    padding: 12,
     justifyContent: 'space-between',
   },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 12,
+    marginBottom: 10,
   },
   imageHalo: {
-    width: 58,
-    height: 58,
-    borderRadius: 18,
+    width: 48,
+    height: 48,
+    borderRadius: 14,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
@@ -111,10 +111,10 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '800',
     color: '#241C3B',
     lineHeight: 18,
-    marginBottom: 7,
+    marginBottom: 4,
     letterSpacing: -0.2,
   },
   description: {
@@ -124,8 +124,8 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   image: {
-    width: 46,
-    height: 46,
+    width: 38,
+    height: 38,
     flexShrink: 0,
   },
   quickBadge: {
@@ -140,27 +140,27 @@ const styles = StyleSheet.create({
   quickBadgeText: {
     color: '#3545A3',
     fontSize: 9,
-    fontWeight: '900',
+    fontWeight: '800',
     textTransform: 'uppercase',
   },
   calcRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 14,
-    paddingTop: 12,
+    marginTop: 10,
+    paddingTop: 10,
     borderTopWidth: 1,
     borderTopColor: 'rgba(124,58,237,0.10)',
   },
   calcText: {
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '800',
     color: '#3545A3',
   },
   arrowCircle: {
-    width: 25,
-    height: 25,
-    borderRadius: 13,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     backgroundColor: '#3545A3',
     alignItems: 'center',
     justifyContent: 'center',

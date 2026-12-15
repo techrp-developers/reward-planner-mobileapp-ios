@@ -8,8 +8,8 @@ import {
   StatusBar,
   Platform,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import LinearGradient from 'react-native-linear-gradient';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import LinearGradient from '../common/ServiceGradient';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useServicesTheme } from '../../utils/useServicesTheme';
 
@@ -29,6 +29,7 @@ export const CalculatorScreen: React.FC<Props> = ({
   children,
 }) => {
   const servicesTheme = useServicesTheme();
+  const { bottom } = useSafeAreaInsets();
 
   return (
   <SafeAreaView style={[styles.safe, { backgroundColor: servicesTheme.colors.background }]} edges={['top']}>
@@ -43,21 +44,23 @@ export const CalculatorScreen: React.FC<Props> = ({
       <TouchableOpacity
         onPress={() => navigation.goBack()}
         style={styles.backBtn}
+        accessibilityRole="button"
+        accessibilityLabel="Go back"
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       >
         <Text style={styles.backIcon}>‹</Text>
       </TouchableOpacity>
       <View style={styles.headerIcon}>
-        <MaterialCommunityIcons name={icon} size={25} color="#FFFFFF" />
+        <MaterialCommunityIcons name={icon} size={22} color="#FFFFFF" />
       </View>
       <View style={styles.headerText}>
         <Text style={styles.headerTitle}>{title}</Text>
-        <Text style={styles.headerSubtitle}>{subtitle}</Text>
+        <Text style={styles.headerSubtitle} numberOfLines={2}>{subtitle}</Text>
       </View>
     </LinearGradient>
     <ScrollView
       style={[styles.scroll, { backgroundColor: servicesTheme.colors.background }]}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingBottom: bottom + 24 }]}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
@@ -70,14 +73,14 @@ export const CalculatorScreen: React.FC<Props> = ({
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#F7F4FF' },
   header: {
-    paddingHorizontal: 18,
-    paddingTop: 12,
-    paddingBottom: 26,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 18,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    borderBottomLeftRadius: 30,
-    borderBottomRightRadius: 30,
+    gap: 12,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
     overflow: 'hidden',
     ...Platform.select({
       ios: {
@@ -99,18 +102,18 @@ const styles = StyleSheet.create({
     top: -58,
   },
   backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: 'rgba(255,255,255,0.16)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   backIcon: { fontSize: 28, color: '#fff', lineHeight: 32, marginTop: -2 },
   headerIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     backgroundColor: 'rgba(255,255,255,0.16)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.16)',
@@ -119,8 +122,8 @@ const styles = StyleSheet.create({
   },
   headerText: { flex: 1 },
   headerTitle: {
-    fontSize: 20,
-    fontWeight: '900',
+    fontSize: 18,
+    fontWeight: '800',
     color: '#fff',
     letterSpacing: -0.3,
   },
@@ -131,8 +134,7 @@ const styles = StyleSheet.create({
   },
   scroll: { flex: 1 },
   content: {
-    padding: 18,
-    paddingBottom: 60,
-    gap: 16,
+    padding: 16,
+    gap: 12,
   },
 });

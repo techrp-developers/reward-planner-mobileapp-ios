@@ -12,13 +12,14 @@ import {
   Dimensions,
   ListRenderItem,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import LinearGradient from 'react-native-linear-gradient';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import LinearGradient from '../common/ServiceGradient';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { HomeStackParamList } from '../../navigation/type';
 import SkeletonBox from '../constant/SkeletonBox';
 import { getMutualFundCategories, type MFCategory } from '../../api/MutualFundAPI';
 import { useServicesTheme } from '../../utils/useServicesTheme';
+import { RetryState } from './UIComponents';
 
 const { width } = Dimensions.get('window');
 const CARD_GAP = 12;
@@ -50,10 +51,11 @@ interface Props {
 // ─── Skeleton ─────────────────────────────────────────────────────
 
 function SkeletonGrid({ pulse }: { pulse: Animated.Value }) {
+  const servicesTheme = useServicesTheme();
   return (
     <View style={styles.grid}>
       {[0, 1, 2, 3].map(i => (
-        <View key={i} style={styles.skeletonCard}>
+        <View key={i} style={[styles.skeletonCard, { backgroundColor: servicesTheme.colors.surface }]}>
           <SkeletonBox pulse={pulse} width={44} height={44} borderRadius={22} />
           <SkeletonBox pulse={pulse} width="80%" height={14} style={{ marginTop: 14 }} />
           <SkeletonBox pulse={pulse} width="55%" height={11} style={{ marginTop: 8 }} />
@@ -98,7 +100,7 @@ const CategoryCard: React.FC<{
     <Text style={[styles.cardTitle, { color: servicesTheme.colors.textStrong }]} numberOfLines={2}>{item.title}</Text>
 
     <View style={styles.cardCta}>
-      <Text style={[styles.ctaText, { color: theme.gradientColors[0] }]}>{translateUi('common:viewAll')}</Text>
+      <Text style={[styles.ctaText, { color: theme.gradientColors[0] }]}>{translateUi('common:actions.viewAll')}</Text>
       <Text style={[styles.ctaArrow, { color: theme.gradientColors[0] }]}>{' '}›</Text>
     </View>
   </TouchableOpacity>
@@ -110,11 +112,17 @@ const CategoryCard: React.FC<{
 const CommonQuestionsScreen: React.FC<Props> = ({ navigation }) => {
   const { t: translateUi } = useTranslation('common');
   const servicesTheme = useServicesTheme();
+  const { bottom } = useSafeAreaInsets();
   const [categories, setCategories] = useState<MFCategory[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const pulse = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setFailed(false);
     const anim = Animated.loop(
       Animated.sequence([
         Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
@@ -124,15 +132,22 @@ const CommonQuestionsScreen: React.FC<Props> = ({ navigation }) => {
     anim.start();
 
     getMutualFundCategories()
-      .then(setCategories)
-      .catch(() => setCategories([]))
+      .then(cats => {
+        if (active) setCategories(cats);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      })
       .finally(() => {
-        setLoading(false);
         anim.stop();
+        if (active) setLoading(false);
       });
 
-    return () => anim.stop();
-  }, [pulse]);
+    return () => {
+      active = false;
+      anim.stop();
+    };
+  }, [pulse, reloadKey]);
 
   const renderItem: ListRenderItem<MFCategory> = ({ item, index }) => {
     const theme = CARD_THEMES[index % CARD_THEMES.length];
@@ -167,6 +182,8 @@ const CommonQuestionsScreen: React.FC<Props> = ({ navigation }) => {
       >
         <TouchableOpacity
           onPress={() => navigation.goBack()}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
           style={styles.backBtn}
           activeOpacity={0.7}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -174,7 +191,7 @@ const CommonQuestionsScreen: React.FC<Props> = ({ navigation }) => {
           <Text style={styles.backIcon}>‹</Text>
         </TouchableOpacity>
         <View style={styles.headerText}>
-          <Text style={styles.headerTitle}>{translateUi('common:faq')}</Text>
+          <Text style={styles.headerTitle}>{translateUi('common:mutualFund.faq')}</Text>
           <Text style={styles.headerSubtitle}>Your guide to investing smarter</Text>
         </View>
       </LinearGradient>
@@ -184,6 +201,14 @@ const CommonQuestionsScreen: React.FC<Props> = ({ navigation }) => {
           <Text style={[styles.sectionLabel, { color: servicesTheme.colors.muted }]}>Browse by Topic</Text>
           <SkeletonGrid pulse={pulse} />
         </View>
+      ) : failed ? (
+        <View style={styles.scrollPad}>
+          <RetryState
+            message={translateUi('common:errors.network')}
+            retryLabel={translateUi('common:actions.retry')}
+            onRetry={() => setReloadKey(key => key + 1)}
+          />
+        </View>
       ) : (
         <FlatList
           data={categories}
@@ -191,12 +216,11 @@ const CommonQuestionsScreen: React.FC<Props> = ({ navigation }) => {
           keyExtractor={item => item.id.toString()}
           numColumns={2}
           columnWrapperStyle={styles.columnWrapper}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: bottom + 24 }]}
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             <Text style={[styles.sectionLabel, { color: servicesTheme.colors.muted }]}>Browse by Topic</Text>
           }
-          ListFooterComponent={<View style={styles.listFooter} />}
         />
       )}
     </SafeAreaView>
@@ -214,10 +238,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: H_PAD,
-    paddingTop: 12,
-    paddingBottom: 26,
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
+    paddingTop: 10,
+    paddingBottom: 18,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
     gap: 12,
     ...Platform.select({
       ios: {
@@ -230,43 +254,43 @@ const styles = StyleSheet.create({
     }),
   },
   backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   backIcon: { fontSize: 26, color: '#fff', lineHeight: 30, marginTop: -2 },
   headerText: { flex: 1 },
-  headerTitle: { fontSize: 19, fontWeight: '800', color: '#fff', letterSpacing: -0.3 },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: '#fff', letterSpacing: -0.3 },
   headerSubtitle: { fontSize: 12, color: 'rgba(255,255,255,0.75)', marginTop: 3 },
 
   scrollPad: { padding: H_PAD },
   sectionLabel: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
     color: '#6B7280',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
-    marginTop: 20,
-    marginBottom: 14,
-    paddingHorizontal: H_PAD,
+    marginTop: 16,
+    marginBottom: 12,
+    paddingHorizontal: 0,
   },
-  listContent: { paddingHorizontal: H_PAD, paddingBottom: 20 },
+  listContent: { paddingHorizontal: H_PAD },
   columnWrapper: { gap: CARD_GAP, marginBottom: CARD_GAP, alignItems: 'stretch' },
   cardWrapper: { width: CARD_WIDTH },
   themedCardWrap: {
-    borderRadius: 20,
+    borderRadius: 16,
     overflow: 'hidden',
   },
 
   card: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 16,
-    minHeight: 160,
+    borderRadius: 16,
+    padding: 14,
+    minHeight: 136,
     justifyContent: 'space-between',
     ...Platform.select({
       ios: {
@@ -282,17 +306,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 14,
+    marginBottom: 10,
   },
   iconCircle: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  iconEmoji: { fontSize: 22 },
+  iconEmoji: { fontSize: 20 },
   countBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -310,18 +334,17 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     flex: 1,
   },
-  cardCta: { flexDirection: 'row', alignItems: 'center', marginTop: 14 },
+  cardCta: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
   ctaText: { fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' },
   ctaArrow: { fontSize: 15, fontWeight: '700' },
 
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: CARD_GAP },
-  listFooter: { height: 32 },
   skeletonCard: {
     width: CARD_WIDTH,
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    borderRadius: 16,
     padding: 16,
-    minHeight: 160,
+    minHeight: 136,
     ...Platform.select({
       ios: {
         shadowColor: '#000',

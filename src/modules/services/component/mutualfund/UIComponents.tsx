@@ -9,7 +9,7 @@ import {
   PanResponder,
   ViewStyle,
 } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../common/ServiceGradient';
 import { useServicesTheme } from '../../utils/useServicesTheme';
 
 const PRIMARY = '#3545A3';
@@ -77,6 +77,32 @@ export const GradientButton: React.FC<GradientButtonProps> = ({ label, onPress, 
     </LinearGradient>
   </TouchableOpacity>
 );
+
+// ─── Load error with Retry ────────────────────────────────────────
+interface RetryStateProps {
+  message: string;
+  retryLabel: string;
+  onRetry: () => void;
+}
+export const RetryState: React.FC<RetryStateProps> = ({ message, retryLabel, onRetry }) => {
+  const servicesTheme = useServicesTheme();
+
+  return (
+    <View style={[styles.retryBox, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border }]}>
+      <Text style={[styles.retryMessage, { color: servicesTheme.colors.muted }]}>{message}</Text>
+      <TouchableOpacity
+        onPress={onRetry}
+        activeOpacity={0.85}
+        style={[styles.retryButton, { backgroundColor: servicesTheme.colors.primary }]}
+        accessibilityRole="button"
+      >
+        <View style={styles.retryButtonContent}>
+          <Text style={styles.retryButtonText}>{retryLabel}</Text>
+        </View>
+      </TouchableOpacity>
+    </View>
+  );
+};
 
 // ─── Input Field ──────────────────────────────────────────────────
 interface InputFieldProps {
@@ -356,6 +382,20 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
 
+  // ── Retry
+  retryBox: {
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    alignItems: 'center',
+    gap: 12,
+  },
+  retryMessage: { fontSize: 13, lineHeight: 18, textAlign: 'center' },
+  retryButton: { minHeight: 44, minWidth: 120, borderRadius: 12, justifyContent: 'center' },
+  retryButtonContent: { paddingHorizontal: 16, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
+  retryButtonText: { color: '#FFFFFF', fontSize: 14, lineHeight: 20, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+
   // ── Input
   inputContainer: { marginBottom: 14 },
   inputLabel: {
@@ -379,12 +419,12 @@ const styles = StyleSheet.create({
   input: { flex: 1, fontSize: 16, color: TEXT_DARK, fontWeight: '600', height: '100%' },
 
   // ── Slider
-  sliderContainer: { marginBottom: 22 },
+  sliderContainer: { marginBottom: 18 },
   sliderHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 8,
   },
   sliderLabel: {
     fontSize: 13,
@@ -396,8 +436,8 @@ const styles = StyleSheet.create({
   },
   valuePill: {
     borderRadius: 999,
-    paddingHorizontal: 13,
-    paddingVertical: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
     ...Platform.select({
       ios: {
         shadowColor: PRIMARY_DARK,
@@ -410,7 +450,7 @@ const styles = StyleSheet.create({
   },
   valuePillText: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#fff',
     letterSpacing: 0.3,
   },
@@ -511,10 +551,10 @@ const styles = StyleSheet.create({
   // ── Result Card
   resultCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    borderWidth: 1.5,
+    borderRadius: 14,
+    borderWidth: 1,
     borderColor: BORDER,
-    marginTop: 14,
+    marginTop: 0,
     overflow: 'hidden',
     ...Platform.select({
       ios: {
@@ -530,30 +570,31 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
   },
   resultRowBorder: { borderBottomWidth: 1, borderBottomColor: BORDER_LIGHT },
-  resultLabel: { fontSize: 13, color: TEXT_SECONDARY, fontWeight: '500' },
-  resultValue: { fontSize: 15, color: TEXT_DARK, fontWeight: '700' },
+  // Label wraps; the amount keeps its full width so long figures never overlap.
+  resultLabel: { flex: 1, fontSize: 13, lineHeight: 18, color: TEXT_SECONDARY, fontWeight: '500', paddingRight: 12 },
+  resultValue: { flexShrink: 0, maxWidth: '60%', textAlign: 'right', fontSize: 15, color: TEXT_DARK, fontWeight: '700' },
   resultValueHighlight: { fontSize: 17, color: PRIMARY, fontWeight: '800' },
 
   // ── Section Header
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 18,
-    gap: 12,
+    marginBottom: 14,
+    gap: 10,
   },
-  sectionAccent: { width: 5, height: 38, borderRadius: 999 },
+  sectionAccent: { width: 4, alignSelf: 'stretch', minHeight: 24, borderRadius: 999 },
   sectionTextWrap: { flex: 1 },
   sectionTitle: {
-    fontSize: 19,
-    fontWeight: '900',
+    fontSize: 17,
+    fontWeight: '800',
     color: '#241C3B',
     letterSpacing: -0.3,
   },
-  sectionSubtitle: { fontSize: 13, color: TEXT_SECONDARY, marginTop: 2 },
+  sectionSubtitle: { fontSize: 12, lineHeight: 16, color: TEXT_SECONDARY, marginTop: 2 },
 
   // ── Donut
   donutContainer: { alignItems: 'center', justifyContent: 'center' },

@@ -12,19 +12,19 @@ import {
     Dimensions,
     Platform,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { getSectionContent, type MFArticleDetails } from '../../api/MutualFundAPI';
 import type { HomeStackParamList } from '../../navigation/type';
 import { useServicesTheme } from '../../utils/useServicesTheme';
+import { RetryState } from './UIComponents';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const COLUMN_GAP = 12;
 const H_PADDING = 16;
 const CARD_WIDTH = (SCREEN_WIDTH - H_PADDING * 2 - COLUMN_GAP) / 2;
-const THUMB_HEIGHT = CARD_WIDTH * 0.7;
 
 type SectionArticlesRoute = RouteProp<HomeStackParamList, 'MFSectionArticles'>;
 
@@ -40,18 +40,33 @@ function MFSectionArticles() {
     const route = useRoute<SectionArticlesRoute>();
     const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
     const servicesTheme = useServicesTheme();
+    const { bottom } = useSafeAreaInsets();
     const { sectionId, sectionTitle } = route.params;
     const { accent, accentLight } = getAccent(sectionId);
 
     const [articles, setArticles] = useState<MFArticleDetails[]>([]);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);
 
     useEffect(() => {
+        let active = true;
+        setLoading(true);
+        setFailed(false);
         getSectionContent(sectionId)
-            .then(content => setArticles(content.articles))
-            .catch(() => setArticles([]))
-            .finally(() => setLoading(false));
-    }, [sectionId]);
+            .then(content => {
+                if (active) setArticles(content.articles);
+            })
+            .catch(() => {
+                if (active) setFailed(true);
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, [sectionId, reloadKey]);
 
     const renderItem = ({ item }: { item: MFArticleDetails }) => (
         <TouchableOpacity
@@ -70,7 +85,7 @@ function MFSectionArticles() {
                 <Text style={[styles.cardTitle, { color: servicesTheme.colors.textStrong }]} numberOfLines={3}>{item.title}</Text>
                 <Text style={[styles.cardExcerpt, { color: servicesTheme.colors.muted }]} numberOfLines={2}>{item.short_description}</Text>
                 <View style={[styles.readMoreRow]}>
-                    <Text style={[styles.readMore, { color: accent }]}>{translateUi('common:readMore')}</Text>
+                    <Text style={[styles.readMore, { color: accent }]}>{translateUi('common:mutualFund.readMore')}</Text>
                     <Text style={[styles.readMoreArrow, { color: accent }]}> ›</Text>
                 </View>
             </View>
@@ -84,6 +99,8 @@ function MFSectionArticles() {
             <View style={[styles.header, { backgroundColor: servicesTheme.colors.surface, borderBottomColor: servicesTheme.colors.divider, shadowColor: servicesTheme.colors.shadow }]}>
                 <TouchableOpacity
                     onPress={() => navigation.goBack()}
+                    accessibilityRole="button"
+                    accessibilityLabel="Go back"
                     style={[styles.backBtn, { backgroundColor: servicesTheme.colors.surfaceAlt }]}
                     activeOpacity={0.7}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -97,6 +114,14 @@ function MFSectionArticles() {
                 <View style={styles.center}>
                     <ActivityIndicator size="large" color={accent} />
                 </View>
+            ) : failed ? (
+                <View style={styles.errorWrap}>
+                    <RetryState
+                        message={translateUi('common:errors.network')}
+                        retryLabel={translateUi('common:actions.retry')}
+                        onRetry={() => setReloadKey(key => key + 1)}
+                    />
+                </View>
             ) : articles.length === 0 ? (
                 <View style={styles.center}>
                     <Text style={[styles.emptyText, { color: servicesTheme.colors.muted }]}>No articles found.</Text>
@@ -108,7 +133,7 @@ function MFSectionArticles() {
                     keyExtractor={item => item.id.toString()}
                     numColumns={2}
                     columnWrapperStyle={styles.row}
-                    contentContainerStyle={styles.listContent}
+                    contentContainerStyle={[styles.listContent, { paddingBottom: bottom + 24 }]}
                     showsVerticalScrollIndicator={false}
                 />
             )}
@@ -127,7 +152,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         paddingHorizontal: 16,
-        paddingVertical: 14,
+        paddingVertical: 10,
         backgroundColor: '#FFFFFF',
         borderBottomWidth: 1,
         ...Platform.select({
@@ -173,7 +198,9 @@ const styles = StyleSheet.create({
     },
     listContent: {
         padding: H_PADDING,
-        paddingBottom: 40,
+    },
+    errorWrap: {
+        padding: H_PADDING,
     },
     row: {
         justifyContent: 'space-between',
@@ -194,7 +221,7 @@ const styles = StyleSheet.create({
     },
     thumbContainer: {
         width: '100%',
-        height: THUMB_HEIGHT,
+        aspectRatio: 4 / 3,
     },
     thumb: {
         width: '100%',
@@ -202,6 +229,7 @@ const styles = StyleSheet.create({
     },
     cardBody: {
         padding: 10,
+        flexGrow: 1,
     },
     cardTitle: {
         fontSize: 12,
@@ -219,6 +247,7 @@ const styles = StyleSheet.create({
     readMoreRow: {
         flexDirection: 'row',
         alignItems: 'center',
+        marginTop: 'auto',
     },
     readMore: {
         fontSize: 11,

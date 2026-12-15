@@ -19,11 +19,7 @@ api.interceptors.response.use(
     return response;
   },
   error => {
-    console.error('[MF-API] <-- ERROR STATUS:', error.response?.status);
-    console.error('[MF-API] <-- ERROR URL:', error.config?.url);
-    console.error('[MF-API] <-- ERROR BASE:', error.config?.baseURL);
-    console.error('[MF-API] <-- ERROR FULL URL:', (error.config?.baseURL ?? '') + (error.config?.url ?? ''));
-    console.error('[MF-API] <-- ERROR BODY:', JSON.stringify(error.response?.data));
+    __DEV__ && console.warn('[MF-API] request failed:', error.response?.status ?? 'network', error.config?.url);
     return Promise.reject(error);
   },
 );
@@ -101,10 +97,20 @@ export interface MFSectionContentResponse {
  * Fetch the full Mutual Fund category tree.
  * Category group 4 covers all MF education content.
  */
-export const getMutualFundCategories = async (): Promise<MFCategory[]> => {
-  const response = await api.get('mutual-fund/category-tree/4');
-  
-  return response.data.data;
+let categoriesInFlight: Promise<MFCategory[]> | null = null;
+
+// The MF hub mounts three sections that each need the tree; concurrent callers
+// share one request. Nothing is cached once it settles, so a retry refetches.
+export const getMutualFundCategories = (): Promise<MFCategory[]> => {
+  if (!categoriesInFlight) {
+    categoriesInFlight = api
+      .get('mutual-fund/category-tree/4')
+      .then(response => response.data.data as MFCategory[])
+      .finally(() => {
+        categoriesInFlight = null;
+      });
+  }
+  return categoriesInFlight;
 };
 
 /**

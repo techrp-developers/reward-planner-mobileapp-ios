@@ -8,35 +8,46 @@ import {
     FlatList,
     ActivityIndicator,
 } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
+import LinearGradient from '../common/ServiceGradient';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { HomeStackParamList } from '../../navigation/type';
 import { getMutualFundCategories, type MFCategory } from '../../api/MutualFundAPI';
 import { useServicesTheme } from '../../utils/useServicesTheme';
+import { RetryState } from './UIComponents';
 
 interface Props {
     navigation: NativeStackNavigationProp<HomeStackParamList>;
+    /** Bumped by the hub to refetch every section after a failure. */
+    reloadKey?: number;
+    onRetry?: () => void;
 }
 
-const FAQSection: React.FC<Props> = ({ navigation }) => {
+const FAQSection: React.FC<Props> = ({ navigation, reloadKey = 0, onRetry }) => {
   const { t: translateUi } = useTranslation('common');
     const servicesTheme = useServicesTheme();
     const [categories, setCategories] = useState<MFCategory[]>([]);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
 
     useEffect(() => {
+        let active = true;
+        setLoading(true);
+        setFailed(false);
         getMutualFundCategories()
             .then(cats => {
-                const faqCats = cats.filter(c => !c.has_children);
-                setCategories(faqCats);
+                if (active) setCategories(cats.filter(c => !c.has_children));
             })
-            .catch(err => {
-                console.error('[FAQSection] fetch error:', err);
-                setCategories([]);
+            .catch(() => {
+                if (active) setFailed(true);
             })
-            .finally(() => setLoading(false));
-    }, []);
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, [reloadKey]);
 
     const renderCard = ({ item }: { item: MFCategory }) => (
         <TouchableOpacity
@@ -72,7 +83,7 @@ const FAQSection: React.FC<Props> = ({ navigation }) => {
             <View style={styles.headingRow}>
                 <View>
                     <Text style={[styles.eyebrow, { color: servicesTheme.colors.primary }]}>QUICK CLARITY</Text>
-                    <Text style={[styles.heading, { color: servicesTheme.colors.textStrong }]}>{translateUi('common:faq')}</Text>
+                    <Text style={[styles.heading, { color: servicesTheme.colors.textStrong }]}>{translateUi('common:mutualFund.faq')}</Text>
                 </View>
                 <View style={[styles.headingIcon, { backgroundColor: servicesTheme.colors.surface, borderColor: servicesTheme.colors.border }]}>
                     <MaterialCommunityIcons name="lightbulb-on-outline" size={18} color="#3545A3" />
@@ -84,6 +95,12 @@ const FAQSection: React.FC<Props> = ({ navigation }) => {
                     size="small"
                     color="#3545A3"
                     style={styles.loader}
+                />
+            ) : failed ? (
+                <RetryState
+                    message={translateUi('common:errors.network')}
+                    retryLabel={translateUi('common:actions.retry')}
+                    onRetry={onRetry ?? (() => {})}
                 />
             ) : (
                 <FlatList
@@ -103,14 +120,14 @@ export default FAQSection;
 
 const styles = StyleSheet.create({
     container: {
-        paddingBottom: 24,
+        paddingBottom: 20,
     },
 
     headingRow: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        marginBottom: 14,
+        marginBottom: 12,
     },
 
     eyebrow: {
@@ -123,7 +140,7 @@ const styles = StyleSheet.create({
 
     heading: {
         fontSize: 18,
-        fontWeight: '900',
+        fontWeight: '800',
         color: '#241C3B',
         letterSpacing: -0.4,
     },
@@ -145,12 +162,12 @@ const styles = StyleSheet.create({
 
     row: {
         justifyContent: 'space-between',
-        marginBottom: 12,
+        marginBottom: 10,
     },
 
     card: {
         flex: 0.485,
-        borderRadius: 18,
+        borderRadius: 14,
         borderWidth: 1,
         borderColor: 'rgba(134,101,255,0.12)',
         overflow: 'hidden',
@@ -165,9 +182,9 @@ const styles = StyleSheet.create({
     },
 
     cardGradient: {
-        paddingHorizontal: 13,
-        paddingVertical: 14,
-        minHeight: 88,
+        paddingHorizontal: 12,
+        paddingVertical: 12,
+        minHeight: 68,
         justifyContent: 'center',
     },
 
@@ -175,14 +192,14 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'flex-start',
         justifyContent: 'space-between',
-        minHeight: 52,
+        minHeight: 40,
         gap: 8,
     },
 
     cardText: {
         flex: 1,
         fontSize: 13,
-        fontWeight: '800',
+        fontWeight: '700',
         color: '#342B45',
         lineHeight: 18,
         paddingTop: 1,

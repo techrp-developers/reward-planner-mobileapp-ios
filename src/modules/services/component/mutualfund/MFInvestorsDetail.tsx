@@ -12,8 +12,8 @@ import {
     ScrollView,
     StatusBar,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import LinearGradient from 'react-native-linear-gradient';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import LinearGradient from '../common/ServiceGradient';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import type { HomeStackParamList } from '../../navigation/type';
@@ -23,6 +23,7 @@ import {
     type MFChildCategory,
 } from '../../api/MutualFundAPI';
 import { useServicesTheme } from '../../utils/useServicesTheme';
+import { RetryState } from './UIComponents';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_WIDTH = SCREEN_WIDTH * 0.42;
@@ -168,7 +169,7 @@ const SectionRow: React.FC<{
             onPress={() => onViewAll(section.id, section.title)}
             activeOpacity={0.8}
         >
-            <Text style={styles.viewAllText}>{translateUi('common:viewAll')}</Text>
+            <Text style={styles.viewAllText}>{translateUi('common:actions.viewAll')}</Text>
         </TouchableOpacity>
     </View>
     );
@@ -179,26 +180,41 @@ const SectionRow: React.FC<{
 // ─────────────────────────────────────────────
 
 const MFInvestorsDetail: React.FC<Props> = ({ navigation, route }) => {
+    const { t: translateUi } = useTranslation('common');
     const servicesTheme = useServicesTheme();
+    const { bottom } = useSafeAreaInsets();
     const { categoryId } = route.params;
 
     const [activeTab, setActiveTab] = useState<Tab>(categoryId === 6 ? 'informed' : 'beginners');
     const [beginnersSections, setBeginnersSections] = useState<MFChildCategory[]>([]);
     const [informedSections, setInformedSections] = useState<MFChildCategory[]>([]);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);
 
     const theme = THEME[activeTab];
     const sections = activeTab === 'beginners' ? beginnersSections : informedSections;
 
     useEffect(() => {
+        let active = true;
+        setLoading(true);
+        setFailed(false);
         getMutualFundCategories()
             .then(cats => {
+                if (!active) return;
                 setBeginnersSections(cats.find(c => c.id === 5)?.children ?? []);
                 setInformedSections(cats.find(c => c.id === 6)?.children ?? []);
             })
-            .catch(() => {})
-            .finally(() => setLoading(false));
-    }, []);
+            .catch(() => {
+                if (active) setFailed(true);
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, [reloadKey]);
 
     const handleArticlePress = (articleId: number, sectionId: number) => {
         navigation.navigate('ArticleDetails', { articleId, sectionId });
@@ -217,6 +233,8 @@ const MFInvestorsDetail: React.FC<Props> = ({ navigation, route }) => {
                 <TouchableOpacity
                     onPress={() => navigation.goBack()}
                     style={styles.backBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel="Go back"
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
                     <Text style={[styles.backIcon, { color: theme.accent }]}>‹</Text>
@@ -231,10 +249,18 @@ const MFInvestorsDetail: React.FC<Props> = ({ navigation, route }) => {
                 <View style={styles.loaderContainer}>
                     <ActivityIndicator size="large" color={theme.accent} />
                 </View>
+            ) : failed ? (
+                <View style={styles.errorWrap}>
+                    <RetryState
+                        message={translateUi('common:errors.network')}
+                        retryLabel={translateUi('common:actions.retry')}
+                        onRetry={() => setReloadKey(key => key + 1)}
+                    />
+                </View>
             ) : (
                 <ScrollView
                     showsVerticalScrollIndicator={false}
-                    contentContainerStyle={styles.scrollContent}
+                    contentContainerStyle={{ paddingBottom: bottom + 24 }}
                 >
                     {/* Pill Toggle */}
                     <View style={styles.toggleWrap}>
@@ -258,8 +284,6 @@ const MFInvestorsDetail: React.FC<Props> = ({ navigation, route }) => {
                             />
                         ))
                     )}
-
-                    <View style={styles.footer} />
                 </ScrollView>
             )}
         </SafeAreaView>
@@ -281,6 +305,7 @@ const toggle = StyleSheet.create({
     },
     activeBtn: {
         flex: 1,
+        minHeight: 40,
         paddingVertical: 10,
         paddingHorizontal: 8,
         borderRadius: 50,
@@ -289,6 +314,7 @@ const toggle = StyleSheet.create({
     },
     inactiveBtn: {
         flex: 1,
+        minHeight: 40,
         paddingVertical: 10,
         paddingHorizontal: 8,
         borderRadius: 50,
@@ -317,8 +343,8 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         paddingHorizontal: 16,
-        paddingTop: 12,
-        paddingBottom: 14,
+        paddingTop: 10,
+        paddingBottom: 10,
         backgroundColor: '#FFFFFF',
         borderBottomWidth: 1,
         shadowColor: '#000',
@@ -340,18 +366,18 @@ const styles = StyleSheet.create({
 
     loaderContainer: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
-    scrollContent: { paddingBottom: 20 },
+    errorWrap: { padding: 16 },
 
     toggleWrap: {
         paddingHorizontal: 16,
-        paddingTop: 16,
-        paddingBottom: 20,
+        paddingTop: 12,
+        paddingBottom: 16,
     },
 
     emptyWrap: { flex: 1, alignItems: 'center', paddingTop: 60 },
     emptyText: { fontSize: 14, color: '#9CA3AF' },
 
-    sectionRow: { marginBottom: 28 },
+    sectionRow: { marginBottom: 24 },
     sectionHeader: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -387,7 +413,7 @@ const styles = StyleSheet.create({
     },
     thumbContainer: {
         width: '100%',
-        height: CARD_WIDTH * 0.7,
+        aspectRatio: 4 / 3,
     },
     thumb: { width: '100%', height: '100%' },
     cardBody: { padding: 10 },
@@ -400,11 +426,13 @@ const styles = StyleSheet.create({
 
     viewAllBtn: {
         alignSelf: 'flex-start',
-        marginTop: 14,
+        marginTop: 12,
         marginHorizontal: 16,
         paddingHorizontal: 20,
         paddingVertical: 8,
-        borderRadius: 8,
+        minHeight: 36,
+        justifyContent: 'center',
+        borderRadius: 10,
     },
     viewAllText: {
         fontSize: 13,
@@ -413,5 +441,4 @@ const styles = StyleSheet.create({
         letterSpacing: 0.2,
     },
     cardSeparator: { width: 12 },
-    footer: { height: 40 },
 });

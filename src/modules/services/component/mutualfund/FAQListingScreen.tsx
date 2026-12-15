@@ -13,14 +13,15 @@ import {
   RefreshControl,
   ListRenderItem,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import LinearGradient from 'react-native-linear-gradient';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import LinearGradient from '../common/ServiceGradient';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import type { HomeStackParamList } from '../../navigation/type';
 import SkeletonBox from '../constant/SkeletonBox';
 import { getSectionContent, type MFArticleDetails } from '../../api/MutualFundAPI';
 import { useServicesTheme } from '../../utils/useServicesTheme';
+import { RetryState } from './UIComponents';
 
 // ─── Types ────────────────────────────────────────────────────────
 
@@ -32,8 +33,9 @@ interface Props {
 // ─── Skeleton ─────────────────────────────────────────────────────
 
 function SkeletonArticleCard({ pulse }: { pulse: Animated.Value }) {
+  const servicesTheme = useServicesTheme();
   return (
-    <View style={styles.skeletonCard}>
+    <View style={[styles.skeletonCard, { backgroundColor: servicesTheme.colors.surface }]}>
       <SkeletonBox pulse={pulse} width={88} height={100} borderRadius={14} />
       <View style={styles.skeletonContent}>
         <SkeletonBox pulse={pulse} width="90%" height={14} />
@@ -101,11 +103,14 @@ const ArticleCard: React.FC<{
   );
 };
 
+const ArticleSeparator = () => <View style={styles.separator} />;
+
 // ─── Screen ───────────────────────────────────────────────────────
 
 const FAQListingScreen: React.FC<Props> = ({ navigation, route }) => {
   const { t: translateUi } = useTranslation('common');
   const servicesTheme = useServicesTheme();
+  const { bottom } = useSafeAreaInsets();
   const { categoryId, categoryTitle } = route.params;
   const sectionId = parseInt(categoryId, 10);
 
@@ -113,6 +118,7 @@ const FAQListingScreen: React.FC<Props> = ({ navigation, route }) => {
   const [sectionTitle, setSectionTitle] = useState(categoryTitle);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [failed, setFailed] = useState(false);
   const pulse = useRef(new Animated.Value(0)).current;
 
   const startPulse = useCallback(() => {
@@ -127,17 +133,14 @@ const FAQListingScreen: React.FC<Props> = ({ navigation, route }) => {
 
   const fetchArticles = useCallback(async () => {
     try {
-      __DEV__ && console.log('[FAQListingScreen] fetching sectionId:', sectionId, '| categoryId param:', categoryId);
       const content = await getSectionContent(sectionId);
-      __DEV__ && console.log('[FAQListingScreen] section title:', content.section.title);
-      __DEV__ && console.log('[FAQListingScreen] articles count:', content.articles.length);
       setSectionTitle(content.section.title ?? categoryTitle);
       setArticles(content.articles);
-    } catch (err) {
-      console.error('[FAQListingScreen] fetch error:', err);
-      setArticles([]);
+      setFailed(false);
+    } catch {
+      setFailed(true);
     }
-  }, [sectionId, categoryTitle, categoryId]);
+  }, [sectionId, categoryTitle]);
 
   useEffect(() => {
     startPulse();
@@ -152,6 +155,15 @@ const FAQListingScreen: React.FC<Props> = ({ navigation, route }) => {
     await fetchArticles();
     setRefreshing(false);
   }, [fetchArticles]);
+
+  const retry = useCallback(() => {
+    setLoading(true);
+    startPulse();
+    fetchArticles().finally(() => {
+      setLoading(false);
+      pulse.stopAnimation();
+    });
+  }, [fetchArticles, pulse, startPulse]);
 
   const renderSkeleton = () => (
     <View style={styles.pad}>
@@ -187,6 +199,8 @@ const FAQListingScreen: React.FC<Props> = ({ navigation, route }) => {
       >
         <TouchableOpacity
           onPress={() => navigation.goBack()}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
           style={styles.backBtn}
           activeOpacity={0.7}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -195,7 +209,7 @@ const FAQListingScreen: React.FC<Props> = ({ navigation, route }) => {
         </TouchableOpacity>
 
         <View style={styles.headerTextBlock}>
-          <Text style={styles.headerCategory}>{translateUi('common:faq')}</Text>
+          <Text style={styles.headerCategory}>{translateUi('common:mutualFund.faq')}</Text>
           <Text style={styles.headerTitle} numberOfLines={1}>{categoryTitle}</Text>
         </View>
 
@@ -210,12 +224,20 @@ const FAQListingScreen: React.FC<Props> = ({ navigation, route }) => {
       {/* ── Content ────────────────────────────────────────── */}
       {loading ? (
         renderSkeleton()
+      ) : failed && articles.length === 0 ? (
+        <View style={styles.pad}>
+          <RetryState
+            message={translateUi('common:errors.network')}
+            retryLabel={translateUi('common:actions.retry')}
+            onRetry={retry}
+          />
+        </View>
       ) : (
         <FlatList
           data={articles}
           renderItem={renderItem}
           keyExtractor={item => item.id.toString()}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: bottom + 24 }]}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -235,8 +257,7 @@ const FAQListingScreen: React.FC<Props> = ({ navigation, route }) => {
               </Text>
             </View>
           }
-          ListFooterComponent={<View style={{ height: 40 }} />}
-          ItemSeparatorComponent={() => <View style={{ height: 14 }} />}
+          ItemSeparatorComponent={ArticleSeparator}
         />
       )}
     </SafeAreaView>
@@ -254,10 +275,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 22,
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
+    paddingTop: 10,
+    paddingBottom: 18,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
     gap: 12,
     ...Platform.select({
       ios: {
@@ -270,9 +291,9 @@ const styles = StyleSheet.create({
     }),
   },
   backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -299,10 +320,11 @@ const styles = StyleSheet.create({
   headerBadgeNum: { fontSize: 18, fontWeight: '800', color: '#fff', lineHeight: 22 },
   headerBadgeLabel: { fontSize: 9, fontWeight: '600', color: 'rgba(255,255,255,0.8)' },
 
-  listContent: { paddingHorizontal: 16, paddingBottom: 20 },
-  listHeader: { paddingTop: 20, paddingBottom: 16 },
+  listContent: { paddingHorizontal: 16 },
+  separator: { height: 12 },
+  listHeader: { paddingTop: 16, paddingBottom: 12 },
   listHeaderTitle: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '800',
     color: '#1F2937',
     letterSpacing: -0.4,
@@ -311,7 +333,7 @@ const styles = StyleSheet.create({
 
   articleCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
+    borderRadius: 16,
     overflow: 'hidden',
     ...Platform.select({
       ios: {
@@ -325,11 +347,11 @@ const styles = StyleSheet.create({
   },
   thumbContainer: {
     width: '100%',
-    height: 150,
+    height: 132,
     position: 'relative',
     overflow: 'hidden',
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
     backgroundColor: '#F1EEFF',
     padding: 6,
   },
@@ -338,7 +360,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  articleContent: { padding: 14 },
+  articleContent: { padding: 12 },
   articleTitle: {
     fontSize: 14,
     fontWeight: '700',
@@ -356,9 +378,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',
-    marginTop: 12,
+    marginTop: 8,
   },
-  readBtn: { flexDirection: 'row', alignItems: 'center' },
+  readBtn: { flexDirection: 'row', alignItems: 'center', minHeight: 32 },
   readBtnText: {
     fontSize: 12,
     fontWeight: '700',

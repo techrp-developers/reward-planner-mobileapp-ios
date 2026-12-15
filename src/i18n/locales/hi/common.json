@@ -166,5 +166,12 @@
   "r2": {
     "weAreHoldingYourPlaceReconnect": "हम आपकी जगह संभाले हुए हैं। खरीदारी, बुकिंग और रिवॉर्ड रिडीम करना जारी रखने के लिए फिर से कनेक्ट करें।",
     "checkWiFiMobileDataOr": "Wi-Fi, मोबाइल डेटा या एयरप्लेन मोड जाँचें।"
+  },
+  "mutualFund": {
+    "faq": "सामान्य प्रश्न",
+    "readMore": "और पढ़ें",
+    "parameters": "पैरामीटर",
+    "annualReturn": "अपेक्षित वार्षिक रिटर्न",
+    "investmentDuration": "निवेश अवधि"
   }
 }
