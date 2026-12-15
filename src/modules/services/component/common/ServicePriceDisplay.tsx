@@ -146,7 +146,7 @@ function PriceLine({ display, size, fromPrefix, ink }: {
  * One price presentation for the Service module. Every amount and gate comes from
  * customer_pricing (price_display when present) via getServicePriceDisplay; nothing
  * is computed here, and configured (admin-only) values are never read. Enquiry-only
- * renders nothing (the caller shows "Price on enquiry").
+ * renders nothing (the caller shows "Quote on Request").
  */
 function ServicePriceDisplay({ pricing, mode = 'card', fromPrefix = false, textColor }: Props) {
   const { colors, isDark } = useServicesTheme();

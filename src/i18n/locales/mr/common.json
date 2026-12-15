@@ -195,6 +195,8 @@
     "required": "आवश्यक",
     "requiredDocuments": "आवश्यक कागदपत्रे",
     "enquireNow": "आता चौकशी करा",
-    "error": "त्रुटी"
+    "error": "त्रुटी",
+    "quoteOnRequest": "विनंतीनुसार कोटेशन",
+    "noUpfrontPayment": "आगाऊ पेमेंट नाही"
   }
 }

@@ -11,6 +11,7 @@ import ServicePriceDisplay, { rpPriceText } from '../common/ServicePriceDisplay'
 import ServiceCardPressable from '../common/ServiceCardPressable';
 import { getServicePriceDisplay } from '../../utils/servicePriceDisplay';
 import { useCategoryTheme } from '../../theme/serviceTheme';
+import { useEnquiryLabels } from '../../hooks/useEnquiryLabels';
 
 type VerticalServiceCardProps = {
   serviceId: number;
@@ -95,6 +96,7 @@ function CategoryCard({
 
   const handleLoadStart = useCallback(() => setImageLoading(true), []);
   const handleLoadEnd = useCallback(() => setImageLoading(false), []);
+  const enquiryLabels = useEnquiryLabels();
 
   const display = pricing ? getServicePriceDisplay(pricing) : null;
   const isEnquiry = pricing?.enquiry_only ?? enquiryOnly;
@@ -117,7 +119,7 @@ function CategoryCard({
         },
       ]}
       onPress={handlePress}
-      accessibilityLabel={`${title}${isEnquiry ? ', price on enquiry' : a11yPrice ? `, ${a11yPrice}` : ''}${!isEnquiry && display?.kind === 'price' && display.rp ? `, RP Price ${rpPriceText(display.rp)}` : ''}`}
+      accessibilityLabel={`${title}${isEnquiry ? `, ${enquiryLabels.quoteOnRequest}` : a11yPrice ? `, ${a11yPrice}` : ''}${!isEnquiry && display?.kind === 'price' && display.rp ? `, RP Price ${rpPriceText(display.rp)}` : ''}`}
     >
       <View style={[styles.imageBox, { backgroundColor: theme.iconBg }]}>
         {isUrlImage ? (
@@ -170,7 +172,7 @@ function CategoryCard({
           <View style={styles.priceBlock}>
             {isEnquiry ? (
               <>
-                <Text style={[styles.enquiryText, { color: servicesTheme.colors.text }]}>Price on enquiry</Text>
+                <Text style={[styles.enquiryText, { color: servicesTheme.colors.text }]} numberOfLines={1}>{enquiryLabels.quoteOnRequest}</Text>
                 {display?.feeNotice ? (
                   <Text style={[styles.feeText, { color: servicesTheme.colors.muted }]} numberOfLines={2}>{display.feeNotice}</Text>
                 ) : null}

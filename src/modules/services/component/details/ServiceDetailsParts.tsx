@@ -27,6 +27,7 @@ import { useKeyboardHiddenFooter } from '../../hooks/useKeyboardHiddenFooter';
 import { useServiceSupport } from '../../utils/serviceSupport';
 import { getServicePriceDisplay } from '../../utils/servicePriceDisplay';
 import { SERVICE_RADIUS, SERVICE_SPACE, SERVICE_TYPE, useCategoryTheme } from '../../theme/serviceTheme';
+import { useEnquiryLabels } from '../../hooks/useEnquiryLabels';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -292,10 +293,11 @@ export const PriceCard = memo(function PriceCard({
 }) {
   const { colors } = useServicesTheme();
   const theme = useCategoryTheme();
+  const enquiryLabels = useEnquiryLabels();
   return (
     <View style={[styles.summary, { backgroundColor: theme.highlight, borderColor: theme.border }]}>
       {isEnquiryOnly ? (
-        <Text style={[styles.priceEnquiry, { color: colors.text }]}>Price on enquiry</Text>
+        <Text style={[styles.priceEnquiry, { color: colors.text }]} numberOfLines={1}>{enquiryLabels.quoteOnRequest}</Text>
       ) : pricing ? (
         <ServicePriceDisplay pricing={pricing} mode="details" />
       ) : price.price ? (
@@ -604,6 +606,7 @@ export const BookingBar = memo(function BookingBar({
   const theme = useCategoryTheme();
   // Out of the way while the enquiry form is being typed into.
   const footer = useKeyboardHiddenFooter();
+  const enquiryLabels = useEnquiryLabels();
   return (
     <RNAnimated.View
       onLayout={onLayout}
@@ -612,8 +615,8 @@ export const BookingBar = memo(function BookingBar({
       {isEnquiryOnly ? (
         <>
           <View style={styles.barPrice}>
-            <Text style={[styles.barEnquiryValue, { color: colors.text }]}>Price on Enquiry</Text>
-            <Text style={[styles.barPriceLabel, { color: colors.muted }]}>No payment needed now</Text>
+            <Text style={[styles.barEnquiryValue, { color: colors.text }]} numberOfLines={1}>{enquiryLabels.quoteOnRequest}</Text>
+            <Text style={[styles.barPriceLabel, { color: colors.muted }]} numberOfLines={1}>{enquiryLabels.noUpfrontPayment}</Text>
           </View>
           <ServiceCardPressable containerStyle={styles.barAction} style={[styles.barPrimary, { backgroundColor: theme.button }]} onPress={onEnquire}>
             <View style={styles.barButtonContent}>

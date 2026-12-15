@@ -74,7 +74,7 @@ export const isShowEnquiryOn = (value: unknown) => value === true || Number(valu
 export type PricingOptions = {
   /**
    * The service's dashboard "Show Enquiry" toggle. A legacy-priced service with it on is
-   * shown as enquiry-only (Price on enquiry + Enquire Now), as the dashboard intends, even
+   * shown as enquiry-only (Quote on Request + Enquire Now), as the dashboard intends, even
    * though its legacy price object still reads "book". Service Master modes are unaffected.
    */
   legacyShowEnquiry?: boolean;

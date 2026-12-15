@@ -15,6 +15,7 @@ import { useLegacyShowEnquiry } from '../../hooks/useLegacyShowEnquiry';
 import { RpPriceTag } from '../common/ServicePriceDisplay';
 import ServiceCardPressable from '../common/ServiceCardPressable';
 import { SERVICE_RADIUS, useCategoryTheme } from '../../theme/serviceTheme';
+import { useEnquiryLabels } from '../../hooks/useEnquiryLabels';
 
 const fallbackImage = require('../../assete/gov_documet/aadhar card.png');
 
@@ -42,6 +43,7 @@ function ServiceGridCard({ item, image, cardWidth, onPress, priceOverride }: Pro
   const isLegacyEnquiry = useLegacyShowEnquiry();
 
   const theme = useCategoryTheme();
+  const enquiryLabels = useEnquiryLabels();
   const calculations = useMemo(() => ({
     imageDynamicSize: Math.round(Math.min(cardWidth * 0.5, 64)),
     borderRadius: 12,
@@ -67,7 +69,7 @@ function ServiceGridCard({ item, image, cardWidth, onPress, priceOverride }: Pro
   const pricing = priceOverride ?? (listing?.kind === 'price'
     ? { ...listing, emptyLabel: 'Get Quote' }
     : listing?.kind === 'enquiry'
-      ? { price: null, oldPrice: null, discount: null, rpPrice: null, emptyLabel: 'Enquire Now' }
+      ? { price: null, oldPrice: null, discount: null, rpPrice: null, emptyLabel: enquiryLabels.quoteOnRequest }
       : null);
   const discount = pricing ? pricing.discount : legacyDiscount;
   const priceText = pricing ? pricing.price : price > 0 ? `₹${price}` : null;

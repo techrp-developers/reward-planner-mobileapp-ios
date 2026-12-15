@@ -18,6 +18,7 @@ import { useServiceHomeNavigation } from '../../hooks/useServiceHomeNavigation';
 import type { SectionOf } from '../../types/ServiceHomeTypes';
 import { legacyServiceToCardItem, type HomeCardItem } from '../../utils/legacyHomeItems';
 import HomeSectionHeader, { HOME_COLORS, HOME_SECTION_GAP } from './HomeSectionHeader';
+import { useEnquiryLabels } from '../../hooks/useEnquiryLabels';
 
 const HORIZONTAL_PADDING = 16;
 const GRID_COLUMNS = 3;
@@ -38,6 +39,7 @@ export function QuickPicksGrid({ items, columns = GRID_COLUMNS }: { items: HomeC
   const { width } = useWindowDimensions();
   const servicesTheme = useServicesTheme();
   const openDestination = useServiceHomeNavigation();
+  const enquiryLabels = useEnquiryLabels();
   const cellWidth = Math.floor((width - HORIZONTAL_PADDING * 2 - GRID_GAP * (columns - 1)) / columns);
   // Figma: compact circles with a ~32 dp illustration.
   const circle = Math.round(Math.min(Math.max(cellWidth * 0.42, 44), 52));
@@ -59,7 +61,7 @@ export function QuickPicksGrid({ items, columns = GRID_COLUMNS }: { items: HomeC
             key={item.key}
             onPress={() => openDestination(item.navigation, item.title, { displayed: item })}
             style={[dynamicStyles.cell, { width: cellWidth }]}
-            accessibilityLabel={price ? `${item.title}, ${price.payable}` : item.title}
+            accessibilityLabel={price ? `${item.title}, ${price.payable}` : display?.kind === 'enquiry' ? `${item.title}, ${enquiryLabels.quoteOnRequest}` : item.title}
           >
             <View
               style={[
@@ -84,9 +86,9 @@ export function QuickPicksGrid({ items, columns = GRID_COLUMNS }: { items: HomeC
               {item.title}
             </Text>
             {/* A shortcut, not a product card: one compact price line at most (full pricing is on Details). */}
-            {price ? (
-              <Text style={[dynamicStyles.price, { color: servicesTheme.isDark ? servicesTheme.colors.muted : HOME_COLORS.muted }]}>
-                {price.payable}
+            {price || display?.kind === 'enquiry' ? (
+              <Text style={[dynamicStyles.price, { color: servicesTheme.isDark ? servicesTheme.colors.muted : HOME_COLORS.muted }]} numberOfLines={1}>
+                {price ? price.payable : enquiryLabels.quoteOnRequest}
               </Text>
             ) : null}
 

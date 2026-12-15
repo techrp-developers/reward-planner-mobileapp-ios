@@ -21,6 +21,7 @@ import { getServicePriceDisplay } from '../../utils/servicePriceDisplay';
 import { prefersLightText } from '../../utils/colorContrast';
 import { useServicesTheme } from '../../utils/useServicesTheme';
 import HomeSectionHeader, { HOME_COLORS, HOME_PAGE_MARGIN, HOME_SECTION_GAP, useHomeAccent } from './HomeSectionHeader';
+import { useEnquiryLabels } from '../../hooks/useEnquiryLabels';
 
 const GRID_GAP = 10;
 
@@ -48,6 +49,7 @@ const ExclusiveOfferCard = memo(function ExclusiveOfferCard({ item, index, width
 }) {
   const { colors, isDark } = useServicesTheme();
   const accent = useHomeAccent();
+  const enquiryLabels = useEnquiryLabels();
   const price = item.pricing ? getServicePriceDisplay(item.pricing) : null;
   const managerGradient = !isDark && item.background ? [item.background.from, item.background.to] : null;
   const flat = isDark ? OFFER_DARK[index % OFFER_DARK.length] : item.background_color;
@@ -79,7 +81,7 @@ const ExclusiveOfferCard = memo(function ExclusiveOfferCard({ item, index, width
               {price.rp ? <RpPriceTag rp={price.rp} size="sm" mutedColor={mutedColor} /> : null}
             </>
           ) : isEnquiry ? (
-            <Text style={[styles.enquiry, { color: titleColor }]}>Price on enquiry</Text>
+            <Text style={[styles.enquiry, { color: titleColor }]} numberOfLines={1}>{enquiryLabels.quoteOnRequest}</Text>
           ) : null}
         </View>
         <CachedImage uri={item.image_url} style={styles.art} resizeMode="contain" />

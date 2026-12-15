@@ -19,6 +19,7 @@ import LinearGradient from '../common/ServiceGradient';
 
 import type { ServiceItem } from '../../navigation/type';
 import { useServiceHome } from '../../hooks/useServiceHome';
+import { useEnquiryLabels } from '../../hooks/useEnquiryLabels';
 
 const CONTAINER_PADDING = 16;
 
@@ -46,6 +47,7 @@ type OfferCardProps = {
 export const ServiceOfferCard = memo(function ServiceOfferCard({ item, index, pageColor, onOpen }: OfferCardProps) {
   const servicesTheme = useServicesTheme();
   const accent = useHomeAccent();
+  const enquiryLabels = useEnquiryLabels();
   const price = item.pricing ? getServicePriceDisplay(item.pricing) : null;
   // Manager gradient → manager colour → Figma gradient for this position (stable per index).
   const managerGradient = !servicesTheme.isDark && item.background ? [item.background.from, item.background.to] : null;
@@ -94,7 +96,7 @@ export const ServiceOfferCard = memo(function ServiceOfferCard({ item, index, pa
               {price.earnCoins ? <EarnCoinsRow coins={price.earnCoins} /> : null}
             </View>
           ) : price?.kind === 'enquiry' ? (
-            <Text style={[offerStyles.enquiry, { color: titleColor }]}>Price on enquiry</Text>
+            <Text style={[offerStyles.enquiry, { color: titleColor }]} numberOfLines={1}>{enquiryLabels.quoteOnRequest}</Text>
           ) : null}
           {price?.feeNotice ? (
             <Text style={[offerStyles.feeNotice, { color: mutedColor }]} numberOfLines={2}>{price.feeNotice}</Text>

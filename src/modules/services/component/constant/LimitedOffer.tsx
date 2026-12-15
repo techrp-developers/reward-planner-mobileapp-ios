@@ -17,6 +17,7 @@ import { useServiceHome } from '../../hooks/useServiceHome';
 import { useServicesTheme } from '../../utils/useServicesTheme';
 import { listingPriceFromCustomerPricing } from '../../utils/servicePriceDisplay';
 import { useLegacyShowEnquiry } from '../../hooks/useLegacyShowEnquiry';
+import { useEnquiryLabels } from '../../hooks/useEnquiryLabels';
 
 const LimitedImage = require('../../assete/service/Limited_offer.png');
 const fallbackImg = require('../../assete/gov_documet/domacile_certificate.png');
@@ -25,6 +26,7 @@ export default function LimitedOffer() {
   const navigation = useNavigation<NavigationProp<HomeStackParamList>>();
   const servicesTheme = useServicesTheme();
   const isLegacyEnquiry = useLegacyShowEnquiry();
+  const enquiryLabels = useEnquiryLabels();
   const { data, isLoading, error } = useServiceHome();
 
   const services = useMemo((): ServiceItem[] => {
@@ -89,7 +91,7 @@ export default function LimitedOffer() {
           });
               const priced = listing?.kind === 'price' ? listing : null;
               const legacyPrice = Number(item.price) > 0 ? `₹${item.price}` : 'Get Quote';
-              const price = listing?.kind === 'enquiry' ? 'Enquire Now' : priced?.price ?? legacyPrice;
+              const price = listing?.kind === 'enquiry' ? enquiryLabels.quoteOnRequest : priced?.price ?? legacyPrice;
               const legacyDiscount = Number(item.discount_percent) > 0 ? `${item.discount_percent}%` : undefined;
               const discount = listing ? priced?.discount ?? undefined : legacyDiscount;
               const coinsText = item.coins ? `${item.coins}` : '0';

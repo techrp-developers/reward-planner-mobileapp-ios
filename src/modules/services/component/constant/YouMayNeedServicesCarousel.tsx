@@ -10,6 +10,7 @@ import { useLegacyShowEnquiry } from '../../hooks/useLegacyShowEnquiry';
 import { HomeStackParamList, type ServiceItem } from '../../navigation/type';
 import { useServiceHome } from '../../hooks/useServiceHome';
 import { useServicesTheme } from '../../utils/useServicesTheme';
+import { useEnquiryLabels } from '../../hooks/useEnquiryLabels';
 
 const fallbackImg = require('../../assete/gov_documet/aadhar card.png');
 /** Matches Card's marginRight. */
@@ -25,6 +26,7 @@ const YouMayNeedServicesCarousel = ({ excludeServiceId }: Props = {}) => {
   const servicesTheme = useServicesTheme();
   const isLegacyEnquiry = useLegacyShowEnquiry();
   const theme = useCategoryTheme();
+  const enquiryLabels = useEnquiryLabels();
   const { width } = useWindowDimensions();
   // About 2.2 cards per screen, so the next one visibly peeks in.
   const cardWidth = Math.round(Math.min((width - SERVICE_SPACE.page - CARD_GAP * 2) / 2.2, 190));
@@ -82,7 +84,7 @@ const YouMayNeedServicesCarousel = ({ excludeServiceId }: Props = {}) => {
               cardWidth={cardWidth}
               title={item.name}
               image={imageSource}
-              price={listing?.kind === 'price' ? listing.price : listing || item.enquiry ? 'Price on enquiry' : 'View Details'}
+              price={listing?.kind === 'price' ? listing.price : listing || item.enquiry ? enquiryLabels.quoteOnRequest : 'View Details'}
               oldPrice={listing?.kind === 'price' ? listing.oldPrice ?? undefined : undefined}
               discount={listing?.kind === 'price' ? listing.discount ?? undefined : undefined}
               rpPrice={listing?.kind === 'price' ? listing.rpPrice : null}

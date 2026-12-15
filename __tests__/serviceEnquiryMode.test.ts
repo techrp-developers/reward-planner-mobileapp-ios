@@ -53,3 +53,17 @@ describe('dashboard "Show Enquiry" on legacy-priced services', () => {
     expect(withLegacyShowEnquiry(listed, ids.has(13))).toBe(listed);
   });
 });
+
+describe('enquiry-only labels', () => {
+  test.each(['en', 'hi', 'mr'])('%s has Quote on Request, Enquire Now and No upfront payment', lang => {
+    const services = require(`../src/i18n/locales/${lang}/common.json`).services;
+    for (const key of ['quoteOnRequest', 'enquireNow', 'noUpfrontPayment']) expect(services[key]).toEqual(expect.any(String));
+  });
+
+  test('English copy', () => {
+    const services = require('../src/i18n/locales/en/common.json').services;
+    expect(services.quoteOnRequest).toBe('Quote on Request');
+    expect(services.enquireNow).toBe('Enquire Now');
+    expect(services.noUpfrontPayment).toBe('No upfront payment');
+  });
+});

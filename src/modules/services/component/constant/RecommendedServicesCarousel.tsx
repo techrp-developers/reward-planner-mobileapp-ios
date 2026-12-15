@@ -10,6 +10,7 @@ import { formatInr } from '../../utils/formatInr';
 import { HomeStackParamList, type ServiceItem } from '../../navigation/type';
 import { useServiceHome } from '../../hooks/useServiceHome';
 import { useServicesTheme } from '../../utils/useServicesTheme';
+import { useEnquiryLabels } from '../../hooks/useEnquiryLabels';
 
 const fallbackImg = require('../../assete/gov_documet/aadhar card.png');
 
@@ -25,6 +26,7 @@ const RecommendedServicesCarousel = ({
   const navigation = useNavigation<NavigationProp<HomeStackParamList>>();
   const servicesTheme = useServicesTheme();
   const isLegacyEnquiry = useLegacyShowEnquiry();
+  const enquiryLabels = useEnquiryLabels();
   const { data, isLoading, error } = useServiceHome();
 
   const services = useMemo((): ServiceItem[] => {
@@ -73,7 +75,7 @@ const RecommendedServicesCarousel = ({
               key={`${item.service_id}-${item.variant_id}`}
               title={item.name}
               image={imageSource}
-              price={listing ? (listing.kind === 'price' ? listing.price : 'Enquire Now') : item.price > 0 ? (formatInr(String(item.price)) ?? `₹${item.price}`) : 'Enquire Now'}
+              price={listing ? (listing.kind === 'price' ? listing.price : enquiryLabels.quoteOnRequest) : item.price > 0 ? (formatInr(String(item.price)) ?? `₹${item.price}`) : enquiryLabels.quoteOnRequest}
               oldPrice={listing?.kind === 'price' ? listing.oldPrice ?? undefined : undefined}
               rpPrice={listing?.kind === 'price' ? listing.rpPrice : null}
               rpCoins={listing?.kind === 'price' ? listing.rpCoins : undefined}

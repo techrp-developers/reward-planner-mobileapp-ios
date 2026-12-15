@@ -25,6 +25,7 @@ import { discountPercentLabel, getBundlePriceDisplay } from '../../utils/service
 import { formatInr } from '../../utils/formatInr';
 import HomeSectionHeader, { HOME_COLORS, HOME_GRID_GAP, HOME_PAGE_MARGIN, HOME_SECTION_GAP, useHomeAccent } from './HomeSectionHeader';
 import { SERVICE_RADIUS, useThemeFor } from '../../theme/serviceTheme';
+import { useEnquiryLabels } from '../../hooks/useEnquiryLabels';
 
 const fallbackImage = require('../../assete/service/PackBanner.png');
 
@@ -53,6 +54,7 @@ const BundlePackCard = ({
   const servicesTheme = useServicesTheme();
   const theme = useThemeFor({ key: 'bundles' });
   const accent = useHomeAccent();
+  const enquiryLabels = useEnquiryLabels();
   const price = getBundlePriceDisplay(item.pricing);
   const isDark = servicesTheme.isDark;
   const textColor = isDark ? servicesTheme.colors.text : HOME_COLORS.text;
@@ -116,7 +118,7 @@ const BundlePackCard = ({
               ) : null}
             </>
           ) : price?.kind === 'enquiry' ? (
-            <Text style={[dynamicStyles.enquiry, { color: textColor }]}>Price on enquiry</Text>
+            <Text style={[dynamicStyles.enquiry, { color: textColor }]} numberOfLines={1}>{enquiryLabels.quoteOnRequest}</Text>
           ) : null}
         </View>
         <View style={[dynamicStyles.cta, { backgroundColor: accent }]}>
