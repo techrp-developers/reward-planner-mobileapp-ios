@@ -21,7 +21,7 @@ const PURPLE = "#7C3AED";
 const PURPLE_BG = "#EDE9FE";
 
 const Sparkline = () => (
-  <Svg width="100%" height={40} viewBox="0 0 120 40" preserveAspectRatio="none">
+  <Svg width="100%" height={22} viewBox="0 0 120 40" preserveAspectRatio="none">
     <Path
       d="M0 32 L18 26 L36 30 L54 18 L72 22 L90 8 L120 4"
       stroke={GREEN}
@@ -120,7 +120,7 @@ const InvestmentInsuranceOverview: React.FC = () => {
           </View>
 
           <View style={styles.shieldDecorationWrap} pointerEvents="none">
-            <MaterialCommunityIcons name="shield-check" size={44} color={PURPLE_BG} />
+            <MaterialCommunityIcons name="shield-check" size={36} color={PURPLE_BG} />
           </View>
         </View>
 
@@ -141,8 +141,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 10,
     paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 6,
+    paddingTop: 6,
+    paddingBottom: 4,
   },
   card: {
     flex: 1,
@@ -152,9 +152,9 @@ const styles = StyleSheet.create({
     // "View Portfolio"/"View Policies" line up with each other regardless
     // of how much content sits above them in each card.
     justifyContent: "space-between",
-    borderRadius: 16,
+    borderRadius: 14,
     borderWidth: 1,
-    padding: 11,
+    padding: 9,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.05,
@@ -165,12 +165,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    marginBottom: 7,
+    marginBottom: 5,
   },
   iconBubble: {
-    width: 26,
-    height: 26,
-    borderRadius: 8,
+    width: 22,
+    height: 22,
+    borderRadius: 7,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   value: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "800",
     marginTop: 1,
   },
@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    marginTop: 4,
+    marginTop: 2,
   },
   growthText: {
     fontSize: 11,
@@ -210,26 +210,26 @@ const styles = StyleSheet.create({
     backgroundColor: GREEN,
   },
   sparklineWrap: {
-    marginTop: 6,
-    height: 28,
+    marginTop: 4,
+    height: 22,
   },
   shieldDecorationWrap: {
     position: "absolute",
-    right: 8,
-    bottom: 34,
+    right: 6,
+    bottom: 28,
     opacity: 0.9,
   },
   ctaButton: {
-    marginTop: 8,
-    borderRadius: 10,
-    paddingVertical: 7,
+    marginTop: 6,
+    borderRadius: 9,
+    paddingVertical: 5,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 5,
   },
   ctaText: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: "700",
   },
 });

@@ -937,7 +937,7 @@ const handleSearchBuses = async () => {
             </View>
             <MaterialCommunityIcons
               name="chevron-right"
-              size={22}
+              size={18}
               color={busTheme.isDark ? busTheme.text : "#666666"}
             />
           </View>
@@ -949,7 +949,7 @@ const handleSearchBuses = async () => {
         <View style={styles.womenBookingLeft}>
           <MaterialCommunityIcons
             name="face-woman"
-            size={24}
+            size={20}
             color={busTheme.isDark ? busTheme.accent : "#CE1538"}
           />
           <View style={styles.womenBookingText}>
@@ -1468,7 +1468,7 @@ const createStyles = (busTheme: BusTheme) => StyleSheet.create({
   },
   searchCard: {
     backgroundColor: busTheme.isDark ? busTheme.surface : "#FFFFFF",
-    borderRadius: 24,
+    borderRadius: 18,
     padding: 0,
     borderWidth: 1.2,
     borderColor: busTheme.isDark ? busTheme.border : "#D4D4D8",
@@ -1477,7 +1477,7 @@ const createStyles = (busTheme: BusTheme) => StyleSheet.create({
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
     elevation: 2,
-    marginTop: 14,
+    marginTop: 10,
   },
   inputStack: {
     position: "relative",
@@ -1487,9 +1487,9 @@ const createStyles = (busTheme: BusTheme) => StyleSheet.create({
     overflow: "visible",
   },
   routeRow: {
-    minHeight: 74,
-    paddingHorizontal: 18,
-    paddingRight: 74,
+    minHeight: 58,
+    paddingHorizontal: 14,
+    paddingRight: 62,
     flexDirection: "row",
     alignItems: "center",
     zIndex: 1,
@@ -1503,19 +1503,19 @@ const createStyles = (busTheme: BusTheme) => StyleSheet.create({
   routeDivider: {
     height: 1,
     backgroundColor: busTheme.isDark ? busTheme.surfaceAlt : "#E4E4E7",
-    marginLeft: 56,
-    marginRight: 56,
+    marginLeft: 46,
+    marginRight: 50,
   },
   swapButtonWrap: {
     position: "absolute",
-    right: 16,
-    top: 53,
+    right: 14,
+    top: 40,
     zIndex: 3,
   },
   swapButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: "#D61A33",
     borderWidth: 3,
     borderColor: busTheme.isDark ? busTheme.border : "#FFFFFF",
@@ -1528,25 +1528,25 @@ const createStyles = (busTheme: BusTheme) => StyleSheet.create({
     elevation: 4,
   },
   dateJourneyRow: {
-    minHeight: 92,
+    minHeight: 66,
     borderTopWidth: 1,
     borderTopColor: busTheme.isDark ? busTheme.border : "#E4E4E7",
-    paddingHorizontal: 18,
+    paddingHorizontal: 14,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
   womenBookingRow: {
-    minHeight: 56,
+    minHeight: 46,
     backgroundColor: busTheme.isDark ? busTheme.surface : "#FFFFFF",
-    borderRadius: 16,
+    borderRadius: 14,
     borderWidth: 1.2,
     borderColor: busTheme.isDark ? busTheme.border : "#D4D4D8",
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 14,
+    marginTop: 10,
     marginBottom: 8,
     shadowColor: "#000",
     shadowOpacity: 0.03,
@@ -1591,12 +1591,12 @@ const createStyles = (busTheme: BusTheme) => StyleSheet.create({
     marginRight: 12,
   },
   womenBookingText: {
-    marginLeft: 12,
+    marginLeft: 10,
     flex: 1,
   },
   womenBookingTitle: {
     color: busTheme.isDark ? busTheme.text : "#222222",
-    fontSize: 17,
+    fontSize: 14,
     fontWeight: "700",
   },
   womenBookingSub: {
@@ -1614,19 +1614,19 @@ const createStyles = (busTheme: BusTheme) => StyleSheet.create({
   },
   dateJourneyLabel: {
     color: busTheme.isDark ? busTheme.text : "#222222",
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "500",
   },
   dateJourneyValue: {
     color: busTheme.isDark ? busTheme.text : "#222222",
-    fontSize: 18,
+    fontSize: 15,
     fontWeight: "700",
-    marginTop: 3,
+    marginTop: 1,
   },
   dateJourneyHint: {
-    marginTop: 4,
+    marginTop: 2,
     color: busTheme.isDark ? busTheme.muted : "#9CA3AF",
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "500",
   },
   dateJourneyAction: {
@@ -1635,9 +1635,9 @@ const createStyles = (busTheme: BusTheme) => StyleSheet.create({
     gap: 8,
   },
   dateBadge: {
-    minWidth: 96,
-    height: 34,
-    borderRadius: 17,
+    minWidth: 74,
+    height: 28,
+    borderRadius: 14,
     backgroundColor: busTheme.isDark ? busTheme.surface : "#FCE7EA",
     paddingHorizontal: 12,
     alignItems: "center",
@@ -1645,7 +1645,7 @@ const createStyles = (busTheme: BusTheme) => StyleSheet.create({
   },
   dateBadgeText: {
     color: busTheme.isDark ? busTheme.accent : "#C8102E",
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "700",
   },
   datePillsWrap: {
@@ -1674,9 +1674,9 @@ const createStyles = (busTheme: BusTheme) => StyleSheet.create({
     color: "#FFFFFF",
   },
   searchButton: {
-    marginTop: 18,
+    marginTop: 14,
     marginHorizontal: 0,
-    height: 44,
+    height: 42,
     borderRadius: 22,
     overflow: "hidden",
   },
@@ -1690,19 +1690,19 @@ const createStyles = (busTheme: BusTheme) => StyleSheet.create({
   },
   searchButtonText: {
     color: "#FFFFFF",
-    fontSize: 19,
+    fontSize: 16,
     fontWeight: "700",
   },
   sectionHeader: {
-    marginTop: 20,
-    marginBottom: 12,
+    marginTop: 16,
+    marginBottom: 8,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
   sectionTitle: {
     color: busTheme.isDark ? busTheme.text : "#333333",
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "800",
   },
   sectionAction: {
@@ -1817,14 +1817,14 @@ const createStyles = (busTheme: BusTheme) => StyleSheet.create({
   historyCard: {
     backgroundColor: busTheme.isDark ? busTheme.surface : "#FCEBEC",
     borderRadius: 14,
-    padding: 12,
+    padding: 10,
     flexDirection: "row",
     alignItems: "center",
   },
   historyIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 34,
+    height: 34,
+    borderRadius: 10,
     backgroundColor: busTheme.isDark ? busTheme.accentSurface : "#FAD4D7",
     alignItems: "center",
     justifyContent: "center",
@@ -1835,7 +1835,7 @@ const createStyles = (busTheme: BusTheme) => StyleSheet.create({
   },
   historyRoute: {
     color: busTheme.isDark ? busTheme.text : "#3F3F46",
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "700",
   },
   historyMeta: {
@@ -1850,7 +1850,7 @@ const createStyles = (busTheme: BusTheme) => StyleSheet.create({
     borderWidth: 1,
     borderColor: busTheme.isDark ? busTheme.border : "#F3DADF",
     paddingHorizontal: 14,
-    paddingVertical: 16,
+    paddingVertical: 12,
     flexDirection: "row",
     alignItems: "center",
   },
@@ -1863,7 +1863,7 @@ const createStyles = (busTheme: BusTheme) => StyleSheet.create({
   },
   viewAllText: {
     color: busTheme.isDark ? busTheme.info : "#2563EB",
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "700",
   },
   routesRow: {
@@ -1898,19 +1898,19 @@ const createStyles = (busTheme: BusTheme) => StyleSheet.create({
     fontWeight: "700",
   },
   routeTextWrap: {
-  marginLeft: 14,
+  marginLeft: 12,
   flex: 1,
 },
 
 routeLabel: {
-  fontSize: 12,
+  fontSize: 11,
   color: busTheme.isDark ? busTheme.muted : "#8A8A8A",
   fontWeight: "500",
 },
 
 routeValue: {
-  marginTop: 3,
-  fontSize: 20,
+  marginTop: 1,
+  fontSize: 16,
   color: busTheme.isDark ? busTheme.text : "#222222",
   fontWeight: "700",
 },
@@ -1921,8 +1921,8 @@ routeValuePlaceholder: {
 },
 
 routeState: {
-  marginTop: 3,
-  fontSize: 12,
+  marginTop: 1,
+  fontSize: 11,
   color: busTheme.isDark ? busTheme.muted : "#8A8A8A",
 },
 

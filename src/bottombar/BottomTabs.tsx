@@ -22,6 +22,9 @@ import { unreadBadgeLabel } from "../modules/chat/unreadCount";
 const FLOATING_BOTTOM_GAP = 4;
 const FLOATING_BAR_HEIGHT = 64;
 const CENTER_BUTTON_SIZE = 58;
+// Dashboard uses a slimmer bar (its content scrolls behind it).
+const DASHBOARD_BAR_HEIGHT = 54;
+const DASHBOARD_CENTER_SCALE = 0.84;
 export const TAB_BAR_HEIGHT = FLOATING_BAR_HEIGHT + FLOATING_BOTTOM_GAP;
 export const fitnessTabBarHeight = (fontScale: number) =>
   Math.max(76, 40 + Math.ceil(28 * Math.min(fontScale, 1.2))) + FLOATING_BOTTOM_GAP;
@@ -55,6 +58,7 @@ type TabConfig = {
 
 type TabItemProps = {
   multiline?: boolean;
+  compact?: boolean;
   label: string;
   tabKey: TabKey;
   active: boolean;
@@ -168,6 +172,7 @@ const ICON_SPRING_CONFIG = { useNativeDriver: true, tension: 220, friction: 5 };
 const TabItem = React.memo(({
   label,
   multiline = false,
+  compact = false,
   tabKey,
   active,
   onPress,
@@ -200,12 +205,12 @@ const TabItem = React.memo(({
         : label}
       accessibilityState={{ selected: active }}
       onPress={onPress}
-      style={styles.item}
+      style={[styles.item, compact && styles.itemCompact]}
       hitSlop={HIT_SLOP}
     >
       <View>
         <Animated.View style={{ transform: [{ scale: iconScale }] }}>
-          <Icon width={24} height={24} color={iconColor} />
+          <Icon width={compact ? 21 : 24} height={compact ? 21 : 24} color={iconColor} />
         </Animated.View>
         {(badgeCount ?? 0) > 0 && (
           <View style={[styles.badge, { borderColor: badgeBorderColor }]}>
@@ -232,10 +237,12 @@ const CenterButton = React.memo(function CenterButton({
   activeMode,
   onPress,
   hasUnviewedStatus,
+  compact = false,
 }: {
   activeMode: AppMode;
   onPress: () => void;
   hasUnviewedStatus?: boolean;
+  compact?: boolean;
 }) {
   const { t } = useTranslation();
   const centerTheme = CENTER_BUTTON_THEME[activeMode] ?? CENTER_BUTTON_THEME.Product;
@@ -249,7 +256,7 @@ const CenterButton = React.memo(function CenterButton({
       accessibilityRole="button"
       accessibilityLabel={t("common:tabs.home")}
       onPress={onPress}
-      style={styles.fabWrap}
+      style={[styles.fabWrap, compact && styles.fabWrapCompact]}
       hitSlop={HIT_SLOP}
     >
       <View
@@ -297,7 +304,9 @@ function BottomTabs({
 }: Props) {
   const insets = useSafeAreaInsets();
   const { fontScale } = useWindowDimensions();
-  const barHeight = activeMode === "Fitness" ? fitnessTabBarHeight(fontScale) : TAB_BAR_HEIGHT;
+  const barHeight = activeMode === "Fitness"
+    ? fitnessTabBarHeight(fontScale)
+    : isDashboard ? DASHBOARD_BAR_HEIGHT + FLOATING_BOTTOM_GAP : TAB_BAR_HEIGHT;
   const isFocused = useIsFocused();
   // Re-renders the bar when the app language changes.
   const { t } = useTranslation();
@@ -435,6 +444,7 @@ function BottomTabs({
             tabKey={tab.key}
             label={t(tab.label)}
             multiline={activeMode === "Fitness"}
+            compact={isDashboard}
             active={(activeMode === "Fitness" ? activeTabKey : activeTab) === tab.key}
             onPress={pressHandlers[tab.key]}
             Icon={tab.Icon}
@@ -455,6 +465,7 @@ function BottomTabs({
             tabKey={tab.key}
             label={t(tab.label)}
             multiline={activeMode === "Fitness"}
+            compact={isDashboard}
             active={(activeMode === "Fitness" ? activeTabKey : activeTab) === tab.key}
             onPress={pressHandlers[tab.key]}
             Icon={tab.Icon}
@@ -473,6 +484,7 @@ function BottomTabs({
           activeMode={activeMode}
           onPress={isDashboard ? pressHandlers.Home : onCenterPress ?? NOOP}
           hasUnviewedStatus={isDashboard ? hasUnviewedStatus : undefined}
+          compact={isDashboard}
         />
       </View>
     </View>
@@ -526,6 +538,9 @@ const styles = StyleSheet.create({
     minHeight: 56,
     paddingHorizontal: 2,
   },
+  itemCompact: {
+    minHeight: 46,
+  },
   label: {
     marginTop: 3,
     lineHeight: 14,
@@ -552,6 +567,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 999,
     backgroundColor: "transparent",
+  },
+  fabWrapCompact: {
+    top: -20,
+    transform: [{ scale: DASHBOARD_CENTER_SCALE }],
   },
   centerGlow: {
     position: "absolute",

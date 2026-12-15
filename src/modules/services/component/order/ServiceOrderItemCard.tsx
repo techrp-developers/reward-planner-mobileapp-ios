@@ -35,6 +35,14 @@ const CANCELLABLE_STATUSES = new Set([
   'in_progress',
 ]);
 
+const ACTIVE_STATUSES = new Set([
+  'payment_done',
+  'documents_pending',
+  'pending_documents',
+  'documents_uploaded',
+  'in_progress',
+]);
+
 type Props = {
   item: ServiceItem;
   onCancelPress: (item: ServiceItem) => void;
@@ -49,7 +57,8 @@ export default function ServiceOrderItemCard({
   onFeedbackPress,
 }: Props) {
   const servicesTheme = useServicesTheme();
-  const [expanded, setExpanded] = useState(false);
+  // Active services open with their progress visible; completed/cancelled ones start collapsed.
+  const [expanded, setExpanded] = useState(() => ACTIVE_STATUSES.has(item.status));
   const meta = STATUS_META[item.status] || {
     color: '#6B7280',
     bg: '#F3F4F6',

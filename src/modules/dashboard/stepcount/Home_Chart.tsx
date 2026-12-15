@@ -191,7 +191,7 @@ export default function Home_Chart({ goalSteps }: HomeChartProps) {
           <View style={[styles.statsBar, { backgroundColor: statBg }]}>
             <View style={styles.metricItem}>
               <View style={[styles.metricIcon, { backgroundColor: "#DCFCE7" }]}>
-                <MaterialCommunityIcons name="fire" size={rs(14)} color="#22C55E" />
+                <MaterialCommunityIcons name="fire" size={rs(12)} color="#22C55E" />
               </View>
               <View>
                 <Text style={[styles.metricValue, { color: titleColor }]}>{calories}</Text>
@@ -201,7 +201,7 @@ export default function Home_Chart({ goalSteps }: HomeChartProps) {
             <View style={styles.metricDivider} />
             <View style={styles.metricItem}>
               <View style={[styles.metricIcon, { backgroundColor: "#F3E8FF" }]}>
-                <MaterialCommunityIcons name="map-marker" size={rs(15)} color="#8B5CF6" />
+                <MaterialCommunityIcons name="map-marker" size={rs(13)} color="#8B5CF6" />
               </View>
               <View>
                 <Text style={[styles.metricValue, { color: titleColor }]}>{distanceKm.toFixed(1)}</Text>
@@ -211,7 +211,7 @@ export default function Home_Chart({ goalSteps }: HomeChartProps) {
             <View style={styles.metricDivider} />
             <View style={styles.metricItem}>
               <View style={[styles.metricIcon, { backgroundColor: "#FEF3C7" }]}>
-                <MaterialCommunityIcons name="star-circle" size={rs(15)} color="#F59E0B" />
+                <MaterialCommunityIcons name="star-circle" size={rs(13)} color="#F59E0B" />
               </View>
               <View>
                 <Text style={[styles.metricValue, { color: titleColor }]}>{activeMinutes}</Text>
@@ -233,8 +233,8 @@ export default function Home_Chart({ goalSteps }: HomeChartProps) {
 
 const styles = StyleSheet.create({
   container: {
-    paddingTop: rs(10),
-    paddingBottom: rs(8),
+    paddingTop: rs(6),
+    paddingBottom: rs(6),
     backgroundColor: "transparent",
   },
   heroShadow: {
@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
   },
   heroCard: {
     borderRadius: rs(20),
-    padding: rs(12),
+    padding: rs(10),
     // overflow: "hidden",
     borderWidth: 1,
     borderColor: "rgba(148,163,184,0.18)",
@@ -303,7 +303,7 @@ const styles = StyleSheet.create({
   heroBody: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: rs(10),
+    marginTop: rs(2),
     gap: rs(8),
   },
   stepsColumn: {
@@ -316,18 +316,18 @@ const styles = StyleSheet.create({
     gap: rs(5),
   },
   stepsValue: {
-    fontSize: fs(30),
-    lineHeight: rs(36),
+    fontSize: fs(26),
+    lineHeight: rs(30),
     fontWeight: "900",
     letterSpacing: 0,
   },
   stepsWord: {
     fontSize: fs(12),
     fontWeight: "700",
-    paddingBottom: rs(5),
+    paddingBottom: rs(4),
   },
   goalText: {
-    marginTop: rs(3),
+    marginTop: rs(1),
     fontSize: fs(12),
     fontWeight: "600",
   },
@@ -336,14 +336,14 @@ const styles = StyleSheet.create({
     fontWeight: "900",
   },
   progressRow: {
-    marginTop: rs(9),
+    marginTop: rs(6),
     flexDirection: "row",
     alignItems: "center",
     gap: rs(8),
   },
   progressTrack: {
     flex: 1,
-    height: rs(8),
+    height: rs(6),
     borderRadius: rs(8),
     backgroundColor: "rgba(148,163,184,0.22)",
     overflow: "hidden",
@@ -360,17 +360,17 @@ const styles = StyleSheet.create({
     fontWeight: "900",
   },
   runnerPanel: {
-    width: rs(104),
-    height: rs(88),
+    width: rs(96),
+    height: rs(66),
     borderRadius: rs(20),
     alignItems: "center",
     justifyContent: "center",
   },
   statsBar: {
-    marginTop: rs(10),
-    borderRadius: rs(18),
-    paddingVertical: rs(9),
-    paddingHorizontal: rs(10),
+    marginTop: rs(6),
+    borderRadius: rs(16),
+    paddingVertical: rs(6),
+    paddingHorizontal: rs(8),
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -382,28 +382,28 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: rs(6),
+    gap: rs(5),
     minWidth: 0,
   },
   metricIcon: {
-    width: rs(28),
-    height: rs(28),
-    borderRadius: rs(14),
+    width: rs(24),
+    height: rs(24),
+    borderRadius: rs(12),
     alignItems: "center",
     justifyContent: "center",
   },
   metricValue: {
-    fontSize: fs(15),
-    lineHeight: rs(18),
+    fontSize: fs(13),
+    lineHeight: rs(16),
     fontWeight: "900",
   },
   metricLabel: {
-    fontSize: fs(10),
+    fontSize: fs(9.5),
     fontWeight: "600",
   },
   metricDivider: {
     width: 1,
-    height: rs(30),
+    height: rs(24),
     backgroundColor: "rgba(148,163,184,0.32)",
   },
 });
