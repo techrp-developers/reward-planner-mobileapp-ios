@@ -18,6 +18,7 @@ import SkeletonBox from '../constant/SkeletonBox';
 import { HomeStackParamList } from '../../navigation/type';
 import { getServiceImageUrl } from '../../utils/serviceImage';
 import { useCategoryServices } from '../../hooks/useCategoryServices';
+import { isMutualFundCategory } from '../../hooks/useServiceHomeNavigation';
 import { getCachedService, prefetchServiceDetails } from '../../utils/serviceCache';
 import type { CategoryServiceItem } from '../../services/categoryServices';
 import ScreenHeader from '../constant/navbar/ScreenHeaderColor';
@@ -130,12 +131,20 @@ function CategoryIntro({ icon, description, count }: { icon: string | null; desc
 export default function Government_Document_Screen() {
   const route = useRoute<RouteProps>();
   const categoryId = Number(route?.params?.categoryId || 0);
+  const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
   const state = useCategoryServices(categoryId);
   const name = state.category?.name || route?.params?.title || state.directTitle || null;
   const descriptor = useMemo<CategoryDescriptor>(
     () => ({ name, slug: state.category?.slug ?? null, color: state.category?.color ?? null }),
     [name, state.category?.color, state.category?.slug],
   );
+
+  // A banner or link that targets the Mutual Fund category lands on the informative
+  // MF module (as the Explore tile does), never on a plain service listing.
+  const mutualFund = isMutualFundCategory(state.category?.name || '');
+  useEffect(() => {
+    if (mutualFund) navigation.replace('MutualFundCalculators');
+  }, [mutualFund, navigation]);
 
   return (
     <ServiceThemeProvider category={descriptor}>

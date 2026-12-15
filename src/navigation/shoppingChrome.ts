@@ -17,7 +17,7 @@ export const MUTUAL_FUND_DETAIL_ROUTES = [
 
 // Cart, checkout and multi-step insurance flows own their bottom actions.
 const FULL_SCREEN_SERVICES_ROUTES = new Set([
-  'CartScreen', 'ServiceCheckoutScreen', 'ServiceDescription', 'BookingDetails',
+  'ServiceSearch', 'CartScreen', 'ServiceCheckoutScreen', 'ServiceDescription', 'BookingDetails',
   'BookingSuccess', 'PackScreen', 'PackEnquiryForm', 'SubmittedSuccessful',
   'ServiceOrderDetail', 'ServiceCancellationRequest', 'ServiceCancellationDetails',
   'ServiceFeedback', 'DocumentUpload', 'OrderConfirmedScreen',

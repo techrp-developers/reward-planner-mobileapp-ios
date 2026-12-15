@@ -8,7 +8,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import CachedImage from '../../../common/components/CachedImage';
-import { useServiceHomeNavigation } from '../../hooks/useServiceHomeNavigation';
+import { isMutualFundCategory, useServiceHomeNavigation } from '../../hooks/useServiceHomeNavigation';
 import type { HomeCategoryItem, HomeDestination, SectionOf } from '../../types/ServiceHomeTypes';
 import HomeSectionHeader, { HOME_COLORS, HOME_PAGE_MARGIN, HOME_SECTION_GAP } from './HomeSectionHeader';
 import { homeTilePastel } from '../../theme/homePastels';
@@ -52,7 +52,8 @@ export function CategoryTile({ title, subtitle, image, category, tileColor, widt
   const { colors, isDark } = useServicesTheme();
   const theme = useThemeFor(category);
   const tileHeight = Math.round(Math.min(Math.max(width * 0.56, 64), 72));
-  const art = Math.round(Math.min(Math.max(tileHeight * 0.66, 40), 48));
+  // The illustration fills most of the tile (the PNGs carry their own padding).
+  const art = Math.round(Math.min(Math.max(tileHeight * 0.88, 52), 62));
   const fill = isDark ? theme.iconBg : homeTilePastel(theme, tileColor);
   return (
     <ServiceCardPressable
@@ -160,13 +161,8 @@ function LegacyServicesHome() {
       return;
     }
 
-    // Mutual Fund category → open calculator grid directly
-    const categoryName = String(category?.name || '').toLowerCase();
-    if (
-      categoryName.includes('mutual fund') ||
-      categoryName.includes('mf calculator') ||
-      categoryName.includes('mutual fund calculator')
-    ) {
+    // Mutual Fund (e.g. "MF Planner") → the informative MF module
+    if (isMutualFundCategory(String(category?.name || ''))) {
       navigation.navigate('MutualFundCalculators');
       return;
     }

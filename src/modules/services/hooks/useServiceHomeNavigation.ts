@@ -17,9 +17,13 @@ export const NAVIGATION_LOCK_MS = 800;
 /** External links follow the app's approved-host policy (https, rewardplanners.com hosts). */
 export const isAllowedExternalUrl = (url: string): boolean => isApprovedHttpsUrl(url);
 
-const isMutualFundCategory = (title: string) => {
-  const name = title.toLowerCase();
-  return name.includes('mutual fund') || name.includes('mf calculator');
+/**
+ * The Mutual Fund category, whatever the dashboard calls it ("Mutual Funds",
+ * "MF Calculator", "MF Planner"…): it opens the informative MF module, not a listing.
+ */
+export const isMutualFundCategory = (title: string) => {
+  const name = String(title || '').toLowerCase();
+  return /\bmutual\s*funds?\b/.test(name) || /\bmf\b/.test(name);
 };
 
 /**
