@@ -19,6 +19,8 @@ import { HomeStackParamList } from '../../navigation/type';
 import { getServiceImageUrl } from '../../utils/serviceImage';
 import { useCategoryServices } from '../../hooks/useCategoryServices';
 import { isMutualFundCategory } from '../../hooks/useServiceHomeNavigation';
+import { useLegacyShowEnquiry } from '../../hooks/useLegacyShowEnquiry';
+import { withLegacyShowEnquiry } from '../../utils/customerPricing';
 import { getCachedService, prefetchServiceDetails } from '../../utils/serviceCache';
 import type { CategoryServiceItem } from '../../services/categoryServices';
 import ScreenHeader from '../constant/navbar/ScreenHeaderColor';
@@ -169,7 +171,16 @@ function CategoryScreenBody({
   const hasNavigatedRef = useRef(false);
   const [query, setQuery] = useState('');
 
-  const { services, loading, error, directServiceId, directTitle, category } = state;
+  const { services: listed, loading, error, directServiceId, directTitle, category } = state;
+  // Category lists don't send the dashboard's Show Enquiry toggle; the catalogue does.
+  const isLegacyEnquiry = useLegacyShowEnquiry();
+  const services = useMemo(
+    () => listed.map(item => {
+      const pricing = withLegacyShowEnquiry(item.pricing, isLegacyEnquiry(item.serviceId));
+      return pricing === item.pricing ? item : { ...item, pricing };
+    }),
+    [listed, isLegacyEnquiry],
+  );
 
   useEffect(() => {
     if (!directServiceId || directServiceId <= 0) return;

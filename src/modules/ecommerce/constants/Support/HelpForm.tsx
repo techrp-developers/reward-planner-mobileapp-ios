@@ -38,6 +38,7 @@ import type { AppStackParamList } from '../../../../navigation/RootNavigator';
 import { useAppTheme } from '../../../../theme/ThemeContext';
 import { useTranslation } from "react-i18next";
 import i18n from "../../../../i18n";
+import { navigateBackSafely } from '../../../common/order/returnToModuleHome';
 
 type HelpFormProps = NativeStackScreenProps<AppStackParamList, 'HelpForm'>;
 type SupportContext = 'general' | 'ecommerce' | 'services' | 'bbps' | 'step_counter';
@@ -118,6 +119,11 @@ export default function HelpForm({ navigation, route }: HelpFormProps) {
 
   const [loading, setLoading] = useState(false);
   const [categoryLoading, setCategoryLoading] = useState(false);
+
+  // Previous screen when there is one, otherwise the module Home (never a dead end).
+  const handleBackPress = useCallback(() => {
+    navigateBackSafely(navigation);
+  }, [navigation]);
 
   const handleHistoryPress = useCallback(() => {
     navigation.navigate('MyTickets');
@@ -399,6 +405,18 @@ export default function HelpForm({ navigation, route }: HelpFormProps) {
 
           <View style={styles.headerWrap}>
             <View style={styles.headerRow}>
+              <TouchableOpacity
+                onPress={handleBackPress}
+                style={styles.backButton}
+                activeOpacity={0.7}
+                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                accessibilityRole="button"
+                accessibilityLabel={tx('common:actions.goBack')}
+              >
+                <View style={[styles.backCircle, isDark && darkStyles.backCircle]}>
+                  <MaterialCommunityIcons name="arrow-left" size={21} color={isDark ? '#F4F4F5' : '#852BAF'} />
+                </View>
+              </TouchableOpacity>
               <Text
                 style={[styles.headerTitle, isDark && darkStyles.primaryText]}
               >
@@ -751,8 +769,8 @@ const styles = StyleSheet.create({
   },
 
   headerWrap: {
-    paddingHorizontal: 24,
-    paddingTop: 30,
+    paddingHorizontal: 16,
+    paddingTop: 8,
     marginBottom: 20,
   },
 
@@ -760,7 +778,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    columnGap: 12,
+    minHeight: 52,
+    columnGap: 8,
+    // The 44 pt target centres a 36 pt circle; pull it so the arrow sits on the margin.
+    marginLeft: -4,
+  },
+
+  backButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  backCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.85)',
   },
 
   headerTitle: {
@@ -788,7 +825,8 @@ const styles = StyleSheet.create({
   },
 
   headerSub: {
-    marginTop: 8,
+    marginTop: 4,
+    paddingHorizontal: 8,
     fontSize: 14,
     color: '#666',
     lineHeight: 22,
@@ -1049,6 +1087,7 @@ const darkStyles = StyleSheet.create({
   screen: { backgroundColor: '#09090B' },
   card: { backgroundColor: '#18181B' },
   primaryText: { color: '#C4B5FD' },
+  backCircle: { backgroundColor: '#18181B' },
   mutedText: { color: '#A1A1AA' },
   inputWrap: {
     backgroundColor: '#27272A',

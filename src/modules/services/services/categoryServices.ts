@@ -6,6 +6,8 @@ const CATEGORY_CACHE_TTL_MS = 5 * 60 * 1000;
 
 export type CategoryServiceItem = {
   id: number;
+  /** The service this row belongs to (`id` is a variant id in the variants form). */
+  serviceId: number;
   name: string;
   description: string;
   price: string;
@@ -78,6 +80,7 @@ function normalizeListPayload(response: any, categoryId: number): CategoryServic
   if (servicesFromList.length > 0) {
     const services: CategoryServiceItem[] = servicesFromList.map((s: any) => ({
       id: Number(s?.id) || 0,
+      serviceId: Number(s?.id) || 0,
       name: s?.name || 'Service',
       description: s?.description || '',
       price: String(s?.price || '0'),
@@ -104,6 +107,7 @@ function normalizeListPayload(response: any, categoryId: number): CategoryServic
   const variants = Array.isArray(response?.variants) ? response.variants : [];
   const services: CategoryServiceItem[] = variants.map((v: any) => ({
     id: Number(v?.id) || 0,
+    serviceId: Number(response?.service?.id ?? v?.service_id) || 0,
     name: v?.title || v?.variant_name || response?.service?.name || 'Service',
     description: v?.short_description || response?.service?.description || '',
     price: String(v?.price || '0'),

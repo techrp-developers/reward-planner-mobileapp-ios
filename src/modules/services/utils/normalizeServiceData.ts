@@ -7,7 +7,7 @@ import type {
   TrustStat,
   EnquiryField,
 } from '../types/ServiceTypes';
-import { parseCustomerPricing } from './customerPricing';
+import { isShowEnquiryOn, parseCustomerPricing, type PricingOptions } from './customerPricing';
 
 /** Approved trust statistics arrive as {label, value}; older payloads sent strings. */
 const trustStatText = (stat: unknown): string | null => {
@@ -25,7 +25,7 @@ const trustStatText = (stat: unknown): string | null => {
 
 
 // ─── Variant normalizer ───────────────────────────────────────
-function normalizeVariant(raw: ServiceVariantRaw): NormalizedVariant {
+function normalizeVariant(raw: ServiceVariantRaw, pricingOptions: PricingOptions = {}): NormalizedVariant {
   const features = Array.isArray(raw.features) ? raw.features.filter(Boolean) : [];
   const details = Array.isArray(raw.details) ? raw.details.filter(Boolean) : [];
 
@@ -56,7 +56,7 @@ function normalizeVariant(raw: ServiceVariantRaw): NormalizedVariant {
       ? raw.trust_stats.map(trustStatText).filter((text): text is string => Boolean(text))
       : [],
     // customer_pricing.v1: the one price for this variant (same engine as checkout).
-    pricing: parseCustomerPricing((raw as { customer_pricing?: unknown }).customer_pricing),
+    pricing: parseCustomerPricing((raw as { customer_pricing?: unknown }).customer_pricing, pricingOptions),
     paragraphs: Array.isArray(raw.paragraphs) ? raw.paragraphs : [],
     when_required: Array.isArray(raw.when_required) ? raw.when_required : [],
     journey: Array.isArray(raw.journey) ? raw.journey : [],
@@ -73,9 +73,9 @@ function normalizeVariant(raw: ServiceVariantRaw): NormalizedVariant {
   };
 }
 
-export function normalizeVariants(variants: unknown): NormalizedVariant[] {
+export function normalizeVariants(variants: unknown, pricingOptions: PricingOptions = {}): NormalizedVariant[] {
   if (!Array.isArray(variants)) return [];
-  return variants.map((item) => normalizeVariant((item || {}) as ServiceVariantRaw));
+  return variants.map((item) => normalizeVariant((item || {}) as ServiceVariantRaw, pricingOptions));
 }
 
 function normalizeFieldOptions(raw: unknown): string[] | null {
@@ -200,7 +200,10 @@ export function normalizeServiceData(apiResponse: any): NormalizedServiceData | 
   const data = apiResponse?.data ?? apiResponse;
   if (!data?.service) return null;
 
-  const variants: NormalizedVariant[] = normalizeVariants(data.variants);
+  // The dashboard's Show Enquiry toggle turns a legacy-priced service into an enquiry.
+  const variants: NormalizedVariant[] = normalizeVariants(data.variants, {
+    legacyShowEnquiry: isShowEnquiryOn(data.service?.show_enquiry),
+  });
 
   const documents: NormalizedDocument[] = Array.isArray(data.documents)
     ? data.documents

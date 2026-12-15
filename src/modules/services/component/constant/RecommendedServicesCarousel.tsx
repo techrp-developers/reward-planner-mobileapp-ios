@@ -5,6 +5,7 @@ import type { NavigationProp } from '@react-navigation/native';
 
 import Card from './Card';
 import { listingPriceFromCustomerPricing } from '../../utils/servicePriceDisplay';
+import { useLegacyShowEnquiry } from '../../hooks/useLegacyShowEnquiry';
 import { formatInr } from '../../utils/formatInr';
 import { HomeStackParamList, type ServiceItem } from '../../navigation/type';
 import { useServiceHome } from '../../hooks/useServiceHome';
@@ -23,6 +24,7 @@ const RecommendedServicesCarousel = ({
 }: RecommendedServicesCarouselProps) => {
   const navigation = useNavigation<NavigationProp<HomeStackParamList>>();
   const servicesTheme = useServicesTheme();
+  const isLegacyEnquiry = useLegacyShowEnquiry();
   const { data, isLoading, error } = useServiceHome();
 
   const services = useMemo((): ServiceItem[] => {
@@ -62,7 +64,9 @@ const RecommendedServicesCarousel = ({
           const imageSource = imageUri ? { uri: imageUri } : fallbackImg;
           // customer_pricing decides strike-through, discount and RP Price; older rows
           // keep their plain listing price with no unconfirmed claims.
-          const listing = listingPriceFromCustomerPricing(item.customer_pricing);
+          const listing = listingPriceFromCustomerPricing(item.customer_pricing, {
+            legacyShowEnquiry: isLegacyEnquiry(item.service_id, item),
+          });
 
           return (
             <Card

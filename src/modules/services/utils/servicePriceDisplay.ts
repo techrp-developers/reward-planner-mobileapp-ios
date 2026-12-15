@@ -3,7 +3,7 @@
 // engine and are never recalculated in the app.
 import type { BundlePricing, ServicePricing } from '../types/ServiceHomeTypes';
 import { formatInr } from './formatInr';
-import { parseCustomerPricing } from './customerPricing';
+import { parseCustomerPricing, type PricingOptions } from './customerPricing';
 
 export type RpPriceDisplay = {
   /** Payable after the maximum permitted RP redemption ("₹250"). */
@@ -144,8 +144,8 @@ export type ListingPrice =
  * Returns null when the row has no valid customer_pricing (older servers): the caller
  * then keeps its plain listing price without strike-throughs or coin claims.
  */
-export function listingPriceFromCustomerPricing(raw: unknown): ListingPrice | null {
-  const pricing = parseCustomerPricing(raw);
+export function listingPriceFromCustomerPricing(raw: unknown, options: PricingOptions = {}): ListingPrice | null {
+  const pricing = parseCustomerPricing(raw, options);
   if (!pricing) return null;
   const display = getServicePriceDisplay(pricing);
   if (!display) return null;

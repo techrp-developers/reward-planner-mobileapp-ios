@@ -39,10 +39,51 @@ const positiveId = (value: unknown): number | null => {
 /** Ordering only (never arithmetic on money): is `a` strictly greater than `b`? */
 const greater = (a: string, b: string) => Number(a) > Number(b);
 
-export function parseCustomerPricing(value: unknown): ServicePricing | null {
+type PricingBase = Pick<
+  ServicePricing,
+  'variant_id' | 'unavailable_reason' | 'tax_inclusive' | 'gst_rate' | 'has_additional_fees' | 'additional_fee_notice'
+>;
+
+/** The enquiry-only shape: no price, no rewards, Enquire Now. */
+function enquiryOnlyPricing(base: PricingBase): ServicePricing {
+  return {
+    ...base,
+    pricing_mode: 'enquiry_only',
+    enquiry_only: true,
+    cta: 'enquire',
+    purchasable: false,
+    payable: null,
+    regular_payable: null,
+    offer_payable: null,
+    mrp: null,
+    compare_at_price: null,
+    rp_benefit: null,
+    discount_percent: null,
+    payable_with_max_redemption: null,
+    can_redeem: false,
+    max_redeem_coins: 0,
+    redemption_conditional: false,
+    can_earn: false,
+    earn_coins: 0,
+  };
+}
+
+/** The dashboard's "Show Enquiry" toggle as sent by the API (1, "1" or true). */
+export const isShowEnquiryOn = (value: unknown) => value === true || Number(value) === 1;
+
+export type PricingOptions = {
+  /**
+   * The service's dashboard "Show Enquiry" toggle. A legacy-priced service with it on is
+   * shown as enquiry-only (Price on enquiry + Enquire Now), as the dashboard intends, even
+   * though its legacy price object still reads "book". Service Master modes are unaffected.
+   */
+  legacyShowEnquiry?: boolean;
+};
+
+export function parseCustomerPricing(value: unknown, options: PricingOptions = {}): ServicePricing | null {
   if (!isObject(value)) return null;
   const rewards = isObject(value.rewards) ? value.rewards : null;
-  const base = {
+  const base: PricingBase = {
     variant_id: positiveId(value.variant_id),
     unavailable_reason: str(value.unavailable_reason),
     tax_inclusive: value.tax_inclusive !== false,
@@ -51,29 +92,10 @@ export function parseCustomerPricing(value: unknown): ServicePricing | null {
     additional_fee_notice: str(value.additional_fee_notice),
   };
 
-  const enquiryOnly = bool(value.enquiry_only) || value.pricing_mode === 'enquiry_only' || value.cta === 'enquire';
-  if (enquiryOnly) {
-    return {
-      ...base,
-      pricing_mode: 'enquiry_only',
-      enquiry_only: true,
-      cta: 'enquire',
-      purchasable: false,
-      payable: null,
-      regular_payable: null,
-      offer_payable: null,
-      mrp: null,
-      compare_at_price: null,
-      rp_benefit: null,
-      discount_percent: null,
-      payable_with_max_redemption: null,
-      can_redeem: false,
-      max_redeem_coins: 0,
-      redemption_conditional: false,
-      can_earn: false,
-      earn_coins: 0,
-    };
-  }
+  const legacyEnquiry = options.legacyShowEnquiry === true && (value.pricing_mode ?? 'legacy') === 'legacy';
+  const enquiryOnly =
+    bool(value.enquiry_only) || value.pricing_mode === 'enquiry_only' || value.cta === 'enquire' || legacyEnquiry;
+  if (enquiryOnly) return enquiryOnlyPricing(base);
 
   const payable = amount(value.payable);
   // A bookable service without a valid price can't be shown honestly.
@@ -190,4 +212,13 @@ export function parseCustomerRp(value: unknown): CustomerRp | null {
     limitedByWallet: available && value.rp_limited_by_wallet === true,
     unavailableReason: available ? null : str(value.rp_unavailable_reason),
   };
+}
+
+/**
+ * Same rule for a row whose payload lacks the toggle (category lists): `legacyShowEnquiry`
+ * comes from another source, e.g. the service catalogue. Non-legacy pricing is unchanged.
+ */
+export function withLegacyShowEnquiry(pricing: ServicePricing | null, legacyShowEnquiry: boolean): ServicePricing | null {
+  if (!pricing || !legacyShowEnquiry || pricing.pricing_mode !== 'legacy') return pricing;
+  return enquiryOnlyPricing(pricing);
 }

@@ -16,6 +16,7 @@ import { HomeStackParamList, type ServiceItem } from '../../navigation/type';
 import { useServiceHome } from '../../hooks/useServiceHome';
 import { useServicesTheme } from '../../utils/useServicesTheme';
 import { listingPriceFromCustomerPricing } from '../../utils/servicePriceDisplay';
+import { useLegacyShowEnquiry } from '../../hooks/useLegacyShowEnquiry';
 
 const LimitedImage = require('../../assete/service/Limited_offer.png');
 const fallbackImg = require('../../assete/gov_documet/domacile_certificate.png');
@@ -23,6 +24,7 @@ const fallbackImg = require('../../assete/gov_documet/domacile_certificate.png')
 export default function LimitedOffer() {
   const navigation = useNavigation<NavigationProp<HomeStackParamList>>();
   const servicesTheme = useServicesTheme();
+  const isLegacyEnquiry = useLegacyShowEnquiry();
   const { data, isLoading, error } = useServiceHome();
 
   const services = useMemo((): ServiceItem[] => {
@@ -82,7 +84,9 @@ export default function LimitedOffer() {
             style={styles.right}
           >
             {services.map(item => {
-              const listing = listingPriceFromCustomerPricing(item.customer_pricing);
+              const listing = listingPriceFromCustomerPricing(item.customer_pricing, {
+            legacyShowEnquiry: isLegacyEnquiry(item.service_id, item),
+          });
               const priced = listing?.kind === 'price' ? listing : null;
               const legacyPrice = Number(item.price) > 0 ? `₹${item.price}` : 'Get Quote';
               const price = listing?.kind === 'enquiry' ? 'Enquire Now' : priced?.price ?? legacyPrice;

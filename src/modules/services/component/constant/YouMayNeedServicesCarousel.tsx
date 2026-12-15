@@ -6,6 +6,7 @@ import type { NavigationProp } from '@react-navigation/native';
 
 import Card from './Card';
 import { listingPriceFromCustomerPricing } from '../../utils/servicePriceDisplay';
+import { useLegacyShowEnquiry } from '../../hooks/useLegacyShowEnquiry';
 import { HomeStackParamList, type ServiceItem } from '../../navigation/type';
 import { useServiceHome } from '../../hooks/useServiceHome';
 import { useServicesTheme } from '../../utils/useServicesTheme';
@@ -22,6 +23,7 @@ type Props = {
 const YouMayNeedServicesCarousel = ({ excludeServiceId }: Props = {}) => {
   const navigation = useNavigation<NavigationProp<HomeStackParamList>>();
   const servicesTheme = useServicesTheme();
+  const isLegacyEnquiry = useLegacyShowEnquiry();
   const theme = useCategoryTheme();
   const { width } = useWindowDimensions();
   // About 2.2 cards per screen, so the next one visibly peeks in.
@@ -69,7 +71,9 @@ const YouMayNeedServicesCarousel = ({ excludeServiceId }: Props = {}) => {
           const imageSource = imageUri ? { uri: imageUri } : fallbackImg;
           // customer_pricing decides strike-through, discount and RP Price; older rows
           // keep the plain listing price with no unconfirmed claims.
-          const listing = listingPriceFromCustomerPricing(item.customer_pricing);
+          const listing = listingPriceFromCustomerPricing(item.customer_pricing, {
+            legacyShowEnquiry: isLegacyEnquiry(item.service_id, item),
+          });
           const hasReviews = Number(item.review_count ?? 0) > 0 && Number(item.rating ?? 0) > 0;
 
           return (

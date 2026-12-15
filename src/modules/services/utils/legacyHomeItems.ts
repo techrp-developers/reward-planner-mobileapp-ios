@@ -17,7 +17,8 @@ const plain = (value: string | undefined) => {
 /** Legacy Home row → the card model the Figma Home components draw. */
 export function legacyServiceToCardItem(item: ServiceItem): HomeCardItem {
   const variantId = Number(item.variant_id) > 0 ? Number(item.variant_id) : null;
-  const pricing = parseCustomerPricing(item.customer_pricing);
+  // Legacy rows carry the dashboard's Show Enquiry toggle as `enquiry`.
+  const pricing = parseCustomerPricing(item.customer_pricing, { legacyShowEnquiry: Boolean(item.enquiry) });
   const enquiry = pricing ? pricing.enquiry_only : Boolean(item.enquiry);
   return {
     item_type: variantId ? 'variant' : 'service',

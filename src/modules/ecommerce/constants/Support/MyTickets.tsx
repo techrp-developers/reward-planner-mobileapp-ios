@@ -24,6 +24,7 @@ import {
 import { useAppTheme } from "../../../../theme/ThemeContext";
 import { useTranslation } from "react-i18next";
 import i18n from "../../../../i18n";
+import { navigateBackSafely } from "../../../common/order/returnToModuleHome";
 
 type TicketFilter = "all" | "open" | "in_progress" | "closed";
 
@@ -339,20 +340,31 @@ export default function MyTickets({ navigation }: any) {
       />
       <View style={[styles.headerWrap, isDark && darkStyles.headerWrap]}>
         <TouchableOpacity
-          activeOpacity={0.8}
-          style={[styles.backButton, isDark && darkStyles.backButton]}
-          onPress={() => navigation.goBack()}
+          activeOpacity={0.7}
+          style={styles.backButton}
+          onPress={() => navigateBackSafely(navigation)}
+          hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+          accessibilityRole="button"
+          accessibilityLabel={tx("common:actions.goBack")}
         >
-          <MaterialCommunityIcons
-            name="chevron-left"
-            size={28}
-            color={isDark ? "#F4F4F5" : "#852BAF"}
-          />
+          <View style={[styles.backCircle, isDark && darkStyles.backButton]}>
+            <MaterialCommunityIcons
+              name="arrow-left"
+              size={21}
+              color={isDark ? "#F4F4F5" : "#852BAF"}
+            />
+          </View>
         </TouchableOpacity>
 
-        <Text style={[styles.headerTitle, isDark && darkStyles.primaryText]}>
+        <Text
+          style={[styles.headerTitle, isDark && darkStyles.primaryText]}
+          numberOfLines={1}
+          accessibilityRole="header"
+        >
           {tx("products:myTickets.myTickets")}
         </Text>
+        {/* Balances the back button so the title stays centred. */}
+        <View style={styles.headerSpacer} />
       </View>
 
       <FlatList
@@ -486,23 +498,37 @@ const styles = StyleSheet.create({
   },
 
   headerWrap: {
-    justifyContent: "center",
-    paddingTop: 20,
-    paddingBottom: 10,
-    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 52,
+    paddingTop: 4,
+    paddingBottom: 8,
+    // The 44 pt target centres a 36 pt circle, so the arrow sits on the 16 pt margin.
+    paddingHorizontal: 12,
   },
 
   backButton: {
-    position: "absolute",
-    left: 16,
-    top: 20,
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
   },
 
+  backCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.85)",
+  },
+
+  headerSpacer: {
+    width: 44,
+  },
+
   headerTitle: {
+    flex: 1,
     fontSize: 20,
     fontWeight: "700",
     color: "#852BAF",

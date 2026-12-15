@@ -8,10 +8,11 @@ import { getCampaignServices, getContentOfferServices } from '../../api/ServiceC
 import type { HomeStackParamList, ServiceItem } from '../../navigation/type';
 import ServiceGridCard from '../constant/ServiceGridCard';
 import { listingPriceFromCustomerPricing } from '../../utils/servicePriceDisplay';
+import { useLegacyShowEnquiry } from '../../hooks/useLegacyShowEnquiry';
 
 /** Campaign rows carry customer_pricing (live offer, RP gates); older rows fall back to the card's own price. */
-const campaignPriceOverride = (item: ServiceItem) => {
-  const listing = listingPriceFromCustomerPricing(item.customer_pricing);
+const campaignPriceOverride = (item: ServiceItem, legacyShowEnquiry: boolean) => {
+  const listing = listingPriceFromCustomerPricing(item.customer_pricing, { legacyShowEnquiry });
   if (!listing) return undefined;
   return listing.kind === 'price'
     ? { price: listing.price, oldPrice: listing.oldPrice, discount: listing.discount ? `${listing.discount} OFF` : null, emptyLabel: '', rpPrice: listing.rpPrice }
@@ -38,6 +39,7 @@ export function ServiceCampaignItems({
   const { width } = useWindowDimensions();
   const { theme } = useAppTheme();
   const focused = useIsFocused();
+  const isLegacyEnquiry = useLegacyShowEnquiry();
   const { data = noServices, isLoading, error, refetch } = useQuery({
     queryKey: contentId === undefined
       ? ['services', 'campaign', campaignId]
@@ -71,7 +73,7 @@ export function ServiceCampaignItems({
         showsVerticalScrollIndicator={false}
         renderItem={({ item }) => <ServiceGridCard
           item={item} cardWidth={horizontal ? 150 : (width - 44) / 2} image={item.image ? { uri: item.image } : null}
-          priceOverride={campaignPriceOverride(item)}
+          priceOverride={campaignPriceOverride(item, isLegacyEnquiry(item.service_id, item))}
           onPress={() => navigation.navigate('ServiceDescription', {
             serviceId: item.service_id, variantId: item.variant_id || undefined, title: item.name,
           })}

@@ -184,11 +184,22 @@ export default function ServiceSearchScreen({ navigation }: Props) {
     navigatingRef.current = true;
     Keyboard.dismiss();
     remember(service.title);
-    navigation.navigate('ServiceDescription', {
+    const params = {
       serviceId: service.id,
       title: service.title,
       ...(service.variantId ? { variantId: service.variantId } : {}),
-    });
+    };
+    // Search is also registered on the root stack, which has no ServiceDescription:
+    // there, open it inside the Services module instead of an unhandled NAVIGATE.
+    const routeNames: string[] = navigation.getState?.()?.routeNames ?? [];
+    if (routeNames.length && !routeNames.includes('ServiceDescription')) {
+      (navigation as any).navigate('Home', {
+        screen: 'ServicesModule',
+        params: { screen: 'ServiceDescription', params },
+      });
+      return;
+    }
+    navigation.navigate('ServiceDescription', params);
   }, [navigation, remember]);
 
   const handleResultPress = useCallback(

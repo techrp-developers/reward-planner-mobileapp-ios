@@ -11,6 +11,7 @@ import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import type { ServiceItem } from '../../navigation/type';
 import { useServicesTheme } from '../../utils/useServicesTheme';
 import { listingPriceFromCustomerPricing } from '../../utils/servicePriceDisplay';
+import { useLegacyShowEnquiry } from '../../hooks/useLegacyShowEnquiry';
 import { RpPriceTag } from '../common/ServicePriceDisplay';
 import ServiceCardPressable from '../common/ServiceCardPressable';
 import { SERVICE_RADIUS, useCategoryTheme } from '../../theme/serviceTheme';
@@ -38,6 +39,7 @@ type Props = {
 
 function ServiceGridCard({ item, image, cardWidth, onPress, priceOverride }: Props) {
   const servicesTheme = useServicesTheme();
+  const isLegacyEnquiry = useLegacyShowEnquiry();
 
   const theme = useCategoryTheme();
   const calculations = useMemo(() => ({
@@ -59,7 +61,9 @@ function ServiceGridCard({ item, image, cardWidth, onPress, priceOverride }: Pro
     item.discount_percent && item.discount_percent > 0
       ? `${item.discount_percent}%`
       : null;
-  const listing = listingPriceFromCustomerPricing(item.customer_pricing);
+  const listing = listingPriceFromCustomerPricing(item.customer_pricing, {
+    legacyShowEnquiry: isLegacyEnquiry(item.service_id, item),
+  });
   const pricing = priceOverride ?? (listing?.kind === 'price'
     ? { ...listing, emptyLabel: 'Get Quote' }
     : listing?.kind === 'enquiry'
